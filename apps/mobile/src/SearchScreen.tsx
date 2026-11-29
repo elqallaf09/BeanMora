@@ -1,3 +1,4 @@
+import type { OpenSearchScope } from './SearchScopePicker';
 import { useLabels } from './ui';
 import { useContext, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, View, useWindowDimensions } from './native';
@@ -17,8 +18,8 @@ export function SearchScreen({
   openCoffee,
   openRecipe,
   openRoaster,
-  browseCoffees,
-  browseRoasters,
+  onScopeChange,
+  catalogPending,
   savedIds,
   saveCoffee,
   initialState,
@@ -34,8 +35,8 @@ export function SearchScreen({
   openRoaster: (roaster: RoasterItem) => void;
   initialState?: RecipeCatalogState;
   remember?: (state: RecipeCatalogState) => void;
-  browseCoffees: (query: string) => void;
-  browseRoasters: (query: string) => void;
+  onScopeChange: OpenSearchScope;
+  catalogPending?: boolean;
 }) {
   const i18nUi = useLabels();
   const locale = useContext(Language);
@@ -70,7 +71,7 @@ export function SearchScreen({
       active = false;
     };
   }, [locale, revision, universal]);
-  const renderResults = (query: string) => {
+  const renderResults = (query: string, recipesEmpty: boolean) => {
     const matches = coffees.filter(
       (coffee) =>
         coffee.published &&
@@ -89,62 +90,63 @@ export function SearchScreen({
       (Math.min(width, 1120) - 36 - (columns - 1) * 12) / columns;
     return (
       <View testID="universal-search-results" style={{ gap: 12 }}>
-        <SectionTitle
-          title={`${ar ? 'البن والإيحاءات' : i18nUi('البن والإيحاءات', 'Coffees & tasting notes')} · ${matches.length}`}
-        />
-        <View
-          style={{
-            flexDirection: ar ? 'row-reverse' : 'row',
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          {matches.slice(0, columns * 2).map((c) => (
-            <CoffeeCard
-              key={c.kind + c.id}
-              item={c}
-              width={cardWidth}
-              saved={savedIds.includes(c.beanId ?? c.id)}
-              open={() => openCoffee(c)}
-              save={() => saveCoffee(c)}
-            />
-          ))}
-        </View>
-        {!matches.length ? (
-          <Txt style={styles.muted}>
-            {ar
-              ? 'لا يوجد بن مطابق في الكتالوغ الحالي.'
-              : i18nUi('لا يوجد بن مطابق في الكتالوغ الحالي.', 'No matching coffee in the current catalog.')}
-          </Txt>
-        ) : null}
-        <Action
-          title={ar ? 'عرض كل نتائج البن' : i18nUi('عرض كل نتائج البن', 'View all coffee results')}
-          onPress={() => browseCoffees(query)}
-        />
-        <SectionTitle
-          title={`${ar ? 'المحامص' : i18nUi('المحامص', 'Roasters')} · ${roasterMatches.length}`}
-        />
-        <View style={{ gap: 8 }}>
-          {roasterMatches.slice(0, 4).map((r) => (
-            <Pressable
-              key={r.id}
-              accessibilityRole="button"
-              accessibilityLabel={r.name}
-              onPress={() => openRoaster(r)}
-              style={[styles.card, { padding: 14 }]}
-            >
-              <Txt style={{ fontWeight: '700' }}>{r.name}</Txt>
-              <Txt style={styles.muted}>{countryLabel(r.country, locale)}</Txt>
-              {query.trim() && matchedRoasters.has(r.id) ? (
-                <Txt style={{ color: colors.teal, fontSize: 12 }}>
-                  {ar
-                    ? 'لديها بن يطابق بحثك'
-                    : i18nUi('لديها بن يطابق بحثك', 'Has coffee matching your search')}
-                </Txt>
-              ) : null}
-            </Pressable>
-          ))}
-        </View>
+        {matches.length > 0 ? <>
+          <SectionTitle
+            title={`${ar ? 'البن والإيحاءات' : i18nUi('البن والإيحاءات', 'Coffees & tasting notes')} · ${matches.length}`}
+          />
+          <View
+            style={{
+              flexDirection: ar ? 'row-reverse' : 'row',
+              gap: 12,
+              flexWrap: 'wrap',
+            }}
+          >
+            {matches.slice(0, columns * 2).map((c) => (
+              <CoffeeCard
+                key={c.kind + c.id}
+                item={c}
+                width={cardWidth}
+                saved={savedIds.includes(c.beanId ?? c.id)}
+                open={() => openCoffee(c)}
+                save={() => saveCoffee(c)}
+              />
+            ))}
+          </View>
+          <Action
+            title={ar ? 'عرض كل نتائج البن' : i18nUi('عرض كل نتائج البن', 'View all coffee results')}
+            onPress={() => onScopeChange('beans', query)}
+          />
+        </> : null}
+        {roasterMatches.length > 0 ? <>
+          <SectionTitle
+            title={`${ar ? 'المحامص' : i18nUi('المحامص', 'Roasters')} · ${roasterMatches.length}`}
+          />
+          <View style={{ gap: 8 }}>
+            {roasterMatches.slice(0, 4).map((r) => (
+              <Pressable
+                key={r.id}
+                accessibilityRole="button"
+                accessibilityLabel={r.name}
+                onPress={() => openRoaster(r)}
+                style={[styles.card, { padding: 14 }]}
+              >
+                <Txt style={{ fontWeight: '700' }}>{r.name}</Txt>
+                <Txt style={styles.muted}>{countryLabel(r.country, locale)}</Txt>
+                {query.trim() && matchedRoasters.has(r.id) ? (
+                  <Txt style={{ color: colors.teal, fontSize: 12 }}>
+                    {ar
+                      ? 'لديها بن يطابق بحثك'
+                      : i18nUi('لديها بن يطابق بحثك', 'Has coffee matching your search')}
+                  </Txt>
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
+          <Action
+            title={ar ? 'عرض كل نتائج المحامص' : i18nUi('عرض كل نتائج المحامص', 'View all roaster results')}
+            onPress={() => onScopeChange('roasters', query)}
+          />
+        </> : null}
         {busy ? (
           <Txt style={styles.muted}>
             {ar ? 'جارٍ تحميل المحامص…' : i18nUi('جارٍ تحميل المحامص…', 'Loading roasters…')}
@@ -156,20 +158,13 @@ export function SearchScreen({
             onPress={() => setRevision((v) => v + 1)}
           />
         ) : null}
-        <Action
-          title={ar ? 'عرض كل نتائج المحامص' : i18nUi('عرض كل نتائج المحامص', 'View all roaster results')}
-          onPress={() => browseRoasters(query)}
-        />
-        <SectionTitle title={ar ? 'الوصفات المطابقة' : i18nUi('الوصفات المطابقة', 'Matching recipes')} />
-        <Txt style={styles.muted}>
-          {ar
-            ? 'فلاتر التحضير والتقديم أدناه تخص الوصفات. الوصفات تبحث في المكتبة كاملة.'
-            : i18nUi('فلاتر التحضير والتقديم أدناه تخص الوصفات. الوصفات تبحث في المكتبة كاملة.', 'Brew and serving filters apply to recipes. Recipes search the full library.')}
-        </Txt>
+        {recipesEmpty && !busy && !error && !catalogPending && !matches.length && !roasterMatches.length ? (
+          <Txt heading style={styles.muted}>{i18nUi('لا توجد نتائج مطابقة حالياً.', 'No matching results yet.')}</Txt>
+        ) : null}
       </View>
     );
   };
   return (
-    <RecipeCatalog {...recipeOptions} intro={intro} scanCoffees={coffees} initialState={initialState} remember={remember} universal={universal} open={openRecipe} searchResults={universal ? renderResults : undefined} />
+    <RecipeCatalog {...recipeOptions} intro={intro} scanCoffees={coffees} initialState={initialState} remember={remember} universal={universal} open={openRecipe} onScopeChange={onScopeChange} searchResults={universal ? renderResults : undefined} />
   );
 }

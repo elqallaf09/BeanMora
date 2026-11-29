@@ -87,3 +87,56 @@ for (const locale of ['ar', 'en'] as const) {
     });
   }
 }
+
+for (const locale of ['ar', 'en'] as const) {
+  test(`home and catalog search preserve the query across scopes (${locale})`, async ({ page }) => {
+    const ar = locale === 'ar';
+    const query = ar ? 'كوكونت' : 'coconut';
+    const recipeTitle = ar ? 'قهوة جوز الهند' : 'Coconut coffee recipe';
+    const recipeQueries: string[] = [];
+    await page.route('https://mobilefixture.supabase.co/**', route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.endsWith('/rpc/search_public_recipes')) {
+        const { p_query } = route.request().postDataJSON();
+        recipeQueries.push(p_query);
+        return reply(route, p_query === 'coconut' ? [{ ...recipe, title_ar: recipeTitle, title: recipeTitle }] : []);
+      }
+      return reply(route, path.endsWith('/beans') ? [bean] : path.endsWith('/roasters') ? [roaster] : []);
+    });
+    await page.goto('/');
+    if (!ar) await setLanguage(page, 'en');
+    const scopes = page.getByTestId('search-scopes');
+    const choice = (title: string) => scopes.getByRole('button', { name: (ar ? 'البحث' : 'Search') + ' · ' + title, exact: true });
+    const coffee = choice(ar ? 'البن' : 'Coffee');
+    const roasters = choice(ar ? 'المحامص' : 'Roasters');
+    const recipes = choice(ar ? 'الوصفات' : 'Recipes');
+    const all = choice(ar ? 'الكل' : 'All');
+    await coffee.click();
+    await expect(coffee).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('home-search-input').fill(query);
+    await page.getByTestId('home-search-input').press('Enter');
+    await expect(coffee).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel(ar ? 'ابحث عن البن والإيحاءات' : 'Search coffee & tasting notes', { exact: true })).toHaveValue(query);
+    await expect(page.getByText(ar ? 'لم نعثر على بن بإيحاء جوز الهند.' : 'No coffee found with tasting note “coconut”.', { exact: true })).toBeVisible();
+    expect(recipeQueries).toEqual([]);
+    await page.getByRole('button', { name: ar ? 'ابحث في الوصفات' : 'Search in recipes', exact: true }).click();
+    await expect(recipes).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel(ar ? 'ابحث عن وصفة' : 'Find a recipe', { exact: true })).toHaveValue(query);
+    await expect.poll(() => recipeQueries.at(-1)).toBe('coconut');
+    await expect(page.getByRole('button', { name: recipeTitle, exact: true })).toBeVisible();
+    await roasters.click();
+    await expect(roasters).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel(ar ? 'ابحث عن محمصة' : 'Find a roaster', { exact: true })).toHaveValue(query);
+    await expect(page.getByRole('button', { name: recipeTitle, exact: true })).toHaveCount(0);
+    await all.click();
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
+    const field = page.getByLabel(ar ? 'البحث الشامل' : 'Search everything', { exact: true });
+    await expect(field).toHaveValue(query);
+    await expect(page.getByRole('button', { name: recipeTitle, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: ar ? 'عرض كل نتائج البن' : 'View all coffee results' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: ar ? 'عرض كل نتائج المحامص' : 'View all roaster results' })).toHaveCount(0);
+    await field.fill('unmatched-query');
+    await expect(page.getByRole('heading', { name: ar ? 'لا توجد نتائج مطابقة حالياً.' : 'No matching results yet.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: ar ? 'الوصفات المطابقة' : 'Matching recipes' })).toHaveCount(0);
+  });
+}

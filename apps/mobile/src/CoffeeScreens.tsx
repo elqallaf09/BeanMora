@@ -1,3 +1,4 @@
+import { SearchScopePicker, type SearchScope, type OpenSearchScope } from './SearchScopePicker';
 import { DetailColumns, detailStyles } from './DetailLayout';
 import { contentLocale } from './localeText';
 import { TabRail } from './TabRail';
@@ -266,7 +267,7 @@ export function Home({
   refresh: () => void;
   refreshing: boolean;
   openSection: (id: string) => void;
-  search: (query: string) => void;
+  search: OpenSearchScope;
   add: () => void;
 }) {
   const locale = useContext(Language);
@@ -275,6 +276,13 @@ export function Home({
   const { width } = useWindowDimensions();
   const [pulling, setPulling] = useState(false);
   const [query, setQuery] = useState('');
+  const [scope, setScope] = useState<SearchScope>('search');
+  const searchLabel = {
+    search: L('ابحث عن بن، وصفة، أو محمصة', 'Search coffees, recipes or roasters'),
+    beans: L('ابحث عن البن والإيحاءات', 'Search coffee & tasting notes'),
+    roasters: L('ابحث عن محمصة', 'Find a roaster'),
+    recipes: L('ابحث عن وصفة', 'Find a recipe'),
+  }[scope];
   const row = { flexDirection: ar ? 'row-reverse' as const : 'row' as const };
   const categories: { id: string; title: string; label: string; icon: IconName }[] = [
     { id: 'beans', title: L('البن', 'Coffee'), label: L('البن والإيحاءات', 'Coffee & taste'), icon: 'bean' },
@@ -380,13 +388,14 @@ export function Home({
           <Txt style={{ color: colors.muted, fontSize: 14 }}>{L('أهلًا بك', 'Welcome')}</Txt>
         </View>
         <View style={[s.homeSearch, row]}>
-          <IconButton name="search" label={L('ابحث الآن', 'Search now')} onPress={() => search(query.trim())} />
-          <TextInput testID="home-search-input" accessibilityLabel={L('ابحث عن بن، وصفة، أو محمصة', 'Search coffees, recipes or roasters')}
-            placeholder={L('ابحث عن بن، وصفة، أو محمصة', 'Search coffees, recipes or roasters')}
+          <IconButton name="search" label={L('ابحث الآن', 'Search now')} onPress={() => search(scope, query.trim())} />
+          <TextInput testID="home-search-input" accessibilityLabel={searchLabel}
+            placeholder={searchLabel} maxLength={160}
             placeholderTextColor={colors.muted} value={query} onChangeText={setQuery} returnKeyType="search"
-            onSubmitEditing={() => search(query.trim())}
+            onSubmitEditing={() => search(scope, query.trim())}
             style={{ flex: 1, minWidth: 0, minHeight: 48, color: colors.ink, fontSize: 14, textAlign: ar ? 'right' : 'left', fontFamily: ar ? 'IBMPlexSansArabic-Regular' : undefined }} />
         </View>
+        <SearchScopePicker value={scope} onChange={setScope} />
         <View
           testID="home-hero"
           style={[s.hero, row]}
@@ -435,7 +444,10 @@ export function Home({
           <Txt heading style={s.journeyTitle}>{L('تصفّح', 'Browse')}</Txt>
           <View testID="home-categories" style={[row, { gap: 12 }]}>
             {categories.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label}
-              onPress={() => openSection(item.id)} style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 8 }}>
+              onPress={() => {
+                if (item.id === 'beans' || item.id === 'recipes' || item.id === 'roasters') search(item.id, query.trim());
+                else openSection(item.id);
+              }} style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 8 }}>
               <View style={s.categoryIcon}><Icon name={item.icon} color={colors.copper} size={25} /></View>
               <Txt style={{ fontSize: 13, textAlign: 'center' }}>{item.title}</Txt>
             </Pressable>)}

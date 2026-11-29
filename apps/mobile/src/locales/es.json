@@ -3279,5 +3279,8 @@
   "Online answers": "Respuestas en línea",
   "Online AI answers use your question and recent conversation messages, including assistant replies. Turn this off to use only the coffee guide.": "Las respuestas de IA en línea usan tu pregunta y los mensajes recientes de la conversación, incluidas las respuestas del asistente. Desactiva esta opción para usar solo la guía de café.",
   "AI is currently unavailable because of a usage limit. The coffee guide is available; a later question checks again automatically after a waiting period.": "La IA no está disponible por un límite de uso. La guía de café sigue disponible; una pregunta posterior volverá a comprobarlo automáticamente tras un período de espera.",
-  "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "El servicio no tiene activadas las respuestas de IA en línea en este momento. El experto en café usa la guía y vuelve a comprobarlo automáticamente con una pregunta posterior."
+  "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "El servicio no tiene activadas las respuestas de IA en línea en este momento. El experto en café usa la guía y vuelve a comprobarlo automáticamente con una pregunta posterior.",
+  "No coffee found with tasting note “{0}”.": "No encontramos café con notas de «{0}».",
+  "No coffee found for “{0}”.": "No encontramos café que coincida con «{0}».",
+  "Search in recipes": "Buscar en las recetas"
 }

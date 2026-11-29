@@ -1,3 +1,4 @@
+import { SearchScopePicker, type OpenSearchScope } from './SearchScopePicker';
 import { useLabels } from './ui';
 import { contentLocale } from './localeText';
 import { catalogName } from './localizedContent';
@@ -75,6 +76,7 @@ export function RecipeCatalog({
   backToCoffee,
   universal = false,
   searchResults,
+  onScopeChange,
   initialState,
   remember,
 }: {
@@ -87,7 +89,8 @@ export function RecipeCatalog({
   scanCoffees?: CoffeeItem[];
   backToCoffee?: () => void;
   universal?: boolean;
-  searchResults?: (query: string) => ReactNode;
+  searchResults?: (query: string, recipesEmpty: boolean) => ReactNode;
+  onScopeChange?: OpenSearchScope;
   initialState?: RecipeCatalogState;
   remember?: (state: RecipeCatalogState) => void;
 }) {
@@ -304,7 +307,7 @@ export function RecipeCatalog({
                       ? 'مكتبة الوصفات'
                       : i18nUi('مكتبة الوصفات', 'Recipe library')}
               </Txt>
-              {total !== null ? (
+              {!universal && total !== null ? (
                 <View style={[catalogStyles.count, width < 600 && { flexDirection: ar ? 'row-reverse' : 'row', gap: 4, paddingHorizontal: 9, paddingVertical: 4 }]}>
                   <Txt
                     style={{
@@ -323,83 +326,13 @@ export function RecipeCatalog({
                 </View>
               ) : null}
             </View>
-            <Txt style={styles.muted}>
-              {universal
-                ? ar
-                  ? 'البن، الإيحاءات، المحامص والوصفات — ابحث بكل اللغات المتاحة.'
-                  : i18nUi('البن، الإيحاءات، المحامص والوصفات — ابحث بكل اللغات المتاحة.', 'Coffees, tasting notes, roasters and recipes. Search in all supported languages.')
-                : i18nUi(isXBloomHub
-                    ? 'طحنة، حرارة وصبات — كل إعدادات كوبك في مكان واحد.'
-                    : 'ابحث في المكتبة كاملة، وافتح كل وصفة لتفاصيلها ومصدرها.', isXBloomHub
-                    ? 'Grind, temperature and pours, all ready to explore.'
-                    : 'Search the full library and open a recipe for its details and sources.')}
-            </Txt>
-            {method === 'xbloom' && libraryTotal !== null ? <Txt style={styles.muted}>{i18nUi('إجمالي وصفات xBloom: ', 'All xBloom recipes: ') + libraryTotal.toLocaleString('en-US') + (filters.servingStyle === 'cold_or_iced' ? i18nUi(' · المعروض: البارد والمثلج', ' · Showing cold & iced') : filters.servingStyle === 'hot' ? i18nUi(' · المعروض: الساخن', ' · Showing hot') : '')}</Txt> : null}
-            {method === 'xbloom' || (!method && !locked && !coffee) ? <XBloomPlanner openRecipe={open} coffees={scanCoffees} initialOpen={method === 'xbloom'} seed={xbloomSeed} /> : null}
-            {!coffee && method !== 'xbloom' ? <ScanCoffeeButton openRecipe={open} method={method} coffees={scanCoffees} /> : null}
-            {!locked ? (
-              <MethodPicker
-                value={method}
-                onChange={(v) => {
-                  invalidate();
-                  setMethod(v);
-                }}
-              />
-            ) : null}
-            <MethodGuide key={method ?? 'all'} method={method} />
-            <View
-              testID="quick-serving-filters"
-              style={{
-                flexDirection: ar ? 'row-reverse' : 'row',
-                flexWrap: 'wrap',
-                gap: 8,
-              }}
-            >
-              {(
-                [
-                  ['', ar ? 'الكل' : i18nUi('الكل', 'All')],
-                  ['hot', ar ? 'حار' : i18nUi('حار', 'Hot')],
-                  ['cold_or_iced', ar ? 'بارد ومثلّج' : i18nUi('بارد ومثلّج', 'Cold & iced')],
-                ] as const
-              ).map(([id, label]) => (
-                <Pressable
-                  key={id}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    ar ? `تقديم: ${label}` : i18nUi(`تقديم: ${label}`, `Serving: ${label}`)
-                  }
-                  accessibilityState={{ selected: filters.servingStyle === id }}
-                  onPress={() => {
-                    invalidate();
-                    setFilters((value) => ({ ...value, servingStyle: id }));
-                  }}
-                  style={[
-                    catalogStyles.chip,
-                    filters.servingStyle === id && catalogStyles.chipSelected,
-                  ]}
-                >
-                  <Txt
-                    style={{
-                      fontSize: 13,
-                      fontWeight: '700',
-                      color:
-                        filters.servingStyle === id ? '#FFF' : colors.brown,
-                    }}
-                  >
-                    {label}
-                  </Txt>
-                </Pressable>
-              ))}
-            </View>
-            {filters.servingStyle ? (
-              <Txt
-                style={{ color: colors.muted, fontSize: 11, lineHeight: 17 }}
-              >
-                {ar
-                  ? 'تشمل النتائج التصنيف المنشور والتقديم المقترح حسب طريقة التحضير. التصنيف المقترح موضّح على الوصفة.'
-                  : i18nUi('تشمل النتائج التصنيف المنشور والتقديم المقترح حسب طريقة التحضير. التصنيف المقترح موضّح على الوصفة.', 'Results include published serving styles and suggestions based on preparation. Suggested styles are labelled on the recipe.')}
-              </Txt>
-            ) : null}
+            {!universal ? <Txt style={styles.muted}>
+              {i18nUi(isXBloomHub
+                ? 'طحنة، حرارة وصبات — كل إعدادات كوبك في مكان واحد.'
+                : 'ابحث في المكتبة كاملة، وافتح كل وصفة لتفاصيلها ومصدرها.', isXBloomHub
+                ? 'Grind, temperature and pours, all ready to explore.'
+                : 'Search the full library and open a recipe for its details and sources.')}
+            </Txt> : null}
             <View
               style={{
                 flexDirection: ar ? 'row-reverse' : 'row',
@@ -431,7 +364,7 @@ export function RecipeCatalog({
                   }
                 />
               </View>
-              <Pressable
+              {!universal ? <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={
                   ar
@@ -476,9 +409,83 @@ export function RecipeCatalog({
                     </Txt>
                   </View>
                 ) : null}
-              </Pressable>
+              </Pressable> : null}
             </View>
-            {searchResults?.(debounced)}
+            {!coffee && !locked && onScopeChange ? (
+              <SearchScopePicker value={universal ? 'search' : 'recipes'} onChange={scope => onScopeChange(scope, search)} />
+            ) : null}
+            {searchResults?.(search, !busy && !error && search === debounced && rows.length === 0)}
+            {universal && rows.length > 0 && search === debounced ? (
+              <Txt heading style={styles.subtitle}>{i18nUi('الوصفات المطابقة', 'Matching recipes')}</Txt>
+            ) : null}
+            {!universal ? <>
+              {method === 'xbloom' && libraryTotal !== null ? <Txt style={styles.muted}>{i18nUi('إجمالي وصفات xBloom: ', 'All xBloom recipes: ') + libraryTotal.toLocaleString('en-US') + (filters.servingStyle === 'cold_or_iced' ? i18nUi(' · المعروض: البارد والمثلج', ' · Showing cold & iced') : filters.servingStyle === 'hot' ? i18nUi(' · المعروض: الساخن', ' · Showing hot') : '')}</Txt> : null}
+              {method === 'xbloom' || (!method && !locked && !coffee) ? <XBloomPlanner openRecipe={open} coffees={scanCoffees} initialOpen={method === 'xbloom'} seed={xbloomSeed} /> : null}
+              {!coffee && method !== 'xbloom' ? <ScanCoffeeButton openRecipe={open} method={method} coffees={scanCoffees} /> : null}
+              {!locked ? (
+                <MethodPicker
+                  value={method}
+                  onChange={(v) => {
+                    invalidate();
+                    setMethod(v);
+                  }}
+                />
+              ) : null}
+              <MethodGuide key={method ?? 'all'} method={method} />
+              <View
+                testID="quick-serving-filters"
+                style={{
+                  flexDirection: ar ? 'row-reverse' : 'row',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                }}
+              >
+                {(
+                  [
+                    ['', ar ? 'الكل' : i18nUi('الكل', 'All')],
+                    ['hot', ar ? 'حار' : i18nUi('حار', 'Hot')],
+                    ['cold_or_iced', ar ? 'بارد ومثلّج' : i18nUi('بارد ومثلّج', 'Cold & iced')],
+                  ] as const
+                ).map(([id, label]) => (
+                  <Pressable
+                    key={id}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      ar ? `تقديم: ${label}` : i18nUi(`تقديم: ${label}`, `Serving: ${label}`)
+                    }
+                    accessibilityState={{ selected: filters.servingStyle === id }}
+                    onPress={() => {
+                      invalidate();
+                      setFilters((value) => ({ ...value, servingStyle: id }));
+                    }}
+                    style={[
+                      catalogStyles.chip,
+                      filters.servingStyle === id && catalogStyles.chipSelected,
+                    ]}
+                  >
+                    <Txt
+                      style={{
+                        fontSize: 13,
+                        fontWeight: '700',
+                        color:
+                          filters.servingStyle === id ? '#FFF' : colors.brown,
+                      }}
+                    >
+                      {label}
+                    </Txt>
+                  </Pressable>
+                ))}
+              </View>
+              {filters.servingStyle ? (
+                <Txt
+                  style={{ color: colors.muted, fontSize: 11, lineHeight: 17 }}
+                >
+                  {ar
+                    ? 'تشمل النتائج التصنيف المنشور والتقديم المقترح حسب طريقة التحضير. التصنيف المقترح موضّح على الوصفة.'
+                    : i18nUi('تشمل النتائج التصنيف المنشور والتقديم المقترح حسب طريقة التحضير. التصنيف المقترح موضّح على الوصفة.', 'Results include published serving styles and suggestions based on preparation. Suggested styles are labelled on the recipe.')}
+                </Txt>
+              ) : null}
+            </> : null}
             {filterCount > 0 ? <View testID="recipe-active-filters" style={{ flexDirection: ar ? 'row-reverse' : 'row',flexWrap:'wrap',gap:6 }}>
               {Object.entries(restoreRecipeFilters(filters)).filter(([,value])=>value.trim()).map(([field,value])=>{
                 const title = recipeCriterionLabel({field:field as keyof RecipeDiscoveryFilters,value},ar);
@@ -551,7 +558,7 @@ export function RecipeCatalog({
         ListEmptyComponent={
           busy ? (
             <ActivityIndicator color={colors.brown} />
-          ) : !error ? (
+          ) : !error && !universal ? (
             <View style={[styles.card, { padding: 22, gap: 12 }]}>
               <Txt heading style={{ fontWeight: '700' }}>
                 {ar ? 'لا توجد نتائج مطابقة.' : i18nUi('لا توجد نتائج مطابقة.', 'No matching recipes.')}

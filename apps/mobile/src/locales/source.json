@@ -14640,6 +14640,22 @@
     ]
   },
   {
+    "en": "No coffee found for “{0}”.",
+    "ar": "لم نعثر على بن يطابق «{0}».",
+    "files": [
+      "App.tsx",
+      "src/locales/reviewed.json"
+    ]
+  },
+  {
+    "en": "No coffee found with tasting note “{0}”.",
+    "ar": "لم نعثر على بن بإيحاء {0}.",
+    "files": [
+      "App.tsx",
+      "src/locales/reviewed.json"
+    ]
+  },
+  {
     "en": "No coffee matched everything; the closest partial match is",
     "ar": "لم أجد بنًا يطابق كل طلبك؛ أقرب خيار جزئي",
     "files": [
@@ -19703,6 +19719,14 @@
     "ar": "ابحث عن الخيارات أولًا، ثم قل «اشرح الأول» أو «قارن الأول والثاني». اختر رقمًا من النتائج الظاهرة.",
     "files": [
       "src/core/local-coffee-assistant.ts"
+    ]
+  },
+  {
+    "en": "Search in recipes",
+    "ar": "ابحث في الوصفات",
+    "files": [
+      "App.tsx",
+      "src/locales/reviewed.json"
     ]
   },
   {
