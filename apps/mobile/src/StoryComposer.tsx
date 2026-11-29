@@ -9,6 +9,7 @@ import { Action, Field, Icon, Language, Txt, colors, styles, useLabels, type Ico
 import { supabase } from './client';
 import { StoryTopics } from './StoryTopics';
 import { chooseSocialMedia, MediaIcon } from './SocialMedia';
+import { chooseStoryPhotos } from './chooseStoryPhotos';
 import { StoryGallery, storyGalleryAvailable } from './StoryGallery';
 import { StoryOverlayLayer } from './StoryOverlayLayer';
 import {
@@ -106,7 +107,10 @@ export function StoryComposer({ owner, stickers, close, published }: {
       const result = await run();
       const media = Array.isArray(result) ? result : result ? [result] : [];
       if (alive.current && media.length) start(media);
-    } catch { if (alive.current) setError(mediaError); }
+    } catch (err) {
+      if (alive.current) setError(err instanceof Error && err.message === 'STORY_SELECTION_LIMIT'
+        ? L('اختر ست صور كحد أقصى.', 'Choose up to six photos.') : mediaError);
+    }
     finally { if (alive.current) setWorking(''); }
   }
   const pick = (key: string, loader: () => Promise<SocialMedia>) => {
@@ -175,11 +179,11 @@ export function StoryComposer({ owner, stickers, close, published }: {
   const header = (
     <View style={{ gap: 14 }}>
       {/* With the photo grid below, the actions scroll sideways like other story
-          apps. Without it (browsers) they are the whole screen, so they wrap. */}
+          apps. Without it they are the whole screen, so they wrap. */}
       {storyGalleryAvailable ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 16, flexDirection: ar ? 'row-reverse' : 'row' }}>
         <Tile icon={<Txt style={{ color: '#FFFFFF', fontSize: 24, lineHeight: 30, fontWeight: '700' }}>Aa</Txt>} title={L('نص', 'Text')} disabled={busy} onPress={textStory} />
-        <Tile icon={<MediaIcon type="image" camera={false} color="#FFFFFF" />} title={L('صورة', 'Photo')} disabled={busy} onPress={() => void load(() => chooseSocialMedia('image'))} />
+        <Tile icon={<MediaIcon type="image" camera={false} color="#FFFFFF" />} title={L('صورة', 'Photo')} disabled={busy} onPress={() => void load(() => chooseStoryPhotos(MAX_BATCH))} />
         <Tile icon={<MediaIcon type="video" camera={false} color="#FFFFFF" />} title={L('فيديو', 'Video')} disabled={busy} onPress={() => void load(() => chooseSocialMedia('video'))} />
         <Tile icon={<MediaIcon type="image" camera color="#FFFFFF" />} title={L('تصوير الآن', 'Take photo')} disabled={busy} onPress={() => void load(() => chooseSocialMedia('image', true))} />
         <Tile icon={<MediaIcon type="video" camera color="#FFFFFF" />} title={L('تصوير فيديو', 'Record video')} disabled={busy} onPress={() => void load(() => chooseSocialMedia('video', true))} />
@@ -187,7 +191,7 @@ export function StoryComposer({ owner, stickers, close, published }: {
       ) : (
         <View testID="story-actions" style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16 }}>
         <Tile icon={<Txt style={{ color: '#FFFFFF', fontSize: 24, lineHeight: 30, fontWeight: '700' }}>Aa</Txt>} title={L('نص', 'Text')} disabled={busy} onPress={textStory} />
-        <Tile icon={<MediaIcon type="image" camera={false} color="#FFFFFF" />} title={L('صورة', 'Photo')} disabled={busy} onPress={() => void load(() => chooseSocialMedia('image'))} />
+        <Tile icon={<MediaIcon type="image" camera={false} color="#FFFFFF" />} title={L('صورة', 'Photo')} disabled={busy} onPress={() => void load(() => chooseStoryPhotos(MAX_BATCH))} />
         <Tile icon={<MediaIcon type="video" camera={false} color="#FFFFFF" />} title={L('فيديو', 'Video')} disabled={busy} onPress={() => void load(() => chooseSocialMedia('video'))} />
         <Tile icon={<MediaIcon type="image" camera color="#FFFFFF" />} title={L('تصوير الآن', 'Take photo')} disabled={busy} onPress={() => void load(() => chooseSocialMedia('image', true))} />
         <Tile icon={<MediaIcon type="video" camera color="#FFFFFF" />} title={L('تصوير فيديو', 'Record video')} disabled={busy} onPress={() => void load(() => chooseSocialMedia('video', true))} />
