@@ -297,6 +297,8 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
   </Disclosure>;
 }
 
+/** Keeps a number and its unit in reading order inside Arabic text ("150 ml", not "ml 150"). */
+const ltr = (text: string) => '\u2066' + text + '\u2069';
 export function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm, origin, askedOrigin, note, inventedNote, rule, sources, openSource }: { generated: GeneratedXBloom; ar: boolean; action?: string; onAction?: () => void; coffee: string; rpm?: number | null;
   origin: string; askedOrigin: string; note: string; inventedNote: string; rule: string; sources: RecipeItem[]; openSource: (recipe: RecipeItem) => void }) {
   const L = useLabels();
@@ -351,15 +353,15 @@ export function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm,
     <View style={[row, { flexWrap: 'wrap', gap: 6 }]}>
       {facts.map(([label, value]) => <View key={label} style={{ flexBasis: '30%', flexGrow: 1, borderRadius: 12, padding: 10, backgroundColor: colors.cream }}>
         <Txt style={{ fontSize: 11, lineHeight: 17, color: colors.muted }}>{label}</Txt>
-        <Txt style={{ fontSize: 17, lineHeight: 24, fontWeight: '700' }}>{value}</Txt>
+        <Txt style={{ fontSize: 17, lineHeight: 24, fontWeight: '700' }}>{ltr(value)}</Txt>
       </View>)}
     </View>
     <Txt heading style={{ fontSize: 15 }}>{L('الصبات', 'Pours')}</Txt>
     <View style={{ gap: 8 }}>
       {g.pours.map((pour, i) => <View key={i} style={{ gap: 4 }}>
         <View style={[row, { justifyContent: 'space-between', gap: 8 }]}>
-          <Txt style={{ fontSize: 14, lineHeight: 22, fontWeight: '700' }}>{`${i + 1}. ${i === 0 ? L('التزهير', 'Bloom') : L('صبة', 'Pour')} · ${pour.volume} ml`}</Txt>
-          <Txt style={[small, { color: colors.muted }]}>{[pour.temperature !== null ? `${pour.temperature}°C` : '', pour.pause_seconds !== null ? `${L('توقف', 'Pause')} ${pour.pause_seconds}s` : ''].filter(Boolean).join(' · ')}</Txt>
+          <Txt style={{ fontSize: 14, lineHeight: 22, fontWeight: '700' }}>{`${i + 1}. ${i === 0 ? L('التزهير', 'Bloom') : L('صبة', 'Pour')} · ${ltr(pour.volume + ' ml')}`}</Txt>
+          <Txt style={[small, { color: colors.muted }]}>{[pour.temperature !== null ? ltr(`${pour.temperature}°C`) : '', pour.pause_seconds !== null ? `${L('توقف', 'Pause')} ${ltr(pour.pause_seconds + 's')}` : ''].filter(Boolean).join(' · ')}</Txt>
         </View>
         <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.chip, overflow: 'hidden', flexDirection: ar ? 'row-reverse' : 'row' }}>
           <View style={{ width: `${Math.round(pour.volume / g.water * 100)}%`, backgroundColor: colors.teal }} />
@@ -367,8 +369,8 @@ export function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm,
       </View>)}
     </View>
     {g.ice ? <View style={{ borderRadius: 12, padding: 10, backgroundColor: colors.cream, gap: 2 }}>
-      <Txt style={{ fontSize: 14, lineHeight: 22, fontWeight: '700' }}>{L(`الثلج: حوالي ${g.ice} g في الكوب قبل التحضير`, `Ice: about ${g.ice} g in the cup before brewing`)}</Txt>
-      <Txt style={[small, { color: colors.muted }]}>{L(`${tag('estimate')}. المجموع في الكوب تقريبًا ${g.water + g.ice} ml بعد ما يذوب الثلج.`, `${tag('estimate')}. About ${g.water + g.ice} ml in the cup once the ice melts.`)}</Txt>
+      <Txt style={{ fontSize: 14, lineHeight: 22, fontWeight: '700' }}>{L(`الثلج: حوالي ${ltr(g.ice + ' g')} في الكوب قبل التحضير`, `Ice: about ${g.ice} g in the cup before brewing`)}</Txt>
+      <Txt style={[small, { color: colors.muted }]}>{L(`${tag('estimate')}. المجموع في الكوب تقريبًا ${ltr(g.water + g.ice + ' ml')} بعد ما يذوب الثلج.`, `${tag('estimate')}. About ${g.water + g.ice} ml in the cup once the ice melts.`)}</Txt>
     </View> : g.serving === 'iced' ? <Txt style={styles.muted}>{L('الماء هنا ماء الاستخلاص فقط. أضف الثلج في الكوب.', 'This is brew water only. Add ice to the cup.')}</Txt> : null}
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(v => !v)} style={{ minHeight: 44, justifyContent: 'center' }}>
       <Txt style={{ fontSize: 14, lineHeight: 22, fontWeight: '700', color: colors.teal }}>{more ? L('إخفاء التفاصيل', 'Hide details') : L('من وين جت الأرقام، ولو الطعم مو مضبوط', 'Where the numbers come from, and fixing the taste')}</Txt>

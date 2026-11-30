@@ -59,7 +59,7 @@ test('a hand pour-over recipe converts into an xBloom recipe with its own amount
   await expect(card).toContainText('150 ml');
   await expect(card).toContainText('92°C');
   await expect(card).toContainText('xBloom Studio · Omni · بارد ومثلج');
-  await expect(card.getByText(/صبة · 50 ml/)).toHaveCount(2);
+  await expect(card.getByText(/صبة · \u2066?50 ml/)).toHaveCount(2);
 });
 
 test('buttons are teal; only an unselected choice stays outlined', async ({ page }) => {
