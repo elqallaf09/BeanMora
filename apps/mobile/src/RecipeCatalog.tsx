@@ -26,7 +26,7 @@ import {
 import { MethodPicker, coffeeStyles } from './CoffeeScreens';
 import { RecipeVisual } from './RecipeVisual';
 import { MethodGuide } from './MethodGuide';
-import { recipeTitle } from './manualBrew';
+import { recipeTitle, shortRecipeTitle } from './manualBrew';
 import { recipeQuickFacts } from './recipeQuickFacts';
 import { Action, Field, Icon, Language, Txt, colors, styles } from './ui';
 import { FlavorIcon, FlavorNotes } from './SensoryProfile';
@@ -543,8 +543,8 @@ export function RecipeCatalog({
               </View>
             ) : null}
             {nearMatches && rows.length > 0 ? <View testID="recipe-near-matches" style={[styles.card,{backgroundColor:'#EDF5F1',gap:6}]}>
-              <Txt heading style={styles.subtitle}>{ar?'لا توجد مطابقة كاملة؛ هذه أقرب الوصفات.':i18nUi('لا توجد مطابقة كاملة؛ هذه أقرب الوصفات.', 'No full match; these are the closest recipes.')}</Txt>
-              <Txt style={styles.muted}>{ar?'مرتبة حسب عدد الشروط المطابقة. طريقة التحضير والتقديم تبقى كما اخترتها.':i18nUi('مرتبة حسب عدد الشروط المطابقة. طريقة التحضير والتقديم تبقى كما اخترتها.', 'Ranked by matching criteria. Your method and serving choices remain applied.')}</Txt>
+              <Txt heading style={styles.subtitle}>{ar?'أقرب الوصفات لبحثك':i18nUi('أقرب الوصفات لبحثك', 'Closest recipes to your search')}</Txt>
+              <Txt style={styles.muted}>{ar?'ما في وصفة فيها كل اللي كتبته، فهذي اللي تطابق أكثر شي. تحت كل وصفة تشوف شنو طابق منها.':i18nUi('ما في وصفة فيها كل اللي كتبته، فهذي اللي تطابق أكثر شي. تحت كل وصفة تشوف شنو طابق منها.', 'No recipe has everything you typed, so these match the most. Each recipe shows what matched.')}</Txt>
             </View> : null}
           </View>
         }
@@ -712,7 +712,7 @@ export function RecipeCatalog({
                   minHeight: width < 400 ? 42 : 52,
                 }}
               >
-                {recipeTitle(item.title, ar)}
+                {recipeTitle(shortRecipeTitle(item.title, item.author), ar)}
               </Txt>
               <View testID="recipe-card-facts" style={catalogStyles.facts}>
                 {recipeQuickFacts(item, ar).map((fact) => (

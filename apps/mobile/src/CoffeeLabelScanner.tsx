@@ -10,7 +10,7 @@ import { contentLocale } from './localeText';
 import { MethodPicker } from './CoffeeScreens';
 import { CoffeeLabelReader } from './CoffeeLabelReader';
 import type { CoffeeOcrCrop, CoffeeOcrEvent, CoffeeOcrJob } from './coffeeOcr';
-import { readCoffeeLabel, coffeeLabelCandidates, emptyCoffeeLabel, hasCoffeeLabelFacts, type CoffeeLabel } from './coffeeLabel';
+import { readCoffeeLabel, coffeeLabelCandidates, emptyCoffeeLabel, hasCoffeeLabelFacts, roastAgeDays, roasterCandidates, type CoffeeLabel, type RoasterName } from './coffeeLabel';
 import { loadCoffeeLabelMatches, type LabelServing } from './coffeeLabelMatches';
 import { CoffeeLabelMatchNotice } from './CoffeeLabelMatchNotice';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -51,7 +51,7 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
   const [cropping, setCropping] = useState(false);
   const [rawText, setRawText] = useState('');
   const [showText, setShowText] = useState(false);
-  const [needsReview, setNeedsReview] = useState(false);
+  const [, setNeedsReview] = useState(false);
   const [serving, setServing] = useState<LabelServing>(initialServing);
   const [job, setJob] = useState<CoffeeOcrJob | null>(null);
   const [progress, setProgress] = useState(0);
@@ -78,6 +78,18 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
   const mounted = useRef(true); const generation = useRef(0); const reading = useRef<string | null>(null);
   const controller = useRef<AbortController | null>(null); const picking = useRef(false);
   useEffect(() => () => { mounted.current = false; reading.current = null; controller.current?.abort(); aiRequest.current?.abort(); }, []);
+  const [roasters, setRoasters] = useState<RoasterName[]>([]);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const { data } = await publicSupabase!.from('roasters').select('name_en,name_ar').eq('requires_review', false).limit(1000);
+        if (mounted.current && data) setRoasters(data.map(row => ({ en: row.name_en ?? '', ar: row.name_ar ?? '' })));
+      } catch { /* Suggestions are optional. */ }
+    })();
+  }, []);
+  const roasterSuggestions = extras.roaster ? roasterCandidates(extras.roaster, roasters)
+    .filter(r => r.en.toLowerCase() !== extras.roaster.toLowerCase() && r.ar !== extras.roaster) : [];
+  const roastAge = extras.roastDate ? roastAgeDays(extras.roastDate) : null;
   const aiKey = (id: string) => `beanmora-label-ai:${catalogScope}:${id}`;
   useEffect(() => {
     void (async () => {
@@ -199,7 +211,7 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
     startOcr(photo.image, full ? undefined : crop);
   };
   const find = async () => {
-    if (matching || job || aiBusy || needsReview || cropping || (!coffee && !hasCoffeeLabelFacts(label))) return;
+    if (matching || job || aiBusy || cropping || (!coffee && !hasCoffeeLabelFacts(label))) return;
     invalidate(); const request = generation.current; const abort = new AbortController(); controller.current = abort;
     setMatching(true); setSearched(true);
     try {
@@ -259,7 +271,28 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
             {candidates.map(candidate => <Action key={candidate.kind + candidate.id} title={candidate.name} selected={coffee === candidate} onPress={() => {
               invalidate(); setCoffee(candidate); setNeedsReview(false); setOcrError(''); setConfidence({}); setLabel({ name: candidate.name, origin: candidate.origin || '', variety: candidate.variety || '', process: candidate.process || '', roast: candidate.roast || '', notes: candidate.flavors.join(', ') });
             }} />)}</View> : null}
-          <Txt heading style={{ fontSize: 17 }}>{ar ? 'راجع بيانات الكيس' : i18nUi('راجع بيانات الكيس', 'Review the label details')}</Txt>
+          {(extras.roaster || extras.roastDate || extras.price) && !job && !aiBusy ? <View testID="coffee-label-summary" style={[styles.card, { padding: 12, gap: 6, marginBottom: 0 }]}>
+            {extras.roaster ? <Txt style={{ fontSize: 14, fontWeight: '700' }}>{i18nUi('المحمصة: ', 'Roaster: ') + extras.roaster}</Txt> : null}
+            {roasterSuggestions.length ? <View testID="coffee-label-roaster-suggestions" style={{ gap: 6 }}>
+              <Txt style={{ fontSize: 12, color: colors.muted }}>{i18nUi('قصدك وحدة من هالمحامص؟', 'Did you mean one of these roasters?')}</Txt>
+              <View style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 }}>
+                {roasterSuggestions.map(r => <Action key={r.en} compact title={ar ? r.ar || r.en : r.en || r.ar} onPress={() => { setConfidence(previous => ({ ...previous, roaster: undefined })); setExtras(previous => ({ ...previous, roaster: ar ? r.ar || r.en : r.en || r.ar })); }} />)}
+              </View>
+            </View> : null}
+            {extras.roastDate ? <Txt style={{ fontSize: 13, lineHeight: 20 }}>{i18nUi('تاريخ التحميص: ', 'Roast date: ') + extras.roastDate + (roastAge === null ? '' : roastAge === 0
+              ? i18nUi(' · محمّص اليوم', ' · roasted today')
+              : i18nUi(` · قبل ${roastAge} يوم`, ` · ${roastAge} days ago`))}</Txt> : null}
+            {roastAge !== null && roastAge < 7 ? <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{i18nUi('البن طازج وايد؛ بعض المحامص تنصح يرتاح كم يوم قبل التحضير. اتبع توصية محمصتك.', 'Very fresh; some roasters suggest resting it a few days before brewing. Follow your roaster’s guidance.')}</Txt> : null}
+            {extras.price ? <Txt style={{ fontSize: 13 }}>{i18nUi('السعر: ', 'Price: ') + extras.price}</Txt> : null}
+          </View> : null}
+          {model !== 'all' ? <Txt style={styles.muted}>{`xBloom ${model} · ${cup ?? ''}`}</Txt> : <MethodPicker value={method} onChange={value => { invalidate(); setMethod(value ?? 'xbloom'); }} />}
+          {model === 'all' ? <View testID="coffee-label-serving-filters" style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 }}>
+            {([['', ar ? 'الكل' : i18nUi('الكل', 'All')], ['hot', ar ? 'حار' : i18nUi('حار', 'Hot')], ['cold_or_iced', ar ? 'بارد' : i18nUi('بارد', 'Cold')]] as const).map(([value, title]) =>
+              <Action key={value} compact title={title} selected={serving === value} onPress={() => { invalidate(); setServing(value); }} />)}
+          </View> : <Txt style={styles.muted}>{initialServing === 'hot' ? i18nUi('حار', 'Hot') : i18nUi('بارد ومثلج', 'Cold & iced')}</Txt>}
+          <Action title={ar ? 'اعثر على أقرب وصفة' : i18nUi('اعثر على أقرب وصفة', 'Find the closest recipe')} variant="primary" disabled={matching || !!job || aiBusy || cropping || (!coffee && !hasCoffeeLabelFacts(label))} onPress={() => void find()} />
+          {matching ? <ActivityIndicator color={colors.teal} /> : null}
+          <Txt heading style={{ fontSize: 17 }}>{i18nUi('عدّل البيانات إذا تبي (اختياري)', 'Edit the details if needed (optional)')}</Txt>
           <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{ar ? 'اترك أي معلومة غير مذكورة فارغة. المنشأ يعني بلد زراعة البن.' : i18nUi('اترك أي معلومة غير مذكورة فارغة. المنشأ يعني بلد زراعة البن.', 'Leave unstated details blank. Origin means the coffee growing country.')}</Txt>
           <View style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 10 }}>
             {([
@@ -269,10 +302,9 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
               <Field style={{ minHeight: 42, paddingVertical: 7, fontSize: 14 }} label={title + check(key)} value={label[key]} editable={!job && !aiBusy} maxLength={160} onChangeText={value => change(key, value)} /></View>)}
             {extras.roaster ? <View style={{ flexBasis: '100%', flexGrow: 1 }}><Field style={{ minHeight: 42, paddingVertical: 7, fontSize: 14 }} label={(ar ? 'المحمصة' : i18nUi('المحمصة', 'Roaster')) + check('roaster')} value={extras.roaster} editable={!aiBusy} maxLength={160} onChangeText={value => { setConfidence(previous => ({ ...previous, roaster: undefined })); setExtras(previous => ({ ...previous, roaster: value })); }} /></View> : null}
           </View>
-          {[extras.region, extras.roastDate, extras.altitude, extras.weight].some(Boolean) ? <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{[
+          {[extras.region, extras.altitude, extras.weight].some(Boolean) ? <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{[
             extras.region && (ar ? 'المنطقة: ' : i18nUi('المنطقة: ', 'Region: ')) + extras.region,
-            extras.roastDate && (ar ? 'تاريخ التحميص: ' : i18nUi('تاريخ التحميص: ', 'Roast date: ')) + extras.roastDate,
-            extras.altitude && (ar ? 'الارتفاع: ' : i18nUi('الارتفاع: ', 'Altitude: ')) + extras.altitude,
+                        extras.altitude && (ar ? 'الارتفاع: ' : i18nUi('الارتفاع: ', 'Altitude: ')) + extras.altitude,
             extras.weight && (ar ? 'الوزن: ' : i18nUi('الوزن: ', 'Weight: ')) + extras.weight,
           ].filter(Boolean).join(' · ')}</Txt> : null}
           <Field style={{ minHeight: 50, paddingVertical: 8, fontSize: 14 }} label={(ar ? 'الإيحاءات والطعم المكتوب على الكيس' : i18nUi('الإيحاءات والطعم المكتوب على الكيس', 'Tasting notes on the bag')) + check('notes')} value={label.notes} editable={!job && !aiBusy} maxLength={1000} multiline onChangeText={value => change('notes', value)} />
@@ -280,13 +312,6 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
             <Action compact title={showText ? ar ? 'إخفاء النص المقروء' : i18nUi('إخفاء النص المقروء', 'Hide scanned text') : ar ? 'عرض النص المقروء' : i18nUi('عرض النص المقروء', 'Show scanned text')} onPress={() => setShowText(v => !v)} />
             {showText ? <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{rawText}</Txt> : null}
           </View> : null}
-          {needsReview && !job && !aiBusy ? <Action compact title={ar ? 'راجعت بيانات الكيس' : i18nUi('راجعت بيانات الكيس', 'I reviewed the label details')} disabled={!hasCoffeeLabelFacts(label)} onPress={() => { setNeedsReview(false); setOcrError(''); }} /> : null}
-          {model !== 'all' ? <Txt style={styles.muted}>{`xBloom ${model} · ${cup ?? ''}`}</Txt> : <MethodPicker value={method} onChange={value => { invalidate(); setMethod(value ?? 'xbloom'); }} />}
-          {model === 'all' ? <View testID="coffee-label-serving-filters" style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 }}>
-            {([['', ar ? 'الكل' : i18nUi('الكل', 'All')], ['hot', ar ? 'حار' : i18nUi('حار', 'Hot')], ['cold_or_iced', ar ? 'بارد' : i18nUi('بارد', 'Cold')]] as const).map(([value, title]) =>
-              <Action key={value} compact title={title} selected={serving === value} onPress={() => { invalidate(); setServing(value); }} />)}
-          </View> : <Txt style={styles.muted}>{initialServing === 'hot' ? i18nUi('حار', 'Hot') : i18nUi('بارد ومثلج', 'Cold & iced')}</Txt>}
-          <Action title={ar ? 'اعثر على أقرب وصفة' : i18nUi('اعثر على أقرب وصفة', 'Find the closest recipe')} variant="primary" disabled={matching || !!job || aiBusy || needsReview || cropping || (!coffee && !hasCoffeeLabelFacts(label))} onPress={() => void find()} />
           {matching ? <ActivityIndicator color={colors.teal} /> : null}
           {matchError ? <View style={{ gap: 8 }}><Txt accessibilityRole="alert" style={styles.error}>{ar ? 'تعذّر البحث عن الوصفات. بياناتك موجودة؛ حاول مرة ثانية.' : i18nUi('تعذّر البحث عن الوصفات. بياناتك موجودة؛ حاول مرة ثانية.', 'Recipe search failed. Your details are kept; try again.')}</Txt><Action title={ar ? 'إعادة المحاولة' : i18nUi('إعادة المحاولة', 'Retry')} onPress={() => void find()} /></View> : null}
           {searched && !matching && !matchError && !recipes.length ? <View testID="coffee-label-no-match"><Txt>{ar ? 'ما لقينا وصفة منشورة قريبة لهالبيانات وطريقة التحضير والتقديم. راجع البيانات أو جرّب نوع تقديم آخر.' : i18nUi('ما لقينا وصفة منشورة قريبة لهالبيانات وطريقة التحضير والتقديم. راجع البيانات أو جرّب نوع تقديم آخر.', 'No close published recipe for these details, method and serving. Review the details or try another serving style.')}</Txt>

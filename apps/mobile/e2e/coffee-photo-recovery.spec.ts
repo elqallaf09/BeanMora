@@ -31,13 +31,13 @@ for (const mode of ['signed', 'signing-failed', 'no-photo'] as const) test(`coff
   if (mode === 'signed') {
     await expect(card.getByTestId('coffee-product-photo')).toBeVisible();
     await expect(card.getByTestId('coffee-fallback-art')).toHaveCount(0);
-    expect(signed).toBeGreaterThan(0);
-  } else await expect(card.getByTestId('coffee-fallback-art')).toBeVisible();
+    await expect.poll(() => signed).toBeGreaterThan(0);
+  } else await expect(card.getByTestId('method-photo-xbloom')).toBeVisible();
   await card.click();
   const detail = page.getByTestId('recipe-detail');
   if (mode === 'signed') {
     await expect(detail.getByTestId('coffee-product-photo')).toBeVisible();
     await expect(detail.getByTestId('coffee-fallback-art')).toHaveCount(0);
-  } else await expect(detail.getByTestId('coffee-fallback-art')).toBeVisible();
+  } else await expect(detail.getByTestId('method-photo-xbloom')).toBeVisible();
   await page.screenshot({ path: info.outputPath(`coffee-${mode}.png`) });
 });

@@ -119,6 +119,9 @@ export type FlavorArt =
   | "nut"
   | "caramel"
   | "spice"
+  | "tropical"
+  | "tea"
+  | "wine"
   | "bean";
 export function flavorArt(note: string): FlavorArt {
   const n = normalize(note);
@@ -134,7 +137,11 @@ export function flavorArt(note: string): FlavorArt {
     return "flower";
   if (/peach|apricot|nectarine|mango|stone fruit|خوخ|دراق|مشمش|مانجو/.test(n))
     return "peach";
-  if (/honey|عسل/.test(n)) return "honey";
+  if (/kiwi|pineapple|passion|guava|lychee|banana|coconut|papaya|tropical|كيوي|اناناس|باشن|جوافه|ليتشي|موز|جوز الهند|بابايا|استوائي/.test(n))
+    return "tropical";
+  if (/\btea\b|earl grey|chamomile|شاي|بابونج/.test(n)) return "tea";
+  if (/wine|\brum\b|whisk|liqueur|ferment|نبيذ|مخمر|ويسكي/.test(n)) return "wine";
+  if (/honey|maple|syrup|molasses|\bdates?\b|عسل|قيقب|شراب|دبس|تمر/.test(n)) return "honey";
   if (/chocolate|cocoa|cacao|شوكولا|كاكاو/.test(n)) return "chocolate";
   if (
     /nut|almond|hazelnut|pecan|pistachio|walnut|مكسر|لوز|بندق|فستق|جوز/.test(n)
@@ -145,7 +152,7 @@ export function flavorArt(note: string): FlavorArt {
   if (/spic|cinnamon|cardamom|clove|توابل|قرفه|هيل|قرنفل/.test(n))
     return "spice";
   if (
-    /fruit|berr|cherry|cherries|plum|grape|apple|فواكه|توت|فراول|كرز|برقوق|عنب|تفاح/.test(
+    /fruit|berr|cherry|cherries|plum|grape|apple|jam|currant|raisin|فواكه|توت|فراول|كرز|برقوق|عنب|تفاح|مرب[يى]|كشمش|زبيب/.test(
       n,
     )
   )
