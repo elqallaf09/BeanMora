@@ -87,8 +87,12 @@ export function SearchScreen({
     const columns = width >= 600 ? 3 : 2;
     const cardWidth =
       (Math.min(width, 1120) - 36 - (columns - 1) * 12) / columns;
+    // A section with nothing found is left out, so the results that exist come first.
+    const showCoffees = !query.trim() || matches.length > 0;
+    const showRoasters = !query.trim() || roasterMatches.length > 0 || busy || error;
     return (
       <View testID="universal-search-results" style={{ gap: 12 }}>
+        {showCoffees ? <>
         <SectionTitle
           title={`${ar ? 'البن والإيحاءات' : i18nUi('البن والإيحاءات', 'Coffees & tasting notes')} · ${matches.length}`}
         />
@@ -121,6 +125,8 @@ export function SearchScreen({
           title={ar ? 'عرض كل نتائج البن' : i18nUi('عرض كل نتائج البن', 'View all coffee results')}
           onPress={() => browseCoffees(query)}
         />
+        </> : null}
+        {showRoasters ? <>
         <SectionTitle
           title={`${ar ? 'المحامص' : i18nUi('المحامص', 'Roasters')} · ${roasterMatches.length}`}
         />
@@ -160,6 +166,7 @@ export function SearchScreen({
           title={ar ? 'عرض كل نتائج المحامص' : i18nUi('عرض كل نتائج المحامص', 'View all roaster results')}
           onPress={() => browseRoasters(query)}
         />
+        </> : null}
         <SectionTitle title={ar ? 'الوصفات المطابقة' : i18nUi('الوصفات المطابقة', 'Matching recipes')} />
         <Txt style={styles.muted}>
           {ar

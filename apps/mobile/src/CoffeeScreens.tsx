@@ -675,7 +675,7 @@ export function CoffeeDetail({
   const detailFacts = item.details ? [
     [L('المنطقة', 'Region'), item.details.region], [L('المزرعة', 'Farm'), item.details.farm],
     [L('الارتفاع', 'Altitude'), item.details.altitude ? item.details.altitude + L(' متر', ' m') : null],
-    [L('وزن الكيس', 'Bag weight'), item.details.weight ? item.details.weight + L(' غ', ' g') : null],
+    [L('وزن الكيس', 'Bag weight'), item.details.weight ? item.details.weight + ' g' : null],
     [L('تاريخ التحميص', 'Roast date'), item.details.roastDate],
   ].filter(([, value]) => value) : [];
   const numbers = recipe ? recipeQuickFacts(recipe, ar) : [];

@@ -19,6 +19,7 @@ import { convertibleToXBloom } from "./xbloomGenerator";
 import {
   doseLabel,
   recipeTitle,
+  shortRecipeTitle,
   timeLabel,
   waterLabel,
   temperatureLabel,
@@ -203,7 +204,7 @@ export function RecipeDetail({
                 </Txt>
               ) : null}
               <Txt heading style={[styles.title, { fontSize: 24, lineHeight: 32 }]}>
-                {recipeTitle(recipe.title, ar)}
+                {recipeTitle(shortRecipeTitle(recipe.title, recipe.author), ar)}
               </Txt>
               <FlavorNotes
                 notes={
@@ -378,6 +379,12 @@ export function RecipeDetail({
           </View>
           <SourceBrewDetails recipe={recipe} settingsOnly />
           {recipe.notes ? <Txt>{recipe.notes}</Txt> : null}
+          {shortRecipeTitle(recipe.title, recipe.author) !== recipe.title ? (
+            <View testID="recipe-full-title">
+              <Txt style={styles.muted}>{ar ? "اسم الوصفة كامل" : i18nUi("اسم الوصفة كامل", "Full recipe name")}</Txt>
+              <Txt>{recipe.title}</Txt>
+            </View>
+          ) : null}
           {recipe.originalTitle && recipe.originalTitle !== recipe.title ? (
             <View testID="recipe-original-title">
               <Txt style={styles.muted}>

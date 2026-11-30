@@ -553,7 +553,7 @@ test('Arabic Roast Lab saves actual Arabic-number measurements, retries the same
   await page.getByRole('button', { name: 'ابدأ حمصة', exact: true }).click();
   await page.getByLabel('اسم الحمصة', { exact: true }).fill('محاولة فعلية');
   await page
-    .getByRole('button', { name: 'محصول الاختبار · 1000 غ', exact: true })
+    .getByRole('button', { name: 'محصول الاختبار · 1000 g', exact: true })
     .click();
   await page.getByLabel('وزن البن الأخضر (غ)', { exact: true }).fill('٥٠٠');
   await page
