@@ -14,6 +14,8 @@ import { MethodGuide } from "./MethodGuide";
 import { SourceBrewDetails } from "./SourceBrewDetails";
 import { ManualRecipeFacts } from "./ManualRecipeFacts";
 import { Disclosure } from "./Disclosure";
+import { XBloomConversion } from "./XBloomConversion";
+import { convertibleToXBloom } from "./xbloomGenerator";
 import {
   doseLabel,
   recipeTitle,
@@ -64,12 +66,14 @@ export function RecipeDetail({
     "Medium-fine": "متوسط ناعم",
     "Like kosher salt": "مثل الملح الخشن",
   };
+  // Some sources publish "not stated"; that is no grind setting at all.
+  const statedGrind = recipe.grindSetting && !/^(not (stated|given|specified)|n\/a|unknown|none)\b/i.test(recipe.grindSetting.trim()) ? recipe.grindSetting : null;
   const grind =
     (ar ? manual?.grind_ar : undefined) ||
-    (ar && recipe.grindSetting
-      ? grindTranslations[recipe.grindSetting]
+    (ar && statedGrind
+      ? grindTranslations[statedGrind]
       : undefined) ||
-    recipe.grindSetting;
+    statedGrind;
   const values = (
     [
       {
@@ -339,6 +343,7 @@ export function RecipeDetail({
         </View>
       </View>
       <View testID="recipe-secondary-details" style={s.section}>
+        {convertibleToXBloom(recipe) ? <XBloomConversion recipe={recipe} /> : null}
         {primary ? (
           <SourceLink
             variant="primary"

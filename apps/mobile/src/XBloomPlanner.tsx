@@ -297,7 +297,7 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
   </Disclosure>;
 }
 
-function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm, origin, askedOrigin, note, inventedNote, rule, sources, openSource }: { generated: GeneratedXBloom; ar: boolean; action: string; onAction: () => void; coffee: string; rpm?: number | null;
+export function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm, origin, askedOrigin, note, inventedNote, rule, sources, openSource }: { generated: GeneratedXBloom; ar: boolean; action?: string; onAction?: () => void; coffee: string; rpm?: number | null;
   origin: string; askedOrigin: string; note: string; inventedNote: string; rule: string; sources: RecipeItem[]; openSource: (recipe: RecipeItem) => void }) {
   const L = useLabels();
   const [sharing, setSharing] = useState(false);
@@ -344,6 +344,10 @@ function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm, origin
         : L(`وصفة مخترعة لـ«${inventedNote}»: ما لها وصفات منشورة لهالإعدادات، فبنيناها من ${g.sourceIds.length} وصفة لنفس الجهاز.`, `Invented for “${inventedNote}”: no published recipes carry it for these settings, so it is built from ${g.sourceIds.length} recipes for the same machine.`))
         + ' ' + (rule ? L(`قاعدة المذاق «${rule}» حركت الطحنة أو الحرارة.`, `The “${rule}” taste rule moved grind or temperature.`) : '')}</Txt>
     </View> : null}
+    {g.convertedFrom ? <View testID="xbloom-converted-notice" style={{ borderRadius: 12, padding: 10, backgroundColor: '#E4F1F0' }}>
+      <Txt style={{ fontSize: 13, lineHeight: 21, color: '#0E5154' }}>{L(`محوّلة من «${g.convertedFrom.title.slice(0, 80)}»: الجرعة والماء والحرارة${g.convertedFrom.ownPours ? ' وتقسيم الصبات' : ''} من الوصفة نفسها${g.convertedFrom.scaled ? '، مع تعديل الحجم ليناسب حدود الجهاز' : ''}. الطحنة وسرعة الصب والتوقف من ${g.sourceIds.length} وصفة xBloom منشورة لنفس الجهاز.`,
+        `Converted from “${g.convertedFrom.title.slice(0, 80)}”: dose, water and temperature${g.convertedFrom.ownPours ? ' and the pour split' : ''} come from that recipe${g.convertedFrom.scaled ? ', resized to fit the machine' : ''}. Grind, flow and pauses come from ${g.sourceIds.length} published xBloom recipes for the same machine.`)}</Txt>
+    </View> : null}
     <View style={[row, { flexWrap: 'wrap', gap: 6 }]}>
       {facts.map(([label, value]) => <View key={label} style={{ flexBasis: '30%', flexGrow: 1, borderRadius: 12, padding: 10, backgroundColor: colors.cream }}>
         <Txt style={{ fontSize: 11, lineHeight: 17, color: colors.muted }}>{label}</Txt>
@@ -376,9 +380,10 @@ function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm, origin
         basis ? L(`ما لقينا وصفات لهالبن بالاسم، فبنيناها من وصفات منشورة فيها: ${basis}.`, `No recipes matched this coffee by name, so it is built from published recipes with: ${basis}.`)
         : L('وصفة عامة لنفس الجهاز والقمع ونوع التحضير. اختر إيحاء أو منشأ أو صوّر الكيس لوصفة أقرب.', 'A general recipe for this machine, dripper and serving. Pick a note or origin, or scan the bag, for a closer one.')}</Txt> : null}
       {g.basis === 'general' && missed ? <Txt style={[small, { color: colors.muted }]}>{L(`وصفات «${missed}» المنشورة لهالإعدادات أقل من ثلاث، فما اعتمدنا عليها بروحها.`, `Fewer than three published recipes for “${missed}” with these settings, so they were not used alone.`)}</Txt> : null}
-      <Txt style={small}>{`${tag('published')}: `}{g.basis === 'general' ? L(`النسبة والطحنة والحرارة هي الوسيط في ${g.sourceIds.length} وصفة منشورة لنفس الجهاز والقمع.`, `Ratio, grind and temperature are the median of ${g.sourceIds.length} published recipes for the same machine and dripper.`) : L(`النسبة والطحنة والحرارة من أقرب ${g.sourceIds.length} وصفات لنفس الجهاز والقمع.`, `Ratio, grind and temperature come from the ${g.sourceIds.length} closest recipes for the same machine and dripper.`)}</Txt>
+      {g.convertedFrom ? <Txt style={small}>{L('أرقام الطحنة تختلف بين المطاحن، فرقم الطحنة هنا من وصفات xBloom مو من الوصفة اليدوية.', 'Grind numbers differ between grinders, so the grind here comes from xBloom recipes, not the hand recipe.')}</Txt>
+      : <Txt style={small}>{`${tag('published')}: `}{g.basis === 'general' ? L(`النسبة والطحنة والحرارة هي الوسيط في ${g.sourceIds.length} وصفة منشورة لنفس الجهاز والقمع.`, `Ratio, grind and temperature are the median of ${g.sourceIds.length} published recipes for the same machine and dripper.`) : L(`النسبة والطحنة والحرارة من أقرب ${g.sourceIds.length} وصفات لنفس الجهاز والقمع.`, `Ratio, grind and temperature come from the ${g.sourceIds.length} closest recipes for the same machine and dripper.`)}</Txt>}
       {g.tasteShift.grind || g.tasteShift.temperature ? <Txt style={small}>{`${tag('preference')}: `}{L('عدّلنا الطحنة أو الحرارة درجة بسيطة حسب المذاق اللي اخترته.', 'Grind or temperature moved one small step for the taste you chose.')}</Txt> : null}
-      {g.provenance.pours === 'estimate' ? <Txt style={small}>{`${tag('estimate')}: `}{L('كميات الصبات محسوبة بتكبير أو تصغير أقرب وصفة لتطابق الكمية اللي طلبتها.', 'Pour volumes are scaled from the closest recipe to match the amount you asked for.')}</Txt> : null}
+      {g.provenance.pours === 'estimate' && !g.convertedFrom ? <Txt style={small}>{`${tag('estimate')}: `}{L('كميات الصبات محسوبة بتكبير أو تصغير أقرب وصفة لتطابق الكمية اللي طلبتها.', 'Pour volumes are scaled from the closest recipe to match the amount you asked for.')}</Txt> : null}
     </View>
     {sources.length ? <>
       <Txt heading style={{ fontSize: 15 }}>{L('وصفات منشورة اعتمدنا عليها', 'Published recipes it builds on')}</Txt>
@@ -399,6 +404,6 @@ function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm, origin
     {link ? <Txt style={styles.muted}>{L('انحفظت الوصفة وفتحنا رابطها. من تطبيق xBloom اضغط حفظ أو تحضير عشان تروح للمكينة.', 'Recipe saved and its link opened. In the xBloom app, save or brew it to send it to your machine.')}</Txt>
       : <Txt style={styles.muted}>{L('نحفظ الوصفة في xBloom ونفتحها لك في تطبيقهم؛ التطبيق هو اللي يرسلها للمكينة. ربط غير رسمي.', 'We save the recipe to xBloom and open it in their app, which sends it to the machine. Unofficial integration.')}</Txt>}
     {shareError ? <Txt accessibilityRole="alert" style={styles.error}>{shareError}</Txt> : null}
-    <Action title={action} onPress={onAction} />
+    {action && onAction ? <Action title={action} onPress={onAction} /> : null}
   </View>;
 }

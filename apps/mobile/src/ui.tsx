@@ -94,7 +94,9 @@ export function Action({
   accessibilityLabel?: string;
 }) {
   const motion = usePressMotion();
-  const primary = variant === 'primary' || selected;
+  // Every button is filled teal. Only an unselected choice in a group of
+  // options stays outlined, so the chosen one is still easy to see.
+  const primary = variant === 'primary' || selected !== false;
   return (
     <Animated.View style={motion.style}>
       <Pressable
@@ -108,15 +110,14 @@ export function Action({
         disabled={disabled}
         style={({ pressed }) => [
           styles.button,
-          compact && { minHeight: 44, paddingHorizontal: 6, paddingVertical: 8, borderRadius: 12 },
+          compact && { minHeight: 44, paddingHorizontal: 12, paddingVertical: 8 },
           primary && styles.selected,
           (pressed || disabled) && { opacity: 0.55 },
         ]}
       >
         <Txt
           style={{
-            // One colour family for every button: filled teal is the main
-            // action, teal text on paper is everything else.
+            // White on teal for buttons, teal on paper for an unselected choice.
             color: primary ? '#FFFFFF' : colors.teal,
             fontWeight: '700',
             textAlign: 'center',

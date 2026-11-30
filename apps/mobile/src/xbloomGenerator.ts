@@ -21,6 +21,8 @@ export interface GeneratedXBloom {
   ice: number | null;
   provenance: { grind: Provenance; temperature: Provenance; ratio: Provenance; pours: Provenance; seconds: Provenance };
   tasteShift: { grind: number; temperature: number };
+  /** Set when the recipe is a hand recipe converted for the machine. */
+  convertedFrom?: { id: string; title: string; scaled: boolean; ownPours: boolean; ownIce: boolean };
 }
 export type GeneratorFailure = 'NO_BASIS' | 'AMOUNT' | 'DOSE_RANGE' | 'WATER_RANGE' | 'INVALID';
 export class XBloomGeneratorError extends Error { constructor(readonly reason: GeneratorFailure) { super(reason); } }
@@ -182,4 +184,73 @@ export function generatedDraft(recipe: GeneratedXBloom, template: RecipeItem, co
       pours: recipe.pours.map((p, i) => ({ ...template.sourceBrew.pours![i], ...p })),
       adapted: true, adapted_from_recipe_id: template.id, discovery: { serving_style: recipe.serving } },
   };
+}
+
+/** Hand pour-over methods whose dose, water, temperature and pours carry over to xBloom. */
+export const XBLOOM_CONVERTIBLE = ['v60', 'pour_over', 'kalita_wave', 'origami', 'april', 'orea', 'switch', 'chemex', 'auto_drip'] as const;
+export function convertibleToXBloom(recipe: RecipeItem): boolean {
+  const { dose, water } = recipe;
+  return (XBLOOM_CONVERTIBLE as readonly string[]).includes(recipe.method) && !!dose && !!water && water / dose >= 5 && water / dose <= 22;
+}
+const median = (values: number[]) => weightedMedian(values.map(value => ({ value, weight: 1 })));
+/** Converts a hand pour-over recipe for an xBloom machine. The recipe's own
+ * dose, brew water, temperature, pour split and ice are kept. What a hand recipe
+ * cannot say about the machine (grind number, flow rate, pause and pouring
+ * pattern) comes from published xBloom recipes for the same machine, dripper and
+ * serving. Deterministic: same inputs, same output. */
+export function convertToXBloom(source: RecipeItem, pool: RecipeItem[], preferences: XBloomPreferences): GeneratedXBloom {
+  if (!convertibleToXBloom(source)) throw new XBloomGeneratorError('INVALID');
+  const limits = XBLOOM_LIMITS[preferences.model];
+  const usable = pool.filter(recipe => compatibleXBloom(recipe, preferences)).flatMap((recipe, rank) => basis(recipe, rank) ?? []).slice(0, GENERAL_POOL)
+    .map(item => ({ ...item, weight: 1 }));
+  if (!usable.length) throw new XBloomGeneratorError('NO_BASIS');
+  const iced = preferences.serving !== 'hot';
+  // Keep the hand recipe's size unless the machine cannot brew that dose.
+  let dose = source.dose!, water = source.water!;
+  const ratio = water / dose;
+  const fitted = clamp(dose, limits.dose);
+  const scaled = fitted !== dose;
+  if (scaled) { dose = fitted; water = dose * ratio; }
+  dose = round1(dose); water = Math.round(water);
+  if (water < WATER[0] || water > WATER[1]) throw new XBloomGeneratorError('WATER_RANGE');
+  const baseGrind = Math.round(weightedMedian(usable.map(b => ({ value: b.grind, weight: 1 }))));
+  const poolTemperature = Math.round(weightedMedian(usable.map(b => ({ value: b.temperature, weight: 1 }))));
+  const temperature = clamp(Math.round(source.temperature ?? source.temperatureMax ?? poolTemperature), limits.temperature);
+  // The pour structure the machine settings are borrowed from.
+  const baseRatio = weightedMedian(usable.map(b => ({ value: b.water / b.dose, weight: 1 })));
+  const distance = (b: Basis) => Math.abs(b.water / b.dose - baseRatio) / baseRatio + Math.abs(b.grind - baseGrind) / 80;
+  const template = usable.reduce((best, item) => distance(item) < distance(best) ? item : best);
+  const flows = usable.flatMap(b => b.pours.flatMap(p => p.flow_rate && p.flow_rate > 0 ? [p.flow_rate] : []));
+  const flow = flows.length ? round1(median(flows)) : null;
+  const sum = source.pours.reduce((total, pour) => total + pour.grams, 0);
+  // A hand recipe's own pours are used when they add up to its brew water.
+  const ownPours = source.pours.length > 0 && source.pours.length <= 9 && Math.abs(sum - source.water!) <= source.water! * 0.03;
+  const volumes = ownPours ? source.pours.map(pour => pour.grams * water / sum)
+    : template.pours.map(pour => pour.volume! * water / template.water);
+  const pours: GeneratedPour[] = volumes.map((volume, i) => {
+    const borrowed = template.pours[Math.min(i, template.pours.length - 1)];
+    const at = ownPours ? source.pours[i].at : null, next = ownPours ? source.pours[i + 1]?.at ?? null : null;
+    const rate = borrowed.flow_rate ?? flow;
+    // A published start time sets the wait before the next pour; otherwise the machine recipe's pause is used.
+    const pause = at !== null && next !== null && rate ? Math.max(0, Math.round(next - at - volume / rate)) : borrowed.pause_seconds ?? null;
+    return { volume: Math.max(1, Math.round(volume)), temperature, flow_rate: rate ?? null, pause_seconds: pause, pattern_code: borrowed.pattern_code ?? null };
+  });
+  pours[pours.length - 1].volume = water - pours.slice(0, -1).reduce((total, pour) => total + pour.volume, 0);
+  const timed = pours.every(p => p.flow_rate !== null && p.flow_rate > 0 && p.pause_seconds !== null);
+  const seconds = timed ? Math.round(pours.reduce((total, p) => total + p.volume / p.flow_rate! + p.pause_seconds!, 0)) : null;
+  const manualIce = source.sourceBrew.manual?.ice_grams;
+  const ownIce = iced && !!manualIce;
+  const ice = !iced ? null : ownIce ? Math.round(manualIce! * (scaled ? dose / source.dose! : 1))
+    : Math.max(0, Math.round(dose * (HOT_RATIO - water / dose) / 5) * 5);
+  const result: GeneratedXBloom = {
+    model: preferences.model, cup: preferences.cup, serving: iced ? 'iced' : 'hot',
+    dose, water, ratio: Math.round(water / dose * 10) / 10, grind: clamp(baseGrind, limits.grind), temperature, pours, seconds,
+    templateId: template.id, sourceIds: usable.map(b => b.id), basis: 'coffee', ice, invented: false, favored: 0,
+    provenance: { grind: 'published', temperature: source.temperature ? 'published' : 'estimate', ratio: 'published',
+      pours: ownPours && !scaled ? 'published' : 'estimate', seconds: 'estimate' },
+    tasteShift: { grind: 0, temperature: 0 },
+    convertedFrom: { id: source.id, title: source.title, scaled, ownPours, ownIce },
+  };
+  validateGenerated(result);
+  return result;
 }
