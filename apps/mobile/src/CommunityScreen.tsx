@@ -701,7 +701,7 @@ export function CommunityScreen({
                         <Metric
                           value={
                             p.roast.green_weight_g !== null
-                              ? p.roast.green_weight_g + (ar ? ' غ' : i18nUi(' غ', ' g'))
+                              ? p.roast.green_weight_g + ' g'
                               : '—'
                           }
                           label={ar ? 'الدفعة' : i18nUi('الدفعة', 'Batch')}
@@ -784,7 +784,7 @@ export function CommunityScreen({
                         <Metric
                           value={
                             p.dose_grams
-                              ? p.dose_grams + (ar ? ' غ' : i18nUi(' غ', ' g'))
+                              ? p.dose_grams + ' g'
                               : '—'
                           }
                           label={ar ? 'البن' : i18nUi('البن', 'Dose')}
@@ -792,7 +792,7 @@ export function CommunityScreen({
                         <Metric
                           value={
                             p.water_grams
-                              ? p.water_grams + (ar ? ' غ' : i18nUi(' غ', ' g'))
+                              ? p.water_grams + ' g'
                               : '—'
                           }
                           label={ar ? 'الماء' : i18nUi('الماء', 'Water')}
