@@ -136,11 +136,13 @@ export function generateXBloom(matches: RecipeItem[], preferences: XBloomPrefere
 
   // Ice replaces the water an iced recipe leaves out relative to the hot ratio.
   const icePerGram = iced ? Math.max(0, HOT_RATIO - baseRatio) * iceFactor : 0;
-  let dose = sized ? round1(amount / (baseRatio + icePerGram)) : preferences.unit === 'dose' ? round1(amount) : round1(amount / baseRatio);
+  // xBloom takes whole grams only; a decimal dose makes it reject the recipe.
+  const exactDose = sized ? amount / (baseRatio + icePerGram) : preferences.unit === 'dose' ? amount : amount / baseRatio;
+  let dose = Math.round(exactDose);
   if (dose < limits.dose[0] || dose > limits.dose[1]) throw new XBloomGeneratorError('DOSE_RANGE');
-  const water = !sized && preferences.unit === 'water' ? Math.round(amount) : Math.round(dose * baseRatio);
+  const water = !sized && preferences.unit === 'water' ? Math.round(amount) : Math.round((sized ? exactDose : dose) * baseRatio);
   if (water < WATER[0] || water > WATER[1]) throw new XBloomGeneratorError('WATER_RANGE');
-  if (!sized && preferences.unit === 'water') dose = round1(water / baseRatio);
+  if (!sized && preferences.unit === 'water') dose = Math.round(water / baseRatio);
 
   // Keep the best match's pour structure; scale volumes and re-close the sum.
   const scale = water / template.water;
@@ -154,7 +156,8 @@ export function generateXBloom(matches: RecipeItem[], preferences: XBloomPrefere
   pours[pours.length - 1].volume = water - pours.slice(0, -1).reduce((sum, p) => sum + p.volume, 0);
   const timed = pours.every(p => p.flow_rate !== null && p.flow_rate > 0 && p.pause_seconds !== null);
   const seconds = timed ? Math.round(pours.reduce((sum, p) => sum + p.volume / p.flow_rate! + p.pause_seconds!, 0)) : null;
-  const ice = iced ? Math.max(0, Math.round(dose * (HOT_RATIO - water / dose) * iceFactor / 5) * 5) : null;
+  const iceDose = sized ? exactDose : dose;
+  const ice = iced ? Math.max(0, Math.round(iceDose * (HOT_RATIO - water / iceDose) * iceFactor / 5) * 5) : null;
   const moved = (value: number) => value !== 0 ? 'preference' as const : 'published' as const;
   const result: GeneratedXBloom = {
     model: preferences.model, cup: preferences.cup, serving: iced ? 'iced' : 'hot',
@@ -211,7 +214,7 @@ export function convertToXBloom(source: RecipeItem, pool: RecipeItem[], preferen
   const fitted = clamp(dose, limits.dose);
   const scaled = fitted !== dose;
   if (scaled) { dose = fitted; water = dose * ratio; }
-  dose = round1(dose); water = Math.round(water);
+  dose = Math.round(dose); water = Math.round(water); // xBloom takes whole grams only
   if (water < WATER[0] || water > WATER[1]) throw new XBloomGeneratorError('WATER_RANGE');
   const baseGrind = Math.round(weightedMedian(usable.map(b => ({ value: b.grind, weight: 1 }))));
   const poolTemperature = Math.round(weightedMedian(usable.map(b => ({ value: b.temperature, weight: 1 }))));
