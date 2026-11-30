@@ -7,7 +7,7 @@ const hand = {
   id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', slug: 'iced-hand-fixture',
   title: 'Iced hand recipe fixture', title_ar: 'وصفة يدوية مثلجة للاختبار',
   visibility: 'public', brew_method: 'pour_over', recipe_type: 'official_roaster', source_author_name: 'Fixture roaster',
-  dose_grams: 20, water_grams: 150, water_temp_c: 92, total_time_seconds: 125, flavor_notes: ['strawberry'],
+  dose_grams: 20, water_grams: 150, water_temp_c: 92, total_time_seconds: 125, flavor_notes: ['strawberry', 'Jam'],
   grinder_setting: 'Not stated on the page (no grind size or grinder setting given).',
   source_brew_parameters: { discovery: { serving_style: 'iced' } },
   pours: [1, 2, 3].map(n => ({ pour_number: n, water_grams: 50, start_at_seconds: null, is_bloom: false })),
@@ -69,6 +69,9 @@ test('buttons are teal; only an unselected choice stays outlined', async ({ page
   await detail.getByRole('button', { name: 'حوّلها لوصفة xBloom' }).click();
   const tealValue = await bg('حوّل الوصفة');
   expect(tealValue).not.toBe('rgba(0, 0, 0, 0)');
-  for (const name of ['Studio', 'دليل طريقة التحضير']) expect(await bg(name)).toBe(tealValue);
+  for (const name of ['Studio', 'دليل طريقة التحضير', 'حفظ الوصفة على الجهاز']) expect(await bg(name)).toBe(tealValue);
+  // Tasting notes read in Arabic, including jam.
+  await expect(detail.getByText('مربى', { exact: true })).toBeVisible();
+  await expect(detail.getByText('Jam', { exact: true })).toHaveCount(0);
   expect(await bg('Original')).not.toBe(tealValue);
 });

@@ -180,7 +180,6 @@ export function AccountFavorite({ recipeId }: { recipeId: string }) {
               ? "أضف إلى مفضلة حسابي"
               : i18nUi("أضف إلى مفضلة حسابي", "Add to account favorites")
         }
-        selected={saved}
         disabled={busy}
         onPress={() => {
           setBusy(true);

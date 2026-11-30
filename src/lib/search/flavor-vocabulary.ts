@@ -111,6 +111,7 @@ export const flavorTranslations: Record<string, string> = {
   "star anise": "يانسون نجمي",
   kiwi: "كيوي",
   "berries jam": "مربى توت",
+  jam: "مربى",
   "grape yoghurt": "زبادي العنب",
   winegum: "حلوى فاكهة",
   "peach iced tea": "شاي خوخ مثلج",

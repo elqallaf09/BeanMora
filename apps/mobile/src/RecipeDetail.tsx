@@ -235,7 +235,6 @@ export function RecipeDetail({
                           : i18nUi("حفظ الوصفة على الجهاز", "Save recipe on device")
                   }
                   onPress={toggleSaved}
-                  selected={saved}
                   disabled={saving}
                 />
               </View>
