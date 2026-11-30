@@ -444,22 +444,22 @@ export function RecipeCatalog({
                 }}
                 style={[
                   styles.button,
+                  styles.selected,
                   {
                     flexDirection: ar ? 'row-reverse' : 'row',
                     gap: 8,
                     paddingVertical: 8,
-                    borderColor: filterCount ? colors.brown : colors.line,
                   },
                 ]}
               >
-                <Icon name="gear" size={18} />
-                <Txt style={{ fontWeight: '700', fontSize: 14 }}>
+                <Icon name="gear" size={18} color="#FFF" />
+                <Txt style={{ fontWeight: '700', fontSize: 14, color: '#FFF' }}>
                   {ar ? 'تصفية' : i18nUi('تصفية', 'Filters')}
                 </Txt>
                 {filterCount > 0 ? (
                   <View
                     style={{
-                      backgroundColor: colors.brown,
+                      backgroundColor: '#FFF',
                       borderRadius: 20,
                       minWidth: 23,
                       paddingHorizontal: 6,
@@ -467,7 +467,7 @@ export function RecipeCatalog({
                   >
                     <Txt
                       style={{
-                        color: '#FFF',
+                        color: colors.teal, fontWeight: '700',
                         textAlign: 'center',
                         fontSize: 12,
                       }}

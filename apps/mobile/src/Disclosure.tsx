@@ -7,7 +7,6 @@ export function Disclosure({
   children,
   initial = false,
   testID,
-  primary = false,
   openSignal,
 }: {
   title: string;
@@ -33,7 +32,8 @@ export function Disclosure({
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((v) => !v)}
         style={{
-          backgroundColor: primary ? colors.teal : undefined,
+          // Every section header is a teal button, so all of them look the same.
+          backgroundColor: colors.teal,
           minHeight: 54,
           paddingHorizontal: 15,
           paddingVertical: 12,
@@ -45,15 +45,15 @@ export function Disclosure({
         <View style={{ flex: 1, gap: 2 }}>
           <Txt
             heading
-            style={{ fontSize: 16, lineHeight: 24, fontWeight: '700', color: primary ? '#FFF' : colors.ink }}
+            style={{ fontSize: 16, lineHeight: 24, fontWeight: '700', color: '#FFF' }}
           >
             {title}
           </Txt>
           {subtitle ? (
-            <Txt style={{ fontSize: 12, color: primary ? '#FFF' : colors.muted }}>{subtitle}</Txt>
+            <Txt style={{ fontSize: 12, color: '#FFF' }}>{subtitle}</Txt>
           ) : null}
         </View>
-        <Txt style={{ fontSize: 20, color: primary ? '#FFF' : colors.teal }}>
+        <Txt style={{ fontSize: 20, color: '#FFF' }}>
           {open ? '−' : '+'}
         </Txt>
       </Pressable>
