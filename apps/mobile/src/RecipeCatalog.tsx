@@ -537,14 +537,14 @@ export function RecipeCatalog({
                   {ar ? 'تعذّر تحميل الوصفات.' : i18nUi('تعذّر تحميل الوصفات.', 'Could not load recipes.')}
                 </Txt>
                 <Action
-                  title={ar ? 'حاول مرة ثانية' : i18nUi('حاول مرة ثانية', 'Try again')}
+                  title={ar ? 'حاول مرة أخرى' : i18nUi('حاول مرة أخرى', 'Try again')}
                   onPress={() => setRevision((v) => v + 1)}
                 />
               </View>
             ) : null}
             {nearMatches && rows.length > 0 ? <View testID="recipe-near-matches" style={[styles.card,{backgroundColor:'#EDF5F1',gap:6}]}>
               <Txt heading style={styles.subtitle}>{ar?'أقرب الوصفات لبحثك':i18nUi('أقرب الوصفات لبحثك', 'Closest recipes to your search')}</Txt>
-              <Txt style={styles.muted}>{ar?'ما في وصفة فيها كل اللي كتبته، فهذي اللي تطابق أكثر شي. تحت كل وصفة تشوف شنو طابق منها.':i18nUi('ما في وصفة فيها كل اللي كتبته، فهذي اللي تطابق أكثر شي. تحت كل وصفة تشوف شنو طابق منها.', 'No recipe has everything you typed, so these match the most. Each recipe shows what matched.')}</Txt>
+              <Txt style={styles.muted}>{ar?'لا توجد وصفة تحتوي كل ما كتبته، فهذه الأكثر تطابقًا. ستجد تحت كل وصفة ما طابق منها.':i18nUi('لا توجد وصفة تحتوي كل ما كتبته، فهذه الأكثر تطابقًا. ستجد تحت كل وصفة ما طابق منها.', 'No recipe has everything you typed, so these match the most. Each recipe shows what matched.')}</Txt>
             </View> : null}
           </View>
         }
@@ -589,7 +589,7 @@ export function RecipeCatalog({
                   {ar ? 'تعذّر تحميل الوصفات.' : i18nUi('تعذّر تحميل الوصفات.', 'Could not load recipes.')}
                 </Txt>
                 <Action
-                  title={ar ? 'حاول مرة ثانية' : i18nUi('حاول مرة ثانية', 'Try again')}
+                  title={ar ? 'حاول مرة أخرى' : i18nUi('حاول مرة أخرى', 'Try again')}
                   onPress={() => setRevision((v) => v + 1)}
                 />
               </View>

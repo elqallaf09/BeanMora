@@ -372,8 +372,8 @@ export function CommunityScreen({
         setInteractionErrors((v) => ({
           ...v,
           [id]: ar
-            ? 'تعذّر حفظ الإعجاب. حاول مرة ثانية.'
-            : i18nUi('تعذّر حفظ الإعجاب. حاول مرة ثانية.', 'Could not save like. Please retry.'),
+            ? 'تعذّر حفظ الإعجاب. حاول مرة أخرى.'
+            : i18nUi('تعذّر حفظ الإعجاب. حاول مرة أخرى.', 'Could not save like. Please retry.'),
         }));
       }
     } finally {
@@ -411,8 +411,8 @@ export function CommunityScreen({
         setInteractionErrors((v) => ({
           ...v,
           [id]: ar
-            ? 'تعذّر إرسال التعليق. تعليقك محفوظ هنا للمحاولة مرة ثانية.'
-            : i18nUi('تعذّر إرسال التعليق. تعليقك محفوظ هنا للمحاولة مرة ثانية.', 'Could not send comment. Your draft is kept here so you can retry.'),
+            ? 'تعذّر إرسال التعليق. تعليقك محفوظ هنا للمحاولة مرة أخرى.'
+            : i18nUi('تعذّر إرسال التعليق. تعليقك محفوظ هنا للمحاولة مرة أخرى.', 'Could not send comment. Your draft is kept here so you can retry.'),
         }));
     } finally {
       pendingComment.current = false;
@@ -1006,8 +1006,8 @@ export function CommunityScreen({
               <Txt style={[styles.muted, { textAlign: 'center' }]}>
                 {feed === 'following'
                   ? ar
-                    ? 'منشورات الحسابات اللي تتابعها تظهر هنا.'
-                    : i18nUi('منشورات الحسابات اللي تتابعها تظهر هنا.', 'Public posts from accounts you follow appear here.')
+                    ? 'تظهر هنا منشورات الحسابات التي تتابعها.'
+                    : i18nUi('تظهر هنا منشورات الحسابات التي تتابعها.', 'Public posts from accounts you follow appear here.')
                   : ar
                     ? 'شارك تجربة قهوتك.'
                     : i18nUi('شارك تجربة قهوتك.', 'Share your coffee experience.')}

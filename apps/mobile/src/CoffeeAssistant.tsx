@@ -65,7 +65,7 @@ function AnswerText({ text, collapsible = false }: { text: string; collapsible?:
 }
 const PROGRESS_STEPS: [number, string, string][] = [
   [0, 'أفهم سؤالك…', 'Understanding your question…'],
-  [3, 'أدوّر في وصفاتنا ومصادرنا…', 'Checking our recipes and sources…'],
+  [3, 'أبحث في وصفاتنا ومصادرنا…', 'Checking our recipes and sources…'],
   [7, 'أبحث في الإنترنت عن معلومات أحدث…', 'Looking online for newer details…'],
   [14, 'أرتّب لك الجواب…', 'Putting your answer together…'],
 ];
@@ -229,7 +229,7 @@ export function CoffeeAssistant({
           : reason === 'account'
             ? i18nUi('الإجابات عبر الإنترنت غير متاحة لحسابك حاليًا. لا يزال دليل القهوة متاحًا.', 'Online answers are not available for your account yet. The coffee guide is still available.')
             : reason === 'signin'
-              ? i18nUi('انتهت جلسة الدخول. سجّل دخولك مرة ثانية ثم حاول.', 'Your session has ended. Sign in again, then try once more.')
+              ? i18nUi('انتهت جلسة الدخول. سجّل دخولك مرة أخرى ثم حاول.', 'Your session has ended. Sign in again, then try once more.')
               : reason === 'network'
                 ? i18nUi('تعذّر الاتصال. تأكد من الإنترنت وحاول مجددًا. لا يزال دليل القهوة متاحًا.', 'Could not connect. Check your internet connection and try again. The coffee guide is still available.')
                 : i18nUi('تعذّر حفظ اختيارك. لا يزال دليل القهوة متاحًا.', 'Your choice could not be saved. The coffee guide is still available.'));
@@ -362,8 +362,8 @@ export function CoffeeAssistant({
       if (!controller.signal.aborted) {
         setError(
           ar
-            ? "تعذّر الوصول لبيانات الكتالوغ الآن. تقدر تستخدم حساب النسب وإرشادات التحضير بدون اتصال. سؤالك محفوظ لإعادة المحاولة."
-            : i18nUi("تعذّر الوصول لبيانات الكتالوغ الآن. تقدر تستخدم حساب النسب وإرشادات التحضير بدون اتصال. سؤالك محفوظ لإعادة المحاولة.", "Catalog data is unavailable right now. Ratio calculations and brewing guidance still work offline. Your question is kept for retry."),
+            ? "تعذّر الوصول لبيانات الكتالوغ الآن. يمكنك استخدام حساب النسب وإرشادات التحضير بدون اتصال. سؤالك محفوظ لإعادة المحاولة."
+            : i18nUi("تعذّر الوصول لبيانات الكتالوغ الآن. يمكنك استخدام حساب النسب وإرشادات التحضير بدون اتصال. سؤالك محفوظ لإعادة المحاولة.", "Catalog data is unavailable right now. Ratio calculations and brewing guidance still work offline. Your question is kept for retry."),
         );
         setQuestion(text);
       }
@@ -416,14 +416,14 @@ export function CoffeeAssistant({
               ? [
                   "قهوتي V60 حامضة",
                   "أفضل ماء للقهوة؟",
-                  "شلون أخزن البن؟",
-                  "أبي ماكينة إسبريسو تحت 480 دولار",
+                  "كيف أخزّن البن؟",
+                  "أريد ماكينة إسبريسو بأقل من 480 دولارًا",
                 ]
               : [
                   i18nUi("قهوتي V60 حامضة", "My V60 tastes sour"),
                   i18nUi("أفضل ماء للقهوة؟", "Best water for coffee?"),
-                  i18nUi("شلون أخزن البن؟", "How should I store beans?"),
-                  i18nUi("أبي ماكينة إسبريسو تحت 480 دولار", "Espresso machine under 480 USD"),
+                  i18nUi("كيف أخزّن البن؟", "How should I store beans?"),
+                  i18nUi("أريد ماكينة إسبريسو بأقل من 480 دولارًا", "Espresso machine under 480 USD"),
                 ]
             ).map((example) => (
               <Action

@@ -163,10 +163,10 @@ test('xBloom planner applies machine and cup choices and opens the selected sour
   // The generator always ends with a recipe built from published ones.
   // Each choice is one line; its questions open in a bottom sheet.
   const sheet = page.getByTestId('xbloom-sheet');
-  await planner.getByRole('button', { name: 'المشروب: حار · 240 ml', exact: true }).click();
+  await planner.getByRole('button', { name: /^المشروب: حار · \u2066?240 ml\u2069?$/ }).click();
   await sheet.getByRole('button', { name: '300 ml', exact: true }).click();
   await sheet.getByRole('button', { name: 'تم', exact: true }).click();
-  await expect(planner.getByRole('button', { name: 'المشروب: حار · 300 ml', exact: true })).toBeVisible();
+  await expect(planner.getByRole('button', { name: /^المشروب: حار · \u2066?300 ml\u2069?$/ })).toBeVisible();
   await planner.getByRole('button', { name: 'الإيحاء: بدون', exact: true }).click();
   await sheet.getByRole('button', { name: 'فراولة', exact: true }).click();
   await sheet.getByRole('button', { name: 'تم', exact: true }).click();
@@ -180,9 +180,9 @@ test('xBloom planner applies machine and cup choices and opens the selected sour
   await expect(generated.getByRole('button', { name: 'افتح في xBloom', exact: true })).toBeVisible();
   requests.length = 0;
   // The generated card lists the recipes it builds on, behind its details.
-  await generated.getByRole('button', { name: 'من وين جت الأرقام، ولو الطعم مو مضبوط', exact: true }).click();
+  await generated.getByRole('button', { name: 'مصدر الأرقام، وماذا تفعل إذا لم يكن الطعم مضبوطًا', exact: true }).click();
   await expect(generated.getByRole('button', { name: program.title_ar, exact: true })).toBeVisible();
-  await planner.getByRole('button', { name: 'عرض الوصفات المنشورة لهالإعدادات', exact: true }).click();
+  await planner.getByRole('button', { name: 'عرض الوصفات المنشورة لهذه الإعدادات', exact: true }).click();
   await expect(planner.getByRole('heading', { name: program.title_ar, exact: true })).toBeVisible();
   expect(requests).toEqual([{ model: 'Studio', cup: 'ilike.Omni', serving: 'hot' }]);
   await expect(page.getByText('إجمالي وصفات xBloom: 3,312', { exact: true })).toBeVisible();

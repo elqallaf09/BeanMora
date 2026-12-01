@@ -162,15 +162,15 @@ export function BestSetup({
         text:
           latest.nextGrind === 'finer'
             ? ar
-              ? 'جرّب طحن أنعم في المحاولة الياية.'
-              : i18nUi('جرّب طحن أنعم في المحاولة الياية.', 'Try a finer grind next time.')
+              ? 'جرّب طحن أنعم في المحاولة التالية.'
+              : i18nUi('جرّب طحن أنعم في المحاولة التالية.', 'Try a finer grind next time.')
             : latest.nextGrind === 'coarser'
               ? ar
-                ? 'جرّب طحن أخشن في المحاولة الياية.'
-                : i18nUi('جرّب طحن أخشن في المحاولة الياية.', 'Try a coarser grind next time.')
+                ? 'جرّب طحن أخشن في المحاولة التالية.'
+                : i18nUi('جرّب طحن أخشن في المحاولة التالية.', 'Try a coarser grind next time.')
               : ar
-                ? 'ثبّت درجة الطحن في المحاولة الياية.'
-                : i18nUi('ثبّت درجة الطحن في المحاولة الياية.', 'Keep the same grind next time.'),
+                ? 'ثبّت درجة الطحن في المحاولة التالية.'
+                : i18nUi('ثبّت درجة الطحن في المحاولة التالية.', 'Keep the same grind next time.'),
         why: ar
           ? 'هذا التعديل أنت حفظته بعد آخر كوب.'
           : i18nUi('هذا التعديل أنت حفظته بعد آخر كوب.', 'You saved this adjustment after your last cup.'),
@@ -179,8 +179,8 @@ export function BestSetup({
       return {
         kind: 'same',
         text: ar
-          ? 'كرر نفس الإعداد؛ هذي أفضل نقطة بداية لك.'
-          : i18nUi('كرر نفس الإعداد؛ هذي أفضل نقطة بداية لك.', 'Repeat the same setup; this is a strong baseline.'),
+          ? 'كرّر الإعداد نفسه؛ هذه أفضل نقطة بداية لك.'
+          : i18nUi('كرّر الإعداد نفسه؛ هذه أفضل نقطة بداية لك.', 'Repeat the same setup; this is a strong baseline.'),
         why: ar
           ? 'آخر نتيجة سجّلتها كانت ممتازة.'
           : i18nUi('آخر نتيجة سجّلتها كانت ممتازة.', 'Your last recorded result was excellent.'),
@@ -193,8 +193,8 @@ export function BestSetup({
         return {
           kind: 'finer',
           text: ar
-            ? 'اقتراح مبدئي: جرّب طحن أنعم شوي.'
-            : i18nUi('اقتراح مبدئي: جرّب طحن أنعم شوي.', 'Starting suggestion: try slightly finer.'),
+            ? 'اقتراح مبدئي: جرّب طحنًا أنعم قليلًا.'
+            : i18nUi('اقتراح مبدئي: جرّب طحنًا أنعم قليلًا.', 'Starting suggestion: try slightly finer.'),
           why: ar
             ? 'وقت التحضير كان أسرع من وقت الوصفة بأكثر من 15 ثانية.'
             : i18nUi('وقت التحضير كان أسرع من وقت الوصفة بأكثر من 15 ثانية.', 'Your brew ran more than 15 seconds faster than the recipe target.'),
@@ -203,8 +203,8 @@ export function BestSetup({
         return {
           kind: 'coarser',
           text: ar
-            ? 'اقتراح مبدئي: جرّب طحن أخشن شوي.'
-            : i18nUi('اقتراح مبدئي: جرّب طحن أخشن شوي.', 'Starting suggestion: try slightly coarser.'),
+            ? 'اقتراح مبدئي: جرّب طحنًا أخشن قليلًا.'
+            : i18nUi('اقتراح مبدئي: جرّب طحنًا أخشن قليلًا.', 'Starting suggestion: try slightly coarser.'),
           why: ar
             ? 'وقت التحضير كان أبطأ من وقت الوصفة بأكثر من 15 ثانية.'
             : i18nUi('وقت التحضير كان أبطأ من وقت الوصفة بأكثر من 15 ثانية.', 'Your brew ran more than 15 seconds slower than the recipe target.'),
@@ -213,8 +213,8 @@ export function BestSetup({
     return {
       kind: 'same',
       text: ar
-        ? 'غيّر عامل واحد فقط في المحاولة الياية وسجّل النتيجة.'
-        : i18nUi('غيّر عامل واحد فقط في المحاولة الياية وسجّل النتيجة.', 'Change one variable only on the next attempt and log the result.'),
+        ? 'غيّر عاملًا واحدًا فقط في المحاولة التالية وسجّل النتيجة.'
+        : i18nUi('غيّر عاملًا واحدًا فقط في المحاولة التالية وسجّل النتيجة.', 'Change one variable only on the next attempt and log the result.'),
       why: ar
         ? 'ما عندنا دليل كافي لاقتراح تغيير محدد بدون تخمين.'
         : i18nUi('ما عندنا دليل كافي لاقتراح تغيير محدد بدون تخمين.', 'There is not enough evidence for a more specific change without guessing.'),
@@ -232,8 +232,8 @@ export function BestSetup({
         </Txt>
         <Txt style={[styles.muted, { textAlign: 'center' }]}>
           {ar
-            ? 'سجّل دخولك عشان نرجع لتجاربك ونطلع أفضل إعداد فعلي لك.'
-            : i18nUi('سجّل دخولك عشان نرجع لتجاربك ونطلع أفضل إعداد فعلي لك.', 'Sign in so BeanMora can use your real brew history to find your best setup.')}
+            ? 'سجّل دخولك لنرجع إلى تجاربك ونستخرج أفضل إعداد فعلي لك.'
+            : i18nUi('سجّل دخولك لنرجع إلى تجاربك ونستخرج أفضل إعداد فعلي لك.', 'Sign in so BeanMora can use your real brew history to find your best setup.')}
         </Txt>
         <Pressable accessibilityRole="button" onPress={login} style={s.primary}>
           <Txt style={s.primaryText}>{ar ? 'تسجيل الدخول' : i18nUi('تسجيل الدخول', 'Sign in')}</Txt>
@@ -250,8 +250,8 @@ export function BestSetup({
           </Txt>
           <Txt style={styles.muted}>
             {ar
-              ? 'مبني فقط على تجارب التحضير اللي حفظتها.'
-              : i18nUi('مبني فقط على تجارب التحضير اللي حفظتها.', 'Based only on brew attempts you actually saved.')}
+              ? 'مبني فقط على تجارب التحضير التي حفظتها.'
+              : i18nUi('مبني فقط على تجارب التحضير التي حفظتها.', 'Based only on brew attempts you actually saved.')}
           </Txt>
         </View>
         <View style={s.bigIcon}>
@@ -265,12 +265,12 @@ export function BestSetup({
       ) : !logs.length ? (
         <View style={s.empty}>
           <Txt style={s.cardTitle}>
-            {ar ? 'ما عندنا تجربة محفوظة للحين' : i18nUi('ما عندنا تجربة محفوظة للحين', 'No saved brew yet')}
+            {ar ? 'لا توجد تجربة محفوظة حتى الآن' : i18nUi('لا توجد تجربة محفوظة حتى الآن', 'No saved brew yet')}
           </Txt>
           <Txt style={styles.muted}>
             {ar
-              ? 'حضّر وصفة وسجّل النتيجة، وبعدها راح نطلع لك أفضل إعداد ومقارنة للمحاولة الياية.'
-              : i18nUi('حضّر وصفة وسجّل النتيجة، وبعدها راح نطلع لك أفضل إعداد ومقارنة للمحاولة الياية.', 'Brew a recipe and save the result; then BeanMora can surface your best setup and next-step comparison.')}
+              ? 'حضّر وصفة وسجّل النتيجة، وبعدها سنعرض لك أفضل إعداد ومقارنة للمحاولة التالية.'
+              : i18nUi('حضّر وصفة وسجّل النتيجة، وبعدها سنعرض لك أفضل إعداد ومقارنة للمحاولة التالية.', 'Brew a recipe and save the result; then BeanMora can surface your best setup and next-step comparison.')}
           </Txt>
         </View>
       ) : (
@@ -365,7 +365,7 @@ export function BestSetup({
               </View>
               <View style={{ flex: 1, gap: 4 }}>
                 <Txt style={s.cardTitle}>
-                  {ar ? 'المحاولة الياية' : i18nUi('المحاولة الياية', 'Next attempt')}
+                  {ar ? 'المحاولة التالية' : i18nUi('المحاولة التالية', 'Next attempt')}
                 </Txt>
                 <Txt style={s.suggestion}>{suggestion.text}</Txt>
                 <Txt style={styles.muted}>{suggestion.why}</Txt>
