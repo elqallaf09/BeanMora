@@ -35,8 +35,11 @@ import {
 } from './src/core/engine';
 import { copy, type Locale } from './src/copy';
 import { contentLocale, isLocale, localeLabel } from './src/localeText';
-import { matchesIndexedSearch } from './src/core/deepSearch';
+import { canonicalFlavorQuery, matchesIndexedSearch } from './src/core/deepSearch';
 import { indexedCoffeeSearchDocument } from './src/searchIndex';
+import { SearchScopePicker, type SearchScope } from './src/SearchScopePicker';
+import { flavorTranslations } from './src/core/flavor-vocabulary';
+import { flavorDisplay } from './src/sensory';
 import { SearchScreen } from './src/SearchScreen';
 import { ScanCoffeeButton } from './src/CoffeeLabelScanner';
 import type { RecipeCatalogState } from './src/RecipeCatalog';
@@ -302,6 +305,25 @@ function Shell() {
     setTab(next);
     setSearch('');
     setRecipeCoffee(null);
+  }
+  function openSearchScope(scope: SearchScope, query: string) {
+    navigate(scope);
+    setMethod(undefined);
+    setSearch(query);
+    if (scope === 'search' || scope === 'recipes') {
+      recipeMemory.current.set(scope + ':all', {
+        search: query, filters: emptyRecipeFilters(), draftFilters: emptyRecipeFilters(),
+      });
+    }
+  }
+  const coffeeResultsPending = refreshing || !data || Boolean(data.failures?.beans || data.failures?.products);
+  function emptyCoffeeMessage() {
+    const query = search.trim();
+    const flavor = canonicalFlavorQuery(query);
+    if (Object.hasOwn(flavorTranslations, flavor)) {
+      return L('لم نعثر على بن بإيحاء {0}.', 'No coffee found with tasting note “{0}”.').replace('{0}', () => flavorDisplay(flavor, locale));
+    }
+    return L('لم نعثر على بن يطابق «{0}».', 'No coffee found for “{0}”.').replace('{0}', () => query);
   }
   function back() {
     Keyboard.dismiss();
@@ -867,8 +889,10 @@ function Shell() {
                   userId={userId}
                   login={() => requestLogin()}
                   addCoffee={() => navigate('addBean')}
-                                    coffees={data?.coffees ?? []}
-                  initialSearch={search}
+                  coffees={data?.coffees ?? []}
+                  search={search}
+                  onSearchChange={setSearch}
+                  onScopeChange={openSearchScope}
                   open={(item) => openDetail({ type: 'roaster', item })}
                 />
               ) : tab === 'savedRecipes' ? (
@@ -884,21 +908,14 @@ function Shell() {
                   intro={screenIntro}
                   initialState={recipeMemory.current.get(recipeMemoryKey)}
                   remember={state => { recipeMemory.current.set(recipeMemoryKey, state); }}
-                                    coffees={data?.coffees ?? []}
+                  coffees={data?.coffees ?? []}
                   savedIds={savedIds}
                   saveCoffee={(item) => void saveCoffee(item)}
                   openCoffee={openCoffee}
                   openRecipe={openRecipe}
                   openRoaster={(item) => openDetail({ type: 'roaster', item })}
-                  browseCoffees={(query) => {
-                    setMethod(undefined);
-                    navigate('beans');
-                    setSearch(query);
-                  }}
-                  browseRoasters={(query) => {
-                    navigate('roasters');
-                    setSearch(query);
-                  }}
+                  catalogPending={coffeeResultsPending}
+                  onScopeChange={openSearchScope}
                 />
               ) : tab === 'recipes' ? (
                 <SearchScreen key={recipeEntry + (recipeCoffee?.id ?? '')}
@@ -907,8 +924,7 @@ function Shell() {
                   remember={state => { recipeMemory.current.set(recipeMemoryKey, state); }}
                   coffees={data?.coffees??[]} savedIds={savedIds} saveCoffee={item=>void saveCoffee(item)}
                   openCoffee={openCoffee} openRecipe={openRecipe} openRoaster={item=>openDetail({type:'roaster',item})}
-                  browseCoffees={query=>{setMethod(undefined);navigate('beans');setSearch(query);}}
-                  browseRoasters={query=>{navigate('roasters');setSearch(query);}}
+                  onScopeChange={openSearchScope}
                   recipeOptions={{method,coffee:data?.coffees.find(c=>c.kind===recipeCoffee?.kind&&c.id===recipeCoffee?.id)??recipeCoffee??undefined,locked:Boolean(recipeCoffee),backToCoffee:recipeCoffee?()=>{openCoffee(recipeCoffee);setRecipeCoffee(null);}:undefined}}
                 />
               ) : tab === 'methods' ? (
@@ -983,10 +999,7 @@ function Shell() {
                 <Home
                   openSection={openLibraryItem}
                   add={() => { Keyboard.dismiss(); setAddMenu(true); }}
-                  search={query => {
-                    recipeMemory.current.set('search:all', { search: query, filters: emptyRecipeFilters(), draftFilters: emptyRecipeFilters() });
-                    navigate('search');
-                  }}
+                  search={openSearchScope}
                   intro={screenIntro}
                   data={data}
                   coffees={coffees}
@@ -1022,14 +1035,6 @@ function Shell() {
                           ? L('البن المحفوظ', 'Saved coffees')
                           : t.beans}
                       </Txt>
-                      <ScanCoffeeButton openRecipe={openRecipe} coffees={coffees} method={method} />
-                      {tab === 'beans' ? <Action title={L('أضف البن', 'Add a coffee')} onPress={() => navigate('addBean')} /> : null}
-                      <MethodPicker value={method} onChange={setMethod} />
-                      {tab !== 'favorites' ? <MethodGuide
-                        key={method ?? 'all'}
-                        method={method}
-                        recipes={() => navigate('recipes')}
-                      /> : null}
                       <Field
                         label={t.search}
                         value={search}
@@ -1038,12 +1043,27 @@ function Shell() {
                           L('ابحث عن البن أو المحمصة أو البلد…', 'Search coffee, roaster or origin…')
                         }
                       />
+                      {tab === 'beans' ? <SearchScopePicker value="beans" onChange={scope => openSearchScope(scope, search)} /> : null}
+                      {tab !== 'beans' || !search.trim() ? <ScanCoffeeButton openRecipe={openRecipe} coffees={coffees} method={method} /> : null}
+                      {tab === 'beans' && !search.trim() ? <Action title={L('أضف البن', 'Add a coffee')} onPress={() => navigate('addBean')} /> : null}
+                      <MethodPicker value={method} onChange={setMethod} />
+                      {tab !== 'favorites' && !search.trim() ? <MethodGuide
+                        key={method ?? 'all'}
+                        method={method}
+                        recipes={() => navigate('recipes')}
+                      /> : null}
                       {data?.warnings || (!data && !refreshing) ? (
                         <Txt style={styles.warning}>{t.partial}</Txt>
                       ) : null}
                     </View>
                   }
                   ListEmptyComponent={
+                    tab === 'beans' && search.trim() && !coffeeResultsPending ? (
+                      <View style={{ gap: 10 }}>
+                        <Txt style={styles.muted}>{emptyCoffeeMessage()}</Txt>
+                        <Action title={L('ابحث في الوصفات', 'Search in recipes')} onPress={() => openSearchScope('recipes', search)} />
+                      </View>
+                    ) :
                     <Txt style={styles.muted}>
                       {refreshing
                         ? t.loading

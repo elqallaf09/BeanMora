@@ -2450,6 +2450,9 @@
     "Online AI answers use your question and recent conversation messages, including assistant replies. Turn this off to use only the coffee guide.": "オンラインのAI回答には、今回の質問と、アシスタントの返答を含む会話内の最近のメッセージを使用します。コーヒーガイドだけを使う場合はオフにしてください。",
     "AI is currently unavailable because of a usage limit. The coffee guide is available; a later question checks again automatically after a waiting period.": "利用上限のため、現在AIを利用できません。コーヒーガイドは利用できます。待機時間後に新しい質問を送ると、自動的に再確認します。",
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "現在、サービス側でオンラインのAI回答が有効になっていません。コーヒーエキスパートはガイドで回答し、次回以降の質問時に自動で再確認します。",
+    "No coffee found with tasting note “{0}”.": "「{0}」の風味を持つコーヒーは見つかりませんでした。",
+    "No coffee found for “{0}”.": "「{0}」に一致するコーヒーは見つかりませんでした。",
+    "Search in recipes": "レシピを検索",
     "jam": "ジャム"
   },
   "fr": {
@@ -4990,6 +4993,9 @@
     "Online AI answers use your question and recent conversation messages, including assistant replies. Turn this off to use only the coffee guide.": "Les réponses IA en ligne utilisent votre question et les messages récents de la conversation, y compris les réponses de l’assistant. Désactivez cette option pour utiliser uniquement le guide café.",
     "AI is currently unavailable because of a usage limit. The coffee guide is available; a later question checks again automatically after a waiting period.": "L’IA est indisponible en raison d’une limite d’utilisation. Le guide café reste disponible ; une question ultérieure relancera automatiquement la vérification après un délai d’attente.",
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "Les réponses IA en ligne ne sont pas actuellement activées par le service. L’expert café utilise le guide et vérifiera automatiquement lors d’une question ultérieure.",
+    "No coffee found with tasting note “{0}”.": "Aucun café aux notes de « {0} ».",
+    "No coffee found for “{0}”.": "Aucun café ne correspond à « {0} ».",
+    "Search in recipes": "Rechercher dans les recettes",
     "jam": "confiture"
   },
   "it": {
@@ -7530,6 +7536,9 @@
     "Online AI answers use your question and recent conversation messages, including assistant replies. Turn this off to use only the coffee guide.": "Le risposte IA online utilizzano la tua domanda e i messaggi recenti della conversazione, comprese le risposte dell’assistente. Disattiva questa opzione per usare solo la guida al caffè.",
     "AI is currently unavailable because of a usage limit. The coffee guide is available; a later question checks again automatically after a waiting period.": "L’IA non è disponibile a causa di un limite di utilizzo. La guida al caffè resta disponibile; una domanda successiva avvierà una nuova verifica automatica dopo un periodo di attesa.",
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "Le risposte IA online non sono attualmente attive nel servizio. L’esperto di caffè usa la guida e ricontrolla automaticamente con una domanda successiva.",
+    "No coffee found with tasting note “{0}”.": "Nessun caffè con note di «{0}».",
+    "No coffee found for “{0}”.": "Nessun caffè corrisponde a «{0}».",
+    "Search in recipes": "Cerca nelle ricette",
     "jam": "confettura"
   },
   "es": {
@@ -10070,6 +10079,9 @@
     "Online AI answers use your question and recent conversation messages, including assistant replies. Turn this off to use only the coffee guide.": "Las respuestas de IA en línea usan tu pregunta y los mensajes recientes de la conversación, incluidas las respuestas del asistente. Desactiva esta opción para usar solo la guía de café.",
     "AI is currently unavailable because of a usage limit. The coffee guide is available; a later question checks again automatically after a waiting period.": "La IA no está disponible por un límite de uso. La guía de café sigue disponible; una pregunta posterior volverá a comprobarlo automáticamente tras un período de espera.",
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "El servicio no tiene activadas las respuestas de IA en línea en este momento. El experto en café usa la guía y vuelve a comprobarlo automáticamente con una pregunta posterior.",
+    "No coffee found with tasting note “{0}”.": "No encontramos café con notas de «{0}».",
+    "No coffee found for “{0}”.": "No encontramos café que coincida con «{0}».",
+    "Search in recipes": "Buscar en las recetas",
     "jam": "mermelada"
   },
   "pt-BR": {
@@ -12610,6 +12622,9 @@
     "Online AI answers use your question and recent conversation messages, including assistant replies. Turn this off to use only the coffee guide.": "As respostas de IA online usam sua pergunta e as mensagens recentes da conversa, incluindo as respostas do assistente. Desative esta opção para usar apenas o guia de café.",
     "AI is currently unavailable because of a usage limit. The coffee guide is available; a later question checks again automatically after a waiting period.": "A IA está indisponível devido a um limite de uso. O guia de café continua disponível; uma pergunta posterior fará uma nova verificação automática após um período de espera.",
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "As respostas de IA online não estão ativadas no serviço no momento. O especialista em café usa o guia e verifica novamente de forma automática em uma pergunta posterior.",
+    "No coffee found with tasting note “{0}”.": "Nenhum café com notas de “{0}”.",
+    "No coffee found for “{0}”.": "Nenhum café encontrado para “{0}”.",
+    "Search in recipes": "Buscar nas receitas",
     "jam": "geleia"
   },
   "zh-CN": {
@@ -15403,6 +15418,9 @@
     "Online AI answers use your question and recent conversation messages, including assistant replies. Turn this off to use only the coffee guide.": "在线 AI 回答会使用你的问题及最近的对话消息，包括助手的回复。关闭此选项后，仅使用咖啡指南。",
     "AI is currently unavailable because of a usage limit. The coffee guide is available; a later question checks again automatically after a waiting period.": "由于使用额度限制，AI 暂时不可用。咖啡指南仍可使用；等待一段时间后再次提问时，系统会自动重新检查。",
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "服务目前尚未启用在线 AI 回答。咖啡专家将使用指南作答，并在后续提问时自动重新检查。",
+    "No coffee found with tasting note “{0}”.": "未找到带有“{0}”风味的咖啡。",
+    "No coffee found for “{0}”.": "未找到与“{0}”匹配的咖啡。",
+    "Search in recipes": "搜索配方",
     "jam": "果酱"
   }
 }

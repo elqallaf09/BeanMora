@@ -1,3 +1,4 @@
+import { SearchScopePicker, type OpenSearchScope } from './SearchScopePicker';
 import { useLabels } from './ui';
 import { DetailColumns, detailStyles } from './DetailLayout';
 import { EquipmentGallery } from './EquipmentGallery';
@@ -1350,7 +1351,9 @@ function RoasterRequestForm({ userId, login, close }: { userId: string | null; l
 export function RoasterDirectory({
   open,
   coffees = [],
-  initialSearch = '',
+  search,
+  onSearchChange,
+  onScopeChange,
   userId = null,
   login = () => {},
   addCoffee,
@@ -1361,13 +1364,14 @@ export function RoasterDirectory({
   addCoffee?: () => void;
   open: (r: RoasterItem) => void;
   coffees?: CoffeeItem[];
-  initialSearch?: string;
+  search: string;
+  onSearchChange: (query: string) => void;
+  onScopeChange: OpenSearchScope;
 }) {
   const i18nUi = useLabels();
   const locale = useContext(Language);
   const ar = locale === 'ar';
   const [rows, setRows] = useState<RoasterItem[]>([]);
-  const [search, setSearch] = useState(initialSearch);
   const [country, setCountry] = useState('all');
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState(false);
@@ -1411,6 +1415,7 @@ export function RoasterDirectory({
   return (
     <ScrollView
       testID="roasters-scroll"
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={coffeeStyles.page}
       refreshControl={
         <RefreshControl
@@ -1430,6 +1435,14 @@ export function RoasterDirectory({
           ? 'اكتشف المحامص وحبوبها ومصادر معلوماتها في مكان واحد.'
           : i18nUi('اكتشف المحامص وحبوبها ومصادر معلوماتها في مكان واحد.', 'Explore roasters, their coffees and the sources behind each listing.')}
       </Txt>
+      <Field
+        label={ar ? 'ابحث عن محمصة' : i18nUi('ابحث عن محمصة', 'Find a roaster')}
+        value={search}
+        onChangeText={onSearchChange}
+        maxLength={160}
+        placeholder={ar ? 'اسم المحمصة أو البلد…' : i18nUi('اسم المحمصة أو البلد…', 'Roaster name or country…')}
+      />
+      <SearchScopePicker value="roasters" onChange={scope => onScopeChange(scope, search)} />
       {requesting ? (
         <RoasterRequestForm userId={userId} login={login} close={() => setRequesting(false)} />
       ) : (
@@ -1444,12 +1457,6 @@ export function RoasterDirectory({
           ) : null}
         </View>
       )}
-      <Field
-        label={ar ? 'ابحث عن محمصة' : i18nUi('ابحث عن محمصة', 'Find a roaster')}
-        value={search}
-        onChangeText={setSearch}
-        placeholder={ar ? 'اسم المحمصة أو البلد…' : i18nUi('اسم المحمصة أو البلد…', 'Roaster name or country…')}
-      />
       <SelectionMenu label={ar ? 'الدولة' : i18nUi('الدولة', 'Country')} items={['all', ...new Set(rows.map(r => r.country).filter(Boolean))].map(id => ({ id, name: id === 'all' ? ar ? 'كل الدول' : i18nUi('كل الدول', 'All countries') : countryLabel(id, locale) }))} value={country} onChange={setCountry} />
       {visible.map((r) => (
         <Pressable
