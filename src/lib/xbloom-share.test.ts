@@ -132,12 +132,29 @@ describe('xbloom-share handler', () => {
   it('isolates accounts and names and claims simultaneous identical requests once', async () => {
     const { call, cloud, rows } = fixture();
     const responses = await Promise.all([call(), call()]);
-    expect(responses.map(r => r.status).sort()).toEqual([200, 409]);
+    // The second tap either waits on the claim (409) or reuses the saved link; xBloom is written once.
+    const bodies = await Promise.all(responses.map(r => r.clone().json()));
+    expect(responses.map(r => r.status).every(status => status === 200 || status === 409)).toBe(true);
+    expect(bodies.filter(b => b.reused === false)).toHaveLength(1);
     expect(cloud.mock.calls.filter(c => String(c[0]).endsWith('tuRecipeAdd.tuhtml'))).toHaveLength(1);
     expect((await call('user-2')).status).toBe(200);
     expect((await call('user-1', { recipe: { ...recipe, name: 'Other fixture' } })).status).toBe(200);
     expect(rows.size).toBe(3);
     expect(cloud.mock.calls.filter(c => String(c[0]).endsWith('tuRecipeAdd.tuhtml'))).toHaveLength(3);
+  });
+  it('frees the recipe at once when xBloom refuses the save, so the member can try again', async () => {
+    let refuse = true;
+    const { call, rows } = fixture({ cloud: endpoint => endpoint === 'tuRecipeAdd.tuhtml' && refuse ? { result: 'fail', info: 'pour data abnormal' } : undefined });
+    expect((await call()).status).toBe(502);
+    expect(rows.size).toBe(0);
+    refuse = false;
+    expect((await call()).status).toBe(200);
+  });
+  it('keeps the claim after an ambiguous save so a retry cannot write the recipe twice', async () => {
+    const { call, rows } = fixture({ cloud: endpoint => { if (endpoint === 'tuRecipeAdd.tuhtml') throw new Error('socket closed'); return undefined; } });
+    expect((await call()).status).toBe(502);
+    expect(rows.size).toBe(1);
+    expect((await call()).status).toBe(409);
   });
   it('requires a signed-in account, valid input and an enabled service', async () => {
     expect((await fixture().call('')).status).toBe(401); expect((await fixture().call('guest')).status).toBe(401); expect((await fixture().call('bad')).status).toBe(401);
