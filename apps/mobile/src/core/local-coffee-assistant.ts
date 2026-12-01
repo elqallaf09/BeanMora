@@ -295,8 +295,8 @@ export async function converseLocally(question: string, locale: 'ar' | 'en', his
       intent: 'knowledge', knowledgeTopic: 'espresso-pressure-bar',
       query: { ...query, kind: 'recipe', methods: ['espresso'], terms: [], clarification: null }, sources: lesson.sources,
       followUp: pressureFollowUp
-        ? L('شنو قراءة العداد أثناء نزول القهوة؟ وهل هو عداد التحضير أو البخار؟', 'What does the gauge read during extraction, and is it the brew or steam gauge?')
-        : L('شنو موديل مكينتك، وشنو قراءة العداد أثناء نزول القهوة؟', 'What is your machine model, and what does the gauge read during extraction?'),
+        ? L('ما قراءة العداد أثناء نزول القهوة؟ وهل هو عداد التحضير أم البخار؟', 'What does the gauge read during extraction, and is it the brew or steam gauge?')
+        : L('ما موديل ماكينتك، وما قراءة العداد أثناء نزول القهوة؟', 'What is your machine model, and what does the gauge read during extraction?'),
     });
   }
   const compare = /قارن|مقارنه|الفرق|compare|comparison|difference/.test(q);
@@ -419,10 +419,10 @@ export async function converseLocally(question: string, locale: 'ar' | 'en', his
             : L('ابدأ بطحن خشن لهذه الطريقة، واضبط حرارة الماء حسب التحميص.', 'Start with a coarse grind for this method, and adjust water temperature to the roast.'),
         ]),
         note,
-      ].join('\n\n'), { intent: 'calculate', calculation, sources: [{ title: icedV60 ? 'Bean Rock Coffee — Iced V60' : 'Bean Rock Coffee — V60 4:6', url: icedV60 ? 'https://beanrockcoffee.com/coffee-recipes/v60-iced-coffee-japanese-style/' : 'https://beanrockcoffee.com/coffee-recipes/v60-4-6-method-advanced/' }], suggestions: [L('خلها 20 غرام', 'Make it 20 g'), icedV60 ? L('V60 حار', 'Hot V60') : L('V60 بالثلج', 'Iced V60')] });
+      ].join('\n\n'), { intent: 'calculate', calculation, sources: [{ title: icedV60 ? 'Bean Rock Coffee — Iced V60' : 'Bean Rock Coffee — V60 4:6', url: icedV60 ? 'https://beanrockcoffee.com/coffee-recipes/v60-iced-coffee-japanese-style/' : 'https://beanrockcoffee.com/coffee-recipes/v60-4-6-method-advanced/' }], suggestions: [L('اجعلها 20 غرامًا', 'Make it 20 g'), icedV60 ? L('V60 حار', 'Hot V60') : L('V60 بالثلج', 'Iced V60')] });
     }
     const outputLabel = brewMethod === 'espresso' ? (L('ناتج الإسبريسو المستهدف', 'Target espresso beverage yield')) : (L('ماء التحضير', 'Brew water'));
-    return reply(`${L('حساب النسبة المطلوبة', 'Requested ratio calculation')}: ${number(dose)} g × ${number(ratio)} = ${number(dose * ratio)} g\n${outputLabel}: ${number(dose * ratio)} g\n${L('هذا حساب رياضي، وليس وصفة مختبرة. لا يحدد درجة الطحن أو الحرارة أو الوقت؛ تحقق من سعة أداتك.', 'This is arithmetic, not a tested recipe. It does not set grind, temperature or time; check your brewer capacity.')}`, { intent: 'calculate', calculation, matches: selected, suggestions: [L('خلها 20 غرام', 'Make it 20 g'), L('غير النسبة إلى 1:15', 'Change ratio to 1:15')] });
+    return reply(`${L('حساب النسبة المطلوبة', 'Requested ratio calculation')}: ${number(dose)} g × ${number(ratio)} = ${number(dose * ratio)} g\n${outputLabel}: ${number(dose * ratio)} g\n${L('هذا حساب رياضي، وليس وصفة مختبرة. لا يحدد درجة الطحن أو الحرارة أو الوقت؛ تحقق من سعة أداتك.', 'This is arithmetic, not a tested recipe. It does not set grind, temperature or time; check your brewer capacity.')}`, { intent: 'calculate', calculation, matches: selected, suggestions: [L('اجعلها 20 غرامًا', 'Make it 20 g'), L('غير النسبة إلى 1:15', 'Change ratio to 1:15')] });
   }
   // Resolve a fresh editorial snapshot before matching: entirely new lessons
   // and dialect phrases must work without being bundled in the application.
@@ -442,7 +442,7 @@ export async function converseLocally(question: string, locale: 'ar' | 'en', his
     if (selection.invalid || !chosen.length || (compare && chosen.length < 2)) return reply(L('ابحث عن الخيارات أولًا، ثم قل «اشرح الأول» أو «قارن الأول والثاني». اختر رقمًا من النتائج الظاهرة.', 'Search for options first, then say “explain the first” or “compare the first and second”. Use a displayed result number.'), { matches: references, query: previous?.query ?? query, equipmentAdvice: previous?.equipmentAdvice, recipeAlternative: previous?.recipeAlternative });
     // Revalidate dated offers locally before displaying references; never keep a stale price alive.
     const matches = chosen.map(m => ({ ...m, price: previous?.equipmentAdvice ? null : rankAssistantDocuments([m.document], { ...query, kind: m.document.kind, category: null, methods: [], terms: [], amount: null, minAmount: null, currency: m.price?.currency ?? null, region: null, availableOnly: false, clarification: null }, [], dependencies.now)[0]?.price ?? null }));
-    return reply((previous?.recipeAlternative ? recipeAlternativeNotice(previous.query, L) + '\n\n' : '') + (compare ? (L('أقارن المواصفات المنشورة فقط؛ غير المذكور يبقى غير معروف.\n\n', 'Comparing published specifications; missing details remain unknown.\n\n')) : '') + referenceText(matches, ar, compare, L, dependencies.translateValue, previous?.recipeAlternative), { intent: compare ? 'compare' : 'explain', matches, query: previous?.query ?? query, equipmentAdvice: previous?.equipmentAdvice, recipeAlternative: previous?.recipeAlternative, suggestions: compare ? ([L('أبي أرخص خيار', 'Show a cheaper option'), L('اشرح الأول', 'Explain the first')]) : [] });
+    return reply((previous?.recipeAlternative ? recipeAlternativeNotice(previous.query, L) + '\n\n' : '') + (compare ? (L('أقارن المواصفات المنشورة فقط؛ غير المذكور يبقى غير معروف.\n\n', 'Comparing published specifications; missing details remain unknown.\n\n')) : '') + referenceText(matches, ar, compare, L, dependencies.translateValue, previous?.recipeAlternative), { intent: compare ? 'compare' : 'explain', matches, query: previous?.query ?? query, equipmentAdvice: previous?.equipmentAdvice, recipeAlternative: previous?.recipeAlternative, suggestions: compare ? ([L('أريد أرخص خيار', 'Show a cheaper option'), L('اشرح الأول', 'Explain the first')]) : [] });
   }
 
   const negated = q.replace(/(?:مو|مش|ليس|بدون|not|isnt|isn't)\s+(?:حامض|حامضه|مر|مره|sour|bitter)/g, '');
@@ -479,7 +479,7 @@ export async function converseLocally(question: string, locale: 'ar' | 'en', his
     else if (method === 'espresso') {
       const flow = signal === 'fast' ? (L('إذا كان الشوت أسرع من وصفتك المعتادة، جرّب طحنًا أنعم قليلًا بعد مراجعة تجانس التوزيع.', 'If the shot is faster than your usual recipe, try a slightly finer grind after checking even distribution.')) : signal === 'slow' ? (L('إذا كان الشوت أبطأ من وصفتك المعتادة، جرّب طحنًا أخشن قليلًا وراجع نظافة السلة وتجانس التوزيع.', 'If the shot is slower than your usual recipe, try a slightly coarser grind and check basket cleanliness and even distribution.')) : '';
       const tasteAdvice = signal === 'sour' ? coffeeLessonById('espresso-dose-grind', locale, content)?.answer : '';
-      advice = [flow, tasteAdvice, L('ثبّت الجرعة والناتج وطريقة حساب الوقت، ثم عدّل عاملًا واحدًا وقارن الطعم. لا أقدر أحدد رقم طاحونة من الطعم وحده؛ لا توجد مدة واحدة مناسبة لكل البن والأجهزة.', 'Keep dose, yield and the timing convention fixed, then change one variable and compare taste. Taste alone cannot determine a grinder setting; no single duration suits every coffee and machine.')].filter(Boolean).join('\n\n');
+      advice = [flow, tasteAdvice, L('ثبّت الجرعة والناتج وطريقة حساب الوقت، ثم عدّل عاملًا واحدًا وقارن الطعم. لا أستطيع تحديد رقم طاحونة من الطعم وحده؛ لا توجد مدة واحدة مناسبة لكل البن والأجهزة.', 'Keep dose, yield and the timing convention fixed, then change one variable and compare taste. Taste alone cannot determine a grinder setting; no single duration suits every coffee and machine.')].filter(Boolean).join('\n\n');
     }
     else advice = signal === 'sour' || signal === 'fast' ? (L('جرّب طحنًا أنعم قليلًا مع تثبيت بقية الوصفة، ثم قارن الطعم. الحموضة وحدها لا تثبت نقص الاستخلاص.', 'Try a slightly finer grind while keeping the rest of the recipe fixed, then compare taste. Sourness alone does not prove under-extraction.')) : (L('جرّب طحنًا أخشن قليلًا مع تثبيت بقية الوصفة، ثم قارن الطعم. تأكد أيضًا من نظافة الفلتر وانتظام الصب.', 'Try a slightly coarser grind while keeping the rest of the recipe fixed, then compare taste. Also check the filter and even pouring.'));
     if (positive(coach.dose) && positive(coach.output)) advice = `${L('حسب الأوزان التي ذكرتها، النسبة', 'From the weights you provided, the ratio is')} 1:${number(coach.output / coach.dose)}${positive(coach.seconds) ? ` · ${number(coach.seconds)} s` : ''}.\n${advice}`;
@@ -490,12 +490,12 @@ export async function converseLocally(question: string, locale: 'ar' | 'en', his
   if (knowledge) return reply(knowledge.answer, { intent: 'knowledge', knowledgeTopic: knowledge.topic, sources: knowledge.sources, suggestions: knowledge.suggestions });
   if (methods.length && /شلون|كيف|طريقه|دليل|how|guide|use/.test(q)) {
     const guide = dependencies.guides?.[methods[0]];
-    if (guide) return reply([L(guide.title_ar, guide.title), L(guide.intro_ar, guide.intro), ...guide.tips.map((t, i) => '• ' + L(guide.tips_ar[i] ?? t, t))].join('\n'), { intent: 'guide', sources: [{ title: guide.source_name, url: guide.source }], suggestions: [L(`أبي وصفة ${methods[0]}`, `Find a ${methods[0]} recipe`)] });
+    if (guide) return reply([L(guide.title_ar, guide.title), L(guide.intro_ar, guide.intro), ...guide.tips.map((t, i) => '• ' + L(guide.tips_ar[i] ?? t, t))].join('\n'), { intent: 'guide', sources: [{ title: guide.source_name, url: guide.source }], suggestions: [L(`أريد وصفة ${methods[0]}`, `Find a ${methods[0]} recipe`)] });
   }
   if (/^(?:هلا|مرحبا|السلام عليكم|hello|hi|شكرا|مشكور|thanks|thank you)[! .؟?]*$/.test(q) || /شنو تقدر|شقاعد تسوي|what can you|help|مساعده/.test(q)) return reply(L('أنا خبير القهوة. أشرح البن والماء والطحن والمكاين والأدوات والتحميص والتذوق، وأحسب النسب وأقارن مواصفات الكتالوغ. اكتب سؤالك أو الموضوع الذي تريد تعلّمه.', 'I am your coffee expert. I explain beans, water, grinding, machines, tools, roasting and tasting, calculate ratios and compare catalog specifications. Ask your question or name a topic you want to learn.'), { suggestions: [L('علمني القهوة من الألف إلى الياء', 'Teach me coffee from A to Z'), L('احسب 18 غرام بنسبة 1:16', 'Calculate 18 g at 1:16'), L('قهوتي V60 حامضة', 'My V60 tastes sour')] });
   if (!shopping && query.kind !== 'equipment' && !hasRecipeIntent(q) && !isCoffeeRecommendationRequest(q) && lessonRequest) return reply(
     L('ما عندي شرح موثّق لهذا السؤال بعد. حدّد موضوع القهوة أو اسم الموديل وما تريد عمله، وأقدر أساعدك بما هو متوفر أو أوضح المعلومة الناقصة.', 'I do not have a verified explanation for this question yet. Specify the coffee topic or model and what you want to do; I can help with the available guidance or identify what is missing.'),
-    { suggestions: [L('شلون أسوي إسبريسو؟', 'How do I make espresso?'), L('علمني القهوة من الألف إلى الياء', 'Teach me coffee from A to Z')] });
+    { suggestions: [L('كيف أحضّر الإسبريسو؟', 'How do I make espresso?'), L('علمني القهوة من الألف إلى الياء', 'Teach me coffee from A to Z')] });
   if (query.clarification) return reply(assistantReply(query, [], locale, L, dependencies.translateValue), { intent: 'search', suggestions: query.clarification === 'currency' ? ['USD', 'KWD', 'SAR'] : [] });
   const searched = await dependencies.search(query);
   const now = dependencies.now ?? Date.now();
@@ -523,7 +523,7 @@ export async function converseLocally(question: string, locale: 'ar' | 'en', his
       L('نبدأ من ميزانيتك', 'Start with your budget') + '\n' + budget,
       L('لا يوجد عرض حديث موثّق يطابق جميع شروطك الآن؛ هذا لا يعني أن الماكينة غير موجودة في السوق. السعر والشحن والتوفر يحتاجون تحققًا من البائع.', 'No recent verified offer meets all your constraints right now; this does not mean the machine is absent from the market. Price, shipping and stock need checking with the seller.'),
       candidates.length ? L('هذه أجهزة للمقارنة من حيث المواصفات فقط، وليست خيارات مؤكدة ضمن الميزانية أو متوفرة في بلدك.', 'These devices are specification comparisons only, not confirmed matches for your budget or local availability.') : '',
-      lesson ? L('شلون تختار؟', 'How to choose') + '\n' + L(lesson.answer, coffeeLessonById('machine-choice', 'en')!.answer) : '',
+      lesson ? L('كيف تختار؟', 'How to choose') + '\n' + L(lesson.answer, coffeeLessonById('machine-choice', 'en')!.answer) : '',
     ].filter(Boolean).join('\n\n');
     return reply(answer, { intent: 'search', matches: candidates, equipmentAdvice: 'unverified-price', sources: lesson?.sources ?? [],
       followUp: query.category === 'espresso_machine' ? L('ميزانيتك للماكينة فقط، أو تشمل طاحونة إسبريسو؟', 'Is your budget for the machine alone, or does it include an espresso grinder?') : undefined,

@@ -56,7 +56,7 @@ export function RoastGuide() {
           <Txt heading style={styles.subtitle}>{i18nUi(level.names[0],level.names[1])}</Txt>
         </View>
         <Txt>{i18nUi(level.appearance[0],level.appearance[1])}</Txt>
-        <Txt heading style={{ fontWeight: '700' }}>{ar ? 'شلون نوصل لها؟' : i18nUi('شلون نوصل لها؟', 'How do we reach it?')}</Txt>
+        <Txt heading style={{ fontWeight: '700' }}>{ar ? 'كيف نصل إليها؟' : i18nUi('كيف نصل إليها؟', 'How do we reach it?')}</Txt>
         <Txt>{i18nUi(level.how[0],level.how[1])}</Txt>
         <Txt style={styles.muted}>{i18nUi(level.taste[0],level.taste[1])}</Txt>
       </View>

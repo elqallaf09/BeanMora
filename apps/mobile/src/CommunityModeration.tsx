@@ -56,7 +56,7 @@ export function CommunityModeration({ owner, target, close, reported, blocked }:
         if (alive.current) blocked(target.author);
       }
     } catch {
-      if (alive.current) setError(L('لم يتأكد الإجراء. حاول مرة ثانية.', 'Action was not confirmed. Please retry.'));
+      if (alive.current) setError(L('لم يتأكد الإجراء. حاول مرة أخرى.', 'Action was not confirmed. Please retry.'));
     } finally {
       sending.current = false;
       if (alive.current) setBusy(false);

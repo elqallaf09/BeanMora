@@ -36,9 +36,9 @@ export function XBloomConversion({ recipe, openRecipe }: { recipe: RecipeItem; o
     } catch (failure) {
       if (controller.signal.aborted) return;
       const reason = failure instanceof XBloomGeneratorError ? failure.reason : 'CONNECTION';
-      setError(reason === 'NO_BASIS' ? L('ما في وصفات xBloom منشورة لهالجهاز والقمع ونوع التقديم نأخذ منها الطحنة. جرّب الجهاز أو القمع الثاني.', 'No published xBloom recipes for this machine, dripper and serving to take the grind from. Try the other machine or dripper.')
+      setError(reason === 'NO_BASIS' ? L('لا توجد وصفات xBloom منشورة لهذا الجهاز والقمع ونوع التقديم لنأخذ منها الطحنة. جرّب الجهاز أو القمع الآخر.', 'No published xBloom recipes for this machine, dripper and serving to take the grind from. Try the other machine or dripper.')
         : reason === 'CONNECTION' ? L('تعذّر تحويل الوصفة. تأكد من النت وحاول.', 'Could not convert the recipe. Check your connection and retry.')
-        : L('ما قدرنا نحوّل هالوصفة لحدود جهاز xBloom. جرّب الجهاز الثاني.', 'This recipe could not be fitted to the xBloom machine. Try the other machine.'));
+        : L('تعذّر تحويل هذه الوصفة ضمن حدود جهاز xBloom. جرّب الجهاز الآخر.', 'This recipe could not be fitted to the xBloom machine. Try the other machine.'));
     } finally { if (!controller.signal.aborted) setBusy(false); }
   }
   const chips = { flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 } as const;

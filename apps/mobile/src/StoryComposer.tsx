@@ -163,8 +163,8 @@ export function StoryComposer({ owner, stickers, close, published }: {
       // Stories already sent stay published; only the rest remain to retry.
       setDrafts((list) => list.slice(done)); setAt(0); setSelected(-1);
       setError(done
-        ? L(`نُشرت ${done} وتعذّر نشر الباقي. حاول مرة ثانية.`, `${done} published; the rest could not be sent. Try again.`)
-        : L('تعذّر حفظ القصة. مسودتك موجودة للمحاولة مرة ثانية.', 'Could not save story. Your draft is kept for retry.'));
+        ? L(`نُشرت ${done} وتعذّر نشر الباقي. حاول مرة أخرى.`, `${done} published; the rest could not be sent. Try again.`)
+        : L('تعذّر حفظ القصة. مسودتك موجودة للمحاولة مرة أخرى.', 'Could not save story. Your draft is kept for retry.'));
       if (done) published(0);
     } finally { if (alive.current) { setWorking(''); setProgress(0); } }
   }

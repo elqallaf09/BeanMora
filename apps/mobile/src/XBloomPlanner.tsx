@@ -401,7 +401,7 @@ export function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm,
     </View>
     </> : null}
     <Txt style={styles.muted}>{L('نقطة بداية غير مجرّبة على جهازك. عدّلها حسب الطعم.', 'An untested starting point. Adjust to taste.')}</Txt>
-    <Action variant="primary" disabled={sharing} title={link ? L('افتحها مرة ثانية في xBloom', 'Open again in xBloom') : L('افتح في xBloom', 'Open in xBloom')} onPress={() => void share()} />
+    <Action variant="primary" disabled={sharing} title={link ? L('افتحها مرة أخرى في xBloom', 'Open again in xBloom') : L('افتح في xBloom', 'Open in xBloom')} onPress={() => void share()} />
     {sharing ? <ActivityIndicator color={colors.teal} /> : null}
     {link ? <Txt style={styles.muted}>{L('حُفظت الوصفة وفُتح رابطها. في تطبيق xBloom اضغط حفظ أو تحضير لإرسالها إلى المكينة.', 'Recipe saved and its link opened. In the xBloom app, save or brew it to send it to your machine.')}</Txt>
       : <Txt style={styles.muted}>{L('نحفظ الوصفة في xBloom ونفتحها لك في تطبيقهم، والتطبيق هو الذي يرسلها إلى المكينة. ربط غير رسمي.', 'We save the recipe to xBloom and open it in their app, which sends it to the machine. Unofficial integration.')}</Txt>}

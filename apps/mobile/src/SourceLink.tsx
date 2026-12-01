@@ -45,8 +45,8 @@ export function SourceLink({
       {failed ? (
         <Txt style={styles.error}>
           {ar
-            ? 'تعذّر فتح الرابط. حاول مرة ثانية.'
-            : i18nUi('تعذّر فتح الرابط. حاول مرة ثانية.', 'Could not open the link. Try again.')}
+            ? 'تعذّر فتح الرابط. حاول مرة أخرى.'
+            : i18nUi('تعذّر فتح الرابط. حاول مرة أخرى.', 'Could not open the link. Try again.')}
         </Txt>
       ) : null}
     </View>

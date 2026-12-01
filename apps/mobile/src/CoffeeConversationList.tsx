@@ -86,7 +86,7 @@ export function CoffeeConversationList({ owner, currentId, busy, onOpen, onNew, 
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, gap: 8 }}>
             {error ? <Txt accessibilityRole="alert" style={styles.error}>{error}</Txt> : null}
             {rows === null ? <ActivityIndicator color={colors.brown} /> : null}
-            {rows && !rows.length && !error ? <Txt style={styles.muted}>{L('ما عندك محادثات محفوظة بعد. اسأل خبير القهوة وتنحفظ محادثتك هنا.', 'No saved conversations yet. Ask the coffee expert and your conversation is saved here.')}</Txt> : null}
+            {rows && !rows.length && !error ? <Txt style={styles.muted}>{L('لا توجد لديك محادثات محفوظة بعد. اسأل خبير القهوة وستُحفظ محادثتك هنا.', 'No saved conversations yet. Ask the coffee expert and your conversation is saved here.')}</Txt> : null}
             {rows?.map(row => (
               <View key={row.id} testID="assistant-conversation-row"
                 style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, backgroundColor: row.id === currentId ? colors.chip : colors.paper, borderWidth: 1, borderColor: colors.line, borderRadius: 14 }}>

@@ -69,7 +69,7 @@ export function CoffeeSensory({ notes, sensory, roast, sourceUrl, compact = fals
     })}</View> : null}
     {!complete ? <View testID="coffee-personality-status"><Txt style={s.caption}>{!notes.length && !keys.length ? i18nUi('تظهر شخصية البن هنا بعد توثيق الإيحاءات والحموضة والحلاوة والقوام.', 'The full personality appears here once tasting notes, acidity, sweetness and body are documented.') : !notes.length ? i18nUi('تظهر شخصية البن الكاملة بعد استكمال توثيق الإيحاءات'+(missing ? ' و'+missing : '')+'.', 'The full personality awaits documented tasting notes'+(missing ? ', '+missing : '')+'.') : i18nUi('شخصية البن الكاملة بانتظار توثيق: '+missing+'.', 'The full personality awaits documented '+missing+'.')}</Txt></View> : null}
     {source && (notes.length || keys.length) ? <Pressable accessibilityRole="link" onPress={() => { setSourceFailed(false); void Linking.openURL(source).catch(() => setSourceFailed(true)); }} style={s.source}><Txt style={s.sourceText}>{keys.some(key => sensory?.[key]) ? ar ? 'درجات المحمصة · عرض المصدر' : i18nUi('درجات المحمصة · عرض المصدر', 'Roaster’s scale · View source') : ar ? 'وصف المحمصة · عرض المصدر' : i18nUi('وصف المحمصة · عرض المصدر', 'Roaster’s description · View source')}</Txt><Icon name="arrow" color={colors.teal} size={16}/></Pressable> : null}
-    {sourceFailed ? <Txt accessibilityRole="alert" style={styles.error}>{ar ? 'تعذّر فتح الرابط. حاول مرة ثانية.' : i18nUi('تعذّر فتح الرابط. حاول مرة ثانية.', 'Could not open the link. Try again.')}</Txt> : null}
+    {sourceFailed ? <Txt accessibilityRole="alert" style={styles.error}>{ar ? 'تعذّر فتح الرابط. حاول مرة أخرى.' : i18nUi('تعذّر فتح الرابط. حاول مرة أخرى.', 'Could not open the link. Try again.')}</Txt> : null}
   </View>;
 }
 

@@ -158,7 +158,7 @@ export function AccountScreen({
     return lower.startsWith('oauth_') ||
       lower.includes('code verifier') ||
       lower.includes('pkce')
-      ? L('تعذّر إكمال تسجيل الدخول. حاول مرة ثانية.', 'Could not complete sign-in. Please try again.')
+      ? L('تعذّر إكمال تسجيل الدخول. حاول مرة أخرى.', 'Could not complete sign-in. Please try again.')
       : context === 'signup'
         ? L('تعذّر إنشاء الحساب. حاول مجددًا أو تواصل مع دعم BeanMora إذا استمرت المشكلة.', 'Could not create your account. Try again or contact BeanMora support if the problem continues.')
         : context === 'recovery'
@@ -271,7 +271,7 @@ export function AccountScreen({
       }
       setProviderSettings(settings);
       if (Platform.OS === 'ios' && !visibleSocialProviders('ios', settings).includes(provider)) {
-        setError(L('تعذّر إكمال تسجيل الدخول. حاول مرة ثانية.', 'Could not complete sign-in. Please try again.'));
+        setError(L('تعذّر إكمال تسجيل الدخول. حاول مرة أخرى.', 'Could not complete sign-in. Please try again.'));
         return;
       }
       if (!settings[provider]) {

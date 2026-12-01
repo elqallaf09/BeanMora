@@ -37,7 +37,7 @@ export function PostComposer({ owner, post, saved, close }: { owner: string; pos
         if (oldPaths.length) await supabase.storage.from('post-media').remove(oldPaths);
       }
       saved();
-    } catch { setError(ar ? 'تعذّر حفظ المنشور. مسودتك محفوظة هنا للمحاولة مرة ثانية.' : i18nUi('تعذّر حفظ المنشور. مسودتك محفوظة هنا للمحاولة مرة ثانية.', 'Could not save post. Your draft is kept here for retry.')); }
+    } catch { setError(ar ? 'تعذّر حفظ المنشور. مسودتك محفوظة هنا للمحاولة مرة أخرى.' : i18nUi('تعذّر حفظ المنشور. مسودتك محفوظة هنا للمحاولة مرة أخرى.', 'Could not save post. Your draft is kept here for retry.')); }
     finally { sending.current = false; setBusy(false); }
   }
   return <View testID="community-composer" style={[styles.card, { padding: 16, gap: 12 }]}>

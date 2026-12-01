@@ -83,7 +83,7 @@ export function SettingsScreen({
                 onChange={value => theme.setAppearance(value as Appearance)} />
               {theme.saveError ? (
                 <Txt style={styles.error}>
-                  {L('تعذّر حفظ المظهر. اختره مرة ثانية للمحاولة.', 'Could not save appearance. Choose it again to retry.')}
+                  {L('تعذّر حفظ المظهر. اختره مرة أخرى للمحاولة.', 'Could not save appearance. Choose it again to retry.')}
                 </Txt>
               ) : null}
               <View

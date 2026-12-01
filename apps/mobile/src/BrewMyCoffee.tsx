@@ -504,13 +504,13 @@ export function BrewMyCoffee({
             <View style={s.empty}>
               <Txt style={s.emptyTitle}>
                 {ar
-                  ? 'ما لقينا وصفة مطابقة بهالشروط'
-                  : i18nUi('ما لقينا وصفة مطابقة بهالشروط', 'No exact recipe matches these choices')}
+                  ? 'لم نجد وصفة مطابقة لهذه الشروط'
+                  : i18nUi('لم نجد وصفة مطابقة لهذه الشروط', 'No exact recipe matches these choices')}
               </Txt>
               <Txt style={styles.muted}>
                 {ar
-                  ? 'جرّب طريقة ثانية أو اكتشف الوصفات.'
-                  : i18nUi('جرّب طريقة ثانية أو اكتشف الوصفات.', 'Try another method or explore recipes.')}
+                  ? 'جرّب طريقة أخرى أو اكتشف الوصفات.'
+                  : i18nUi('جرّب طريقة أخرى أو اكتشف الوصفات.', 'Try another method or explore recipes.')}
               </Txt>
             </View>
           )}

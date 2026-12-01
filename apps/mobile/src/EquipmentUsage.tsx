@@ -194,7 +194,7 @@ const usage: Record<string, Steps> = {
       "Identify the grinder, burrs and zero calibration from the manufacturer guide.",
     ],
     [
-      "اختر نقطة بداية لنفس طريقة التحضير؛ رقم طاحونة ثانية لا ينتقل مباشرة.",
+      "اختر نقطة بداية لنفس طريقة التحضير؛ رقم طاحونة أخرى لا ينطبق مباشرة.",
       "Choose a starting point for your brew method; another grinder’s number does not transfer directly.",
     ],
     [
@@ -477,7 +477,7 @@ export function EquipmentUsage({ item }: { item: EquipmentItem }) {
         : usage.other));
   return (
     <Disclosure
-      title={ar ? "شلون تستخدمها؟" : i18nUi("شلون تستخدمها؟", "How to use it")}
+      title={ar ? "كيف تستخدمها؟" : i18nUi("كيف تستخدمها؟", "How to use it")}
       testID="equipment-how-to"
     >
       <Txt style={styles.muted}>

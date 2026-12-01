@@ -122,7 +122,7 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
       account: ['القراءة الذكية غير متاحة لحسابك حاليًا. اقرأ الكيس على الجهاز.', 'Smart reading is not available for your account yet. Read the bag on your device.'],
       disabled: ['القراءة الذكية متوقفة حاليًا. اقرأ الكيس على الجهاز.', 'Smart reading is currently off. Read the bag on your device.'],
       rate: ['وصلت حد القراءات الآن. حاول بعد قليل أو اقرأ على الجهاز.', 'You reached the reading limit for now. Try later or read on your device.'],
-      unreadable: ['ما قدرنا نقرأ الكيس من هالصورة. صوّره من قريب أو اقرأه على الجهاز.', 'We could not read the bag from this photo. Take a closer photo or read it on your device.'],
+      unreadable: ['تعذّرت قراءة الكيس من هذه الصورة. صوّره من قرب أو اقرأه على الجهاز.', 'We could not read the bag from this photo. Take a closer photo or read it on your device.'],
       size: ['الصورة كبيرة. صوّر الكيس مباشرة من الكاميرا أو اختر صورة أصغر.', 'The photo is too large. Take it with the camera or choose a smaller photo.'],
       network: ['تعذّر الاتصال. تأكد من الإنترنت وحاول مجددًا.', 'Could not connect. Check your internet connection and try again.'],
       unknown: ['تعذّرت القراءة الذكية. حاول مجددًا أو اقرأ على الجهاز.', 'Smart reading failed. Try again or read on your device.'],
@@ -137,7 +137,7 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
       if (!mounted.current || request.signal.aborted) return;
       setLabel(result.label); setExtras(result.extras); setConfidence(result.confidence); setNeedsReview(true);
       setCandidates(coffeeLabelCandidates([result.label.name, result.extras.roaster].join('\n'), coffees));
-      if (!hasCoffeeLabelFacts(result.label)) setOcrError(ar ? 'ما لقينا بيانات مكتوبة على الكيس في هالصورة. صوّر الملصق من قريب أو اكتب البيانات.' : i18nUi('ما لقينا بيانات مكتوبة على الكيس في هالصورة. صوّر الملصق من قريب أو اكتب البيانات.', 'No printed coffee details were found in this photo. Take a closer label photo or type the details.'));
+      if (!hasCoffeeLabelFacts(result.label)) setOcrError(ar ? 'لم نجد بيانات مكتوبة على الكيس في هذه الصورة. صوّر الملصق من قرب أو اكتب البيانات.' : i18nUi('لم نجد بيانات مكتوبة على الكيس في هذه الصورة. صوّر الملصق من قرب أو اكتب البيانات.', 'No printed coffee details were found in this photo. Take a closer label photo or type the details.'));
     } catch (error) {
       if (!mounted.current || request.signal.aborted) return;
       // AI could not read it, so the on-device reader takes the same photo
@@ -237,14 +237,14 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
           <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{ar ? 'افرد الملصق، وقرّب الكتابة داخل الصورة، وتجنّب انعكاس الإضاءة.' : i18nUi('افرد الملصق، وقرّب الكتابة داخل الصورة، وتجنّب انعكاس الإضاءة.', 'Keep the label flat, fill the frame with text, and avoid glare.')}</Txt>
           {member && aiConsent === 'unknown' ? <View testID="coffee-label-consent" style={[styles.card, { padding: 12, gap: 8, marginBottom: 0 }]}>
             <Txt heading style={{ fontSize: 15 }}>{i18nUi('قراءة أدق للكيس؟', 'Read the bag more accurately?')}</Txt>
-            <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{i18nUi('القراءة الذكية ترسل صورة الكيس إلى OpenAI لقراءتها، ولا نحفظ الصورة. لا تصوّر معلومات شخصية. إذا ما ضبطت، يقرأ التطبيق الكيس على جهازك تلقائيًا.', 'Smart reading sends the bag photo to OpenAI to read it; we do not keep the photo. Do not photograph personal information. If it fails, the app reads the bag on your device automatically.')}</Txt>
+            <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{i18nUi('القراءة الذكية ترسل صورة الكيس إلى OpenAI لقراءتها، ولا نحفظ الصورة. لا تصوّر معلومات شخصية. وإذا لم تنجح، يقرأ التطبيق الكيس على جهازك تلقائيًا.', 'Smart reading sends the bag photo to OpenAI to read it; we do not keep the photo. Do not photograph personal information. If it fails, the app reads the bag on your device automatically.')}</Txt>
             <View style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 }}>
               <Action compact variant="primary" title={i18nUi('موافق، فعّلها', 'Agree and turn on')} disabled={!!job || aiBusy} onPress={() => decide(true)} />
               <Action compact title={i18nUi('لا، على جهازي فقط', 'No, on my device only')} disabled={!!job || aiBusy} onPress={() => decide(false)} />
             </View>
           </View> : <View testID="coffee-label-mode" style={{ gap: 2 }}>
             <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{aiMode
-              ? i18nUi('القراءة تلقائية: ذكية أولًا عبر OpenAI (لا نحفظ الصورة)، وإذا ما ضبطت يقرأها التطبيق على جهازك.', 'Reading is automatic: smart reading through OpenAI first (we do not keep the photo), then on your device if that fails.')
+              ? i18nUi('القراءة تلقائية: ذكية أولًا عبر OpenAI (لا نحفظ الصورة)، وإذا لم تنجح يقرأها التطبيق على جهازك.', 'Reading is automatic: smart reading through OpenAI first (we do not keep the photo), then on your device if that fails.')
               : member
                 ? i18nUi('تُقرأ الصورة على جهازك ولا تُرفع.', 'Your photo is read on your device and is not uploaded.')
                 : i18nUi('تُقرأ الصورة على جهازك ولا تُرفع. سجّل دخولك لتفعيل القراءة الذكية.', 'Your photo is read on your device and is not uploaded. Sign in to turn on smart reading.')}</Txt>
@@ -274,7 +274,7 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
           {(extras.roaster || extras.roastDate || extras.price) && !job && !aiBusy ? <View testID="coffee-label-summary" style={[styles.card, { padding: 12, gap: 6, marginBottom: 0 }]}>
             {extras.roaster ? <Txt style={{ fontSize: 14, fontWeight: '700' }}>{i18nUi('المحمصة: ', 'Roaster: ') + extras.roaster}</Txt> : null}
             {roasterSuggestions.length ? <View testID="coffee-label-roaster-suggestions" style={{ gap: 6 }}>
-              <Txt style={{ fontSize: 12, color: colors.muted }}>{i18nUi('قصدك وحدة من هالمحامص؟', 'Did you mean one of these roasters?')}</Txt>
+              <Txt style={{ fontSize: 12, color: colors.muted }}>{i18nUi('هل تقصد إحدى هذه المحامص؟', 'Did you mean one of these roasters?')}</Txt>
               <View style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 }}>
                 {roasterSuggestions.map(r => <Action key={r.en} compact title={ar ? r.ar || r.en : r.en || r.ar} onPress={() => { setConfidence(previous => ({ ...previous, roaster: undefined })); setExtras(previous => ({ ...previous, roaster: ar ? r.ar || r.en : r.en || r.ar })); }} />)}
               </View>
@@ -282,7 +282,7 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
             {extras.roastDate ? <Txt style={{ fontSize: 13, lineHeight: 20 }}>{i18nUi('تاريخ التحميص: ', 'Roast date: ') + extras.roastDate + (roastAge === null ? '' : roastAge === 0
               ? i18nUi(' · محمّص اليوم', ' · roasted today')
               : i18nUi(` · قبل ${roastAge} يوم`, ` · ${roastAge} days ago`))}</Txt> : null}
-            {roastAge !== null && roastAge < 7 ? <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{i18nUi('البن طازج وايد؛ بعض المحامص تنصح يرتاح كم يوم قبل التحضير. اتبع توصية محمصتك.', 'Very fresh; some roasters suggest resting it a few days before brewing. Follow your roaster’s guidance.')}</Txt> : null}
+            {roastAge !== null && roastAge < 7 ? <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{i18nUi('البن طازج جدًا؛ تنصح بعض المحامص بإراحته بضعة أيام قبل التحضير. اتبع توصية محمصتك.', 'Very fresh; some roasters suggest resting it a few days before brewing. Follow your roaster’s guidance.')}</Txt> : null}
             {extras.price ? <Txt style={{ fontSize: 13 }}>{i18nUi('السعر: ', 'Price: ') + extras.price}</Txt> : null}
           </View> : null}
           {model !== 'all' ? <Txt style={styles.muted}>{`xBloom ${model} · ${cup ?? ''}`}</Txt> : <MethodPicker value={method} onChange={value => { invalidate(); setMethod(value ?? 'xbloom'); }} />}
@@ -292,7 +292,7 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
           </View> : <Txt style={styles.muted}>{initialServing === 'hot' ? i18nUi('حار', 'Hot') : i18nUi('بارد ومثلج', 'Cold & iced')}</Txt>}
           <Action title={ar ? 'اعثر على أقرب وصفة' : i18nUi('اعثر على أقرب وصفة', 'Find the closest recipe')} variant="primary" disabled={matching || !!job || aiBusy || cropping || (!coffee && !hasCoffeeLabelFacts(label))} onPress={() => void find()} />
           {matching ? <ActivityIndicator color={colors.teal} /> : null}
-          <Txt heading style={{ fontSize: 17 }}>{i18nUi('عدّل البيانات إذا تبي (اختياري)', 'Edit the details if needed (optional)')}</Txt>
+          <Txt heading style={{ fontSize: 17 }}>{i18nUi('عدّل البيانات إن أردت (اختياري)', 'Edit the details if needed (optional)')}</Txt>
           <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{ar ? 'اترك أي معلومة غير مذكورة فارغة. المنشأ يعني بلد زراعة البن.' : i18nUi('اترك أي معلومة غير مذكورة فارغة. المنشأ يعني بلد زراعة البن.', 'Leave unstated details blank. Origin means the coffee growing country.')}</Txt>
           <View style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 10 }}>
             {([
@@ -313,8 +313,8 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
             {showText ? <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{rawText}</Txt> : null}
           </View> : null}
           {matching ? <ActivityIndicator color={colors.teal} /> : null}
-          {matchError ? <View style={{ gap: 8 }}><Txt accessibilityRole="alert" style={styles.error}>{ar ? 'تعذّر البحث عن الوصفات. بياناتك موجودة؛ حاول مرة ثانية.' : i18nUi('تعذّر البحث عن الوصفات. بياناتك موجودة؛ حاول مرة ثانية.', 'Recipe search failed. Your details are kept; try again.')}</Txt><Action title={ar ? 'إعادة المحاولة' : i18nUi('إعادة المحاولة', 'Retry')} onPress={() => void find()} /></View> : null}
-          {searched && !matching && !matchError && !recipes.length ? <View testID="coffee-label-no-match"><Txt>{ar ? 'ما لقينا وصفة منشورة قريبة لهالبيانات وطريقة التحضير والتقديم. راجع البيانات أو جرّب نوع تقديم آخر.' : i18nUi('ما لقينا وصفة منشورة قريبة لهالبيانات وطريقة التحضير والتقديم. راجع البيانات أو جرّب نوع تقديم آخر.', 'No close published recipe for these details, method and serving. Review the details or try another serving style.')}</Txt>
+          {matchError ? <View style={{ gap: 8 }}><Txt accessibilityRole="alert" style={styles.error}>{ar ? 'تعذّر البحث عن الوصفات. بياناتك موجودة؛ حاول مرة أخرى.' : i18nUi('تعذّر البحث عن الوصفات. بياناتك موجودة؛ حاول مرة أخرى.', 'Recipe search failed. Your details are kept; try again.')}</Txt><Action title={ar ? 'إعادة المحاولة' : i18nUi('إعادة المحاولة', 'Retry')} onPress={() => void find()} /></View> : null}
+          {searched && !matching && !matchError && !recipes.length ? <View testID="coffee-label-no-match"><Txt>{ar ? 'لم نجد وصفة منشورة قريبة من هذه البيانات وطريقة التحضير والتقديم. راجع البيانات أو جرّب نوع تقديم آخر.' : i18nUi('لم نجد وصفة منشورة قريبة من هذه البيانات وطريقة التحضير والتقديم. راجع البيانات أو جرّب نوع تقديم آخر.', 'No close published recipe for these details, method and serving. Review the details or try another serving style.')}</Txt>
             {onInvent ? <View style={{ gap: 6, marginTop: 8 }}>
               <Action variant="primary" title={i18nUi('اصنع وصفة لهذا الكيس', 'Make a recipe for this bag')} onPress={() => onInvent(coffee ? { ...label, name: coffee.name } : label)} />
               <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{i18nUi('وصفة مخترعة من اسم البن ومنشئه وإيحاءاته، مبنية على وصفات منشورة قريبة. جرّبها وعدّل حسب طعم كوبك.', 'An invented recipe from the bag’s name, origin and notes, built on nearby published recipes. Try it and adjust to taste.')}</Txt>
