@@ -212,7 +212,7 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
   const noteName = (id: string) => { const found = NOTES.find(n => n[0] === id); return found ? L(found[1], found[0]) : id; };
   const tasteName = (id: string) => { const found = TASTES.find(t => t[0] === id); return found ? L(found[1], found[2]) : ''; };
   const iced = p.serving !== 'hot';
-  const iceName = ice === 'light' ? L('ثلج قليل', 'Light ice') : ice === 'regular' ? L('عادي', 'Regular') : L('ثلج وايد', 'Extra ice');
+  const iceName = ice === 'light' ? L('ثلج قليل', 'Light ice') : ice === 'regular' ? L('عادي', 'Regular') : L('ثلج كثير', 'Extra ice');
   const none = L('بدون', 'None');
   const closeSheet = () => setSheet('');
   return <Disclosure title={onDraft ? L('أنشئ وصفة xBloom لبنّك', 'Create an xBloom recipe for your coffee') : L('اصنع وصفة xBloom لبنّك', 'Make an xBloom recipe for your coffee')}
@@ -221,7 +221,7 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
     <ScanCoffeeButton method="xbloom" coffees={coffees} openRecipe={choose} model={p.model} serving={p.serving} cup={p.cup} onMatches={(recipes, name) => generate(recipes, name || p.coffee)} onInvent={inventFromBag} />
     <View style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 16, paddingHorizontal: 12, backgroundColor: colors.paper }}>
       <Row label={L('الجهاز', 'Machine')} value={`${p.model} · ${p.cup}`} onPress={() => setSheet('machine')} />
-      <Row label={L('المشروب', 'Drink')} value={`${iced ? L('بارد', 'Iced') : L('حار', 'Hot')} · ${p.amount} ${p.unit === 'water' ? 'ml' : 'g'}`} onPress={() => setSheet('drink')} />
+      <Row label={L('المشروب', 'Drink')} value={`${iced ? L('بارد', 'Iced') : L('حار', 'Hot')} · ${ltr(`${p.amount} ${p.unit === 'water' ? 'ml' : 'g'}`)}`} onPress={() => setSheet('drink')} />
       {iced ? <Row label={L('الثلج', 'Ice')} value={iceName} onPress={() => setSheet('ice')} /> : null}
       <Row label={L('المذاق', 'Taste')} value={tasteName(taste) || none} onPress={() => setSheet('taste')} />
       <Row label={L('الإيحاء', 'Note')} value={wantedNote ? noteName(wantedNote) : none} onPress={() => setSheet('note')} />
@@ -255,7 +255,7 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
     <Sheet title={L('كمية الثلج', 'Ice')} visible={sheet === 'ice'} close={closeSheet}>
       <View style={chips}>
         {(['light', 'regular', 'extra'] as const).map(id => <Action key={id} compact selected={ice === id} onPress={() => { setIce(id); setGenerated(null); }}
-          title={id === 'light' ? L('ثلج قليل', 'Light ice') : id === 'regular' ? L('عادي', 'Regular') : L('ثلج وايد', 'Extra ice')} />)}
+          title={id === 'light' ? L('ثلج قليل', 'Light ice') : id === 'regular' ? L('عادي', 'Regular') : L('ثلج كثير', 'Extra ice')} />)}
       </View>
       <Txt style={info}>{L('الثلج ينحط في الكوب قبل التحضير، وكميته تقدير منّا.', 'Ice goes in the cup before brewing; the amount is our estimate.')}</Txt>
     </Sheet>

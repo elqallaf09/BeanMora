@@ -163,10 +163,10 @@ test('xBloom planner applies machine and cup choices and opens the selected sour
   // The generator always ends with a recipe built from published ones.
   // Each choice is one line; its questions open in a bottom sheet.
   const sheet = page.getByTestId('xbloom-sheet');
-  await planner.getByRole('button', { name: 'المشروب: حار · 240 ml', exact: true }).click();
+  await planner.getByRole('button', { name: /^المشروب: حار · \u2066?240 ml\u2069?$/ }).click();
   await sheet.getByRole('button', { name: '300 ml', exact: true }).click();
   await sheet.getByRole('button', { name: 'تم', exact: true }).click();
-  await expect(planner.getByRole('button', { name: 'المشروب: حار · 300 ml', exact: true })).toBeVisible();
+  await expect(planner.getByRole('button', { name: /^المشروب: حار · \u2066?300 ml\u2069?$/ })).toBeVisible();
   await planner.getByRole('button', { name: 'الإيحاء: بدون', exact: true }).click();
   await sheet.getByRole('button', { name: 'فراولة', exact: true }).click();
   await sheet.getByRole('button', { name: 'تم', exact: true }).click();
