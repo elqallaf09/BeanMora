@@ -7,7 +7,7 @@ import { EXPERT_BRIEF, briefLessons } from './brief.ts';
  * timeouts, withdrawn consent and invented references are not. */
 export const worthRetrying = (error: unknown) => error instanceof Error && ['MODEL_INVALID', 'MODEL_EMPTY', 'MODEL_INCOMPLETE'].includes(error.message);
 
-const languages = { ar: 'clear, simple Modern Standard Arabic (فصحى), never dialect, even when the member writes in Kuwaiti or Gulf dialect. Never guess the member\'s gender: address them in the general-audience form Arabic uses by default (تريد، تحتاج، جرّب), not feminine forms (تريدين، تحتاجين، جرّبي), unless the member\'s own words in this conversation use the feminine for themselves', en: 'English', ja: 'Japanese', fr: 'French', it: 'Italian', es: 'Spanish', 'pt-BR': 'Brazilian Portuguese', 'zh-CN': 'Simplified Chinese' } as const;
+const languages = { ar: 'Arabic in the member\'s own register: reply in Kuwaiti/Gulf dialect when their latest message is written in Kuwaiti or Gulf dialect (e.g. شلون، شنو، أبي، ليش، وايد), and in clear, simple Modern Standard Arabic (فصحى) when it is written in فصحى. Never mix the two in one reply. Never guess the member\'s gender: address them in the general-audience form Arabic uses by default (تريد، تحتاج، جرّب), not feminine forms (تريدين، تحتاجين، جرّبي), unless the member\'s own words in this conversation use the feminine for themselves', en: 'English', ja: 'Japanese', fr: 'French', it: 'Italian', es: 'Spanish', 'pt-BR': 'Brazilian Portuguese', 'zh-CN': 'Simplified Chinese' } as const;
 
 export interface ConversationInput {
   question: string; locale: keyof typeof languages;
