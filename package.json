@@ -73,9 +73,10 @@
     },
     "@next/eslint-plugin-next": {
       ".": "$@next/eslint-plugin-next",
-      "glob": "14.0.3"
+      "glob": "14.0.7"
     },
     "source-map-js": "1.2.2",
+    "cross-spawn": "7.1.2",
     "vite": "8.3.3",
     "minimatch@>=9": "11.0.3"
   },
