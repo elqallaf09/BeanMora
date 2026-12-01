@@ -2452,7 +2452,8 @@
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "現在、サービス側でオンラインのAI回答が有効になっていません。コーヒーエキスパートはガイドで回答し、次回以降の質問時に自動で再確認します。",
     "No coffee found with tasting note “{0}”.": "「{0}」の風味を持つコーヒーは見つかりませんでした。",
     "No coffee found for “{0}”.": "「{0}」に一致するコーヒーは見つかりませんでした。",
-    "Search in recipes": "レシピを検索"
+    "Search in recipes": "レシピを検索",
+    "jam": "ジャム"
   },
   "fr": {
     "Home": "Accueil",
@@ -4994,7 +4995,8 @@
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "Les réponses IA en ligne ne sont pas actuellement activées par le service. L’expert café utilise le guide et vérifiera automatiquement lors d’une question ultérieure.",
     "No coffee found with tasting note “{0}”.": "Aucun café aux notes de « {0} ».",
     "No coffee found for “{0}”.": "Aucun café ne correspond à « {0} ».",
-    "Search in recipes": "Rechercher dans les recettes"
+    "Search in recipes": "Rechercher dans les recettes",
+    "jam": "confiture"
   },
   "it": {
     "Home": "Home",
@@ -7536,7 +7538,8 @@
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "Le risposte IA online non sono attualmente attive nel servizio. L’esperto di caffè usa la guida e ricontrolla automaticamente con una domanda successiva.",
     "No coffee found with tasting note “{0}”.": "Nessun caffè con note di «{0}».",
     "No coffee found for “{0}”.": "Nessun caffè corrisponde a «{0}».",
-    "Search in recipes": "Cerca nelle ricette"
+    "Search in recipes": "Cerca nelle ricette",
+    "jam": "confettura"
   },
   "es": {
     "Home": "Inicio",
@@ -10078,7 +10081,8 @@
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "El servicio no tiene activadas las respuestas de IA en línea en este momento. El experto en café usa la guía y vuelve a comprobarlo automáticamente con una pregunta posterior.",
     "No coffee found with tasting note “{0}”.": "No encontramos café con notas de «{0}».",
     "No coffee found for “{0}”.": "No encontramos café que coincida con «{0}».",
-    "Search in recipes": "Buscar en las recetas"
+    "Search in recipes": "Buscar en las recetas",
+    "jam": "mermelada"
   },
   "pt-BR": {
     "Home": "Início",
@@ -12620,7 +12624,8 @@
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "As respostas de IA online não estão ativadas no serviço no momento. O especialista em café usa o guia e verifica novamente de forma automática em uma pergunta posterior.",
     "No coffee found with tasting note “{0}”.": "Nenhum café com notas de “{0}”.",
     "No coffee found for “{0}”.": "Nenhum café encontrado para “{0}”.",
-    "Search in recipes": "Buscar nas receitas"
+    "Search in recipes": "Buscar nas receitas",
+    "jam": "geleia"
   },
   "zh-CN": {
     "Home": "首页",
@@ -15415,6 +15420,7 @@
     "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "服务目前尚未启用在线 AI 回答。咖啡专家将使用指南作答，并在后续提问时自动重新检查。",
     "No coffee found with tasting note “{0}”.": "未找到带有“{0}”风味的咖啡。",
     "No coffee found for “{0}”.": "未找到与“{0}”匹配的咖啡。",
-    "Search in recipes": "搜索配方"
+    "Search in recipes": "搜索配方",
+    "jam": "果酱"
   }
 }

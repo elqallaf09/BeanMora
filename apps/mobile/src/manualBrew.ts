@@ -128,6 +128,18 @@ export const formatTime = (seconds: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 // Keep Latin-unit quantities together inside Arabic titles, without changing stored content.
+const titleKey = (value: string) => value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, '');
+/** The recipe's name without what the page already shows: the publisher before
+ * "—", amounts in brackets, and a trailing brewing-method phrase. Never empty. */
+export function shortRecipeTitle(title: string, author?: string | null): string {
+  let short = title.trim();
+  const dash = short.match(/^(.{2,60}?)\s+[—–]\s+(.+)$/u);
+  if (dash && author && titleKey(author) && (titleKey(dash[1]).includes(titleKey(author)) || titleKey(author).includes(titleKey(dash[1])))) short = dash[2];
+  short = short.replace(/\s*\([^()]*\d[^()]*\)\s*$/u, '');
+  short = short.replace(/[،,]\s*(?:تقطير|ترشيح|تحضير)\s+(?:يدوي|بالتقطير)[^،,]*$/u, '').replace(/,\s*(?:hand\s+)?pour[- ]?over\b[^,]*$/iu, '');
+  short = short.trim();
+  return short.length >= 3 ? short : title.trim();
+}
 export const recipeTitle = (title: string, ar: boolean) => ar ? title.replace(/(\d+(?:[.:–]\d+)*\s*(?:g|ml)\b(?:\s*\/\s*\d+(?:[.:–]\d+)*\s*(?:g|ml)\b)?)/g, '\u2066$1\u2069') : title;
 export function doseLabel(recipe: RecipeItem): string {
   const m = recipe.sourceBrew.manual;

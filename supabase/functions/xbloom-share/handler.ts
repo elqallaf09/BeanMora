@@ -2,6 +2,8 @@ import type { createClient as supabaseCreateClient } from 'npm:@supabase/supabas
 import { MAX_SHARE_BODY_BYTES, SHARE_API, XBLOOM_API, SHARE_HOST, authForm, cloudRecipe, encryptForm, findShareLink, loginForm, matchesShared, parseShareRecipe, publicForm, recipeHash, shareId, shareLink, type ShareRecipe } from './cloud.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+// xBloom's own error text (e.g. "token invalid"), short; never a credential.
+const why = (data: Record<string, unknown>) => typeof data.info === 'string' ? data.info.slice(0, 160) : '';
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const DAILY_LIMIT = 20;
 type Session = { memberId: number; token: string };
@@ -28,11 +30,11 @@ export function createXBloomShareHandler(createClient: typeof supabaseCreateClie
   };
   // The account's own recipe lists carry each recipe's share link. Ask the list
   // the way the app does (per machine), then unfiltered, and match by id or name.
-  const locate = async (session: Session, recipe: ShareRecipe, cloudName: string, tableId: number | null): Promise<{ link: string | null; found: boolean; expired: boolean; keys: string[] }> => {
+  const locate = async (session: Session, recipe: ShareRecipe, cloudName: string, tableId: number | null): Promise<{ link: string | null; found: boolean; expired: boolean; keys: string[]; step?: string; info?: string }> => {
     const keys: string[] = [];
     for (const adaptedModel of [recipe.model === 'Original' ? 1 : 2, 0, recipe.model === 'Original' ? 2 : 1]) {
       const list = await post('tuMyTeaRecipeCreated.tuhtml', encryptForm({ ...authForm(session.memberId, session.token), pageNumber: 1, countPerPage: 100, ...(adaptedModel ? { adaptedModel } : {}) }));
-      if (list.result !== 'success') return { link: null, found: false, expired: true, keys: Object.keys(list) };
+      if (list.result !== 'success') return { link: null, found: false, expired: true, keys: Object.keys(list), step: `list${adaptedModel}`, info: why(list) };
       const items = Array.isArray(list.list) ? list.list as Record<string, unknown>[] : [];
       const mine = items.find(item => (tableId !== null && Number(item?.tableId) === tableId) || item?.theName === cloudName);
       keys.push(`list${adaptedModel}:${items.length}`, ...(mine ? Object.keys(mine) : Object.keys(items[0] ?? {}).map(key => '~' + key)));
@@ -41,13 +43,13 @@ export function createXBloomShareHandler(createClient: typeof supabaseCreateClie
     return { link: null, found: false, expired: false, keys };
   };
   // Reuse a recipe an earlier, interrupted attempt already saved; otherwise save it.
-  const save = async (session: Session, recipe: ShareRecipe, cloudName: string): Promise<{ link: string | null; expired: boolean; keys: string[] }> => {
+  const save = async (session: Session, recipe: ShareRecipe, cloudName: string): Promise<{ link: string | null; expired: boolean; keys: string[]; step?: string; info?: string }> => {
     const before = await locate(session, recipe, cloudName, null);
     if (before.expired || before.link) return before;
     let tableId: number | null = null; let keys = before.keys;
     if (!before.found) {
       const added = await post('tuRecipeAdd.tuhtml', encryptForm({ ...authForm(session.memberId, session.token), ...cloudRecipe(recipe, cloudName, now()) }));
-      if (added.result !== 'success') return { link: null, expired: true, keys: Object.keys(added) };
+      if (added.result !== 'success') return { link: null, expired: true, keys: Object.keys(added), step: 'add', info: why(added) };
       const link = findShareLink(added);
       if (link) return { link, expired: false, keys: [] };
       tableId = Number.isSafeInteger(Number(added.tableId)) ? Number(added.tableId) : null;
@@ -100,7 +102,7 @@ export function createXBloomShareHandler(createClient: typeof supabaseCreateClie
       const id = shareId(result.link);
       if (!id) {
         // Field names only, never values: shows where xBloom put the link if its app changed.
-        console.error(JSON.stringify({ event: 'xbloom_share_link_missing', expired: result.expired, keys: result.keys.slice(0, 80) }));
+        console.error(JSON.stringify({ event: 'xbloom_share_link_missing', expired: result.expired, step: result.step ?? '', info: result.info ?? '', keys: result.keys.slice(0, 80) }));
         await release();
         return reply({ error: 'SHARE_UNAVAILABLE' }, 502);
       }

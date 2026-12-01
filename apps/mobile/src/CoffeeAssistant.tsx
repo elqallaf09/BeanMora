@@ -34,9 +34,19 @@ import { conversationTitle } from './core/coffee-conversations';
 let openConversation: { owner: string; id: string; title: string } | null = null;
 
 export type AssistantTurn = CoffeeAssistantTurn & { localization?: MessageTrace };
-function AnswerText({ text }: { text: string }) {
+/** Long answers open on their first two paragraphs; the rest is one tap away. */
+export function answerPreview(text: string): { paragraphs: string[]; hidden: number } {
+  const paragraphs = text.split(/\n\s*\n/).filter(Boolean);
+  if (paragraphs.length <= 3 || text.length <= 600) return { paragraphs, hidden: 0 };
+  return { paragraphs: paragraphs.slice(0, 2), hidden: paragraphs.length - 2 };
+}
+function AnswerText({ text, collapsible = false }: { text: string; collapsible?: boolean }) {
   const ar = useContext(Language) === 'ar';
-  return <View style={{ gap: 14 }}>{text.split(/\n\s*\n/).filter(Boolean).map((paragraph, index) => {
+  const [open, setOpen] = useState(false);
+  const i18nUi = useLabels();
+  const preview = collapsible ? answerPreview(text) : { paragraphs: text.split(/\n\s*\n/).filter(Boolean), hidden: 0 };
+  const shown = open ? text.split(/\n\s*\n/).filter(Boolean) : preview.paragraphs;
+  return <View style={{ gap: 14 }}>{shown.map((paragraph, index) => {
     const lines = paragraph.split('\n');
     const amounts = lines.map(line => line.match(/^(.+?[:：])\s+(\d[\d\s.,:–/-]*(?:g|ml|°C|s)?)$/));
     if (lines.length > 1 && amounts.every(Boolean)) return <View key={index} style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -49,7 +59,22 @@ function AnswerText({ text }: { text: string }) {
     return <View key={index} style={{ gap: 5 }}>{lines.map((line, lineIndex) =>
       <Txt key={lineIndex} heading={heading && lineIndex === 0} style={{ lineHeight: 25, ...(heading && lineIndex === 0 ? { fontWeight: '700' } : {}), ...(/^\d+:\d+ —|^\d[\d.,]*(?:[–-]\d[\d.,]*)?\s+(?:KWD|USD|SAR)$/.test(line) ? { writingDirection: 'ltr', textAlign: ar ? 'right' : 'left' } as const : {}) }}>{line}</Txt>
     )}</View>;
-  })}</View>;
+  })}
+  {preview.hidden ? <Action compact title={open ? i18nUi('اختصر', 'Show less') : i18nUi('اقرأ أكثر', 'Read more')} onPress={() => setOpen(value => !value)} /> : null}
+  </View>;
+}
+const PROGRESS_STEPS: [number, string, string][] = [
+  [0, 'أفهم سؤالك…', 'Understanding your question…'],
+  [3, 'أبحث في وصفاتنا ومصادرنا…', 'Checking our recipes and sources…'],
+  [7, 'أبحث في الإنترنت عن معلومات أحدث…', 'Looking online for newer details…'],
+  [14, 'أرتّب لك الجواب…', 'Putting your answer together…'],
+];
+function ExpertProgress() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => { const timer = setInterval(() => setSeconds(value => value + 1), 1000); return () => clearInterval(timer); }, []);
+  const i18nUi = useLabels();
+  const step = [...PROGRESS_STEPS].reverse().find(([at]) => seconds >= at)!;
+  return <Txt>{i18nUi(step[1], step[2])}</Txt>;
 }
 export function CoffeeAssistant({
   turns,
@@ -204,7 +229,7 @@ export function CoffeeAssistant({
           : reason === 'account'
             ? i18nUi('الإجابات عبر الإنترنت غير متاحة لحسابك حاليًا. لا يزال دليل القهوة متاحًا.', 'Online answers are not available for your account yet. The coffee guide is still available.')
             : reason === 'signin'
-              ? i18nUi('انتهت جلسة الدخول. سجّل دخولك مرة ثانية ثم حاول.', 'Your session has ended. Sign in again, then try once more.')
+              ? i18nUi('انتهت جلسة الدخول. سجّل دخولك مرة أخرى ثم حاول.', 'Your session has ended. Sign in again, then try once more.')
               : reason === 'network'
                 ? i18nUi('تعذّر الاتصال. تأكد من الإنترنت وحاول مجددًا. لا يزال دليل القهوة متاحًا.', 'Could not connect. Check your internet connection and try again. The coffee guide is still available.')
                 : i18nUi('تعذّر حفظ اختيارك. لا يزال دليل القهوة متاحًا.', 'Your choice could not be saved. The coffee guide is still available.'));
@@ -337,8 +362,8 @@ export function CoffeeAssistant({
       if (!controller.signal.aborted) {
         setError(
           ar
-            ? "تعذّر الوصول لبيانات الكتالوغ الآن. تقدر تستخدم حساب النسب وإرشادات التحضير بدون اتصال. سؤالك محفوظ لإعادة المحاولة."
-            : i18nUi("تعذّر الوصول لبيانات الكتالوغ الآن. تقدر تستخدم حساب النسب وإرشادات التحضير بدون اتصال. سؤالك محفوظ لإعادة المحاولة.", "Catalog data is unavailable right now. Ratio calculations and brewing guidance still work offline. Your question is kept for retry."),
+            ? "تعذّر الوصول لبيانات الكتالوغ الآن. يمكنك استخدام حساب النسب وإرشادات التحضير بدون اتصال. سؤالك محفوظ لإعادة المحاولة."
+            : i18nUi("تعذّر الوصول لبيانات الكتالوغ الآن. يمكنك استخدام حساب النسب وإرشادات التحضير بدون اتصال. سؤالك محفوظ لإعادة المحاولة.", "Catalog data is unavailable right now. Ratio calculations and brewing guidance still work offline. Your question is kept for retry."),
         );
         setQuestion(text);
       }
@@ -391,14 +416,14 @@ export function CoffeeAssistant({
               ? [
                   "قهوتي V60 حامضة",
                   "أفضل ماء للقهوة؟",
-                  "شلون أخزن البن؟",
-                  "أبي ماكينة إسبريسو تحت 480 دولار",
+                  "كيف أخزّن البن؟",
+                  "أريد ماكينة إسبريسو بأقل من 480 دولارًا",
                 ]
               : [
                   i18nUi("قهوتي V60 حامضة", "My V60 tastes sour"),
                   i18nUi("أفضل ماء للقهوة؟", "Best water for coffee?"),
-                  i18nUi("شلون أخزن البن؟", "How should I store beans?"),
-                  i18nUi("أبي ماكينة إسبريسو تحت 480 دولار", "Espresso machine under 480 USD"),
+                  i18nUi("كيف أخزّن البن؟", "How should I store beans?"),
+                  i18nUi("أريد ماكينة إسبريسو بأقل من 480 دولارًا", "Espresso machine under 480 USD"),
                 ]
             ).map((example) => (
               <Action
@@ -438,7 +463,7 @@ export function CoffeeAssistant({
                 <Txt style={styles.muted}>
                   {turn.mode === 'ai' ? i18nUi('خبير القهوة · بمساعدة الذكاء الاصطناعي', 'Coffee expert · AI assisted') : i18nUi('خبير القهوة · دليل القهوة المحلي', 'Coffee expert · Local coffee guide')}
                 </Txt>
-                <AnswerText text={turn.localization ? tracedMessage(turn.localization,turn.localization.answer,locale) : systemText(locale,turn.answer)} />
+                <AnswerText text={turn.localization ? tracedMessage(turn.localization,turn.localization.answer,locale) : systemText(locale,turn.answer)} collapsible={(turn as { mode?: string }).mode === 'ai'} />
                 {(expandedResults[index]
                   ? turn.matches
                   : turn.matches.slice(0, 3)
@@ -640,9 +665,7 @@ export function CoffeeAssistant({
         {busy ? (
           <View accessibilityLiveRegion="polite" style={styles.row}>
             <ActivityIndicator color={colors.brown} />
-            <Txt>
-              {ar ? "جارٍ البحث عن الخيارات…" : i18nUi("جارٍ البحث عن الخيارات…", "Finding your options…")}
-            </Txt>
+            <ExpertProgress />
             <Action title={ar ? "إلغاء" : i18nUi("إلغاء", "Cancel")} onPress={cancel} />
           </View>
         ) : null}

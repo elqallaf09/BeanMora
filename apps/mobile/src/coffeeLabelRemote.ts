@@ -3,11 +3,11 @@ import { withDeadline } from './requestDeadline';
 
 export const LABEL_CONSENT_POLICY = 'openai-label-v1';
 export type LabelConfidence = 'high' | 'medium' | 'low';
-export type LabelExtras = { roaster: string; region: string; roastDate: string; altitude: string; weight: string };
+export type LabelExtras = { roaster: string; region: string; roastDate: string; altitude: string; weight: string; price: string };
 export type AiLabelReading = { label: CoffeeLabel; extras: LabelExtras; confidence: Partial<Record<keyof CoffeeLabel | keyof LabelExtras, LabelConfidence>> };
 export type AiLabelFailure = 'signin' | 'account' | 'disabled' | 'rate' | 'unreadable' | 'size' | 'network' | 'unknown';
 export class AiLabelError extends Error { constructor(readonly reason: AiLabelFailure) { super(reason); } }
-export const emptyLabelExtras = (): LabelExtras => ({ roaster: '', region: '', roastDate: '', altitude: '', weight: '' });
+export const emptyLabelExtras = (): LabelExtras => ({ roaster: '', region: '', roastDate: '', altitude: '', weight: '', price: '' });
 type Options = { url: string; publicKey: string; accessToken: string; signal?: AbortSignal; fetcher?: typeof fetch };
 /** The server accepts 6 MB; base64 text plus the JSON envelope must fit. */
 export const MAX_AI_LABEL_IMAGE = 5.5 * 1024 * 1024;
@@ -31,7 +31,7 @@ export function parseAiLabel(data: unknown): AiLabelReading {
   if (notes.length) confidence.notes = level(reading.notes.confidence);
   return {
     label: { name: text('name', 'name'), origin: text('origin', 'origin'), variety: text('variety', 'variety'), process: text('process', 'process'), roast: text('roast', 'roast'), notes: notes.join(', ') },
-    extras: { roaster: text('roaster', 'roaster'), region: text('region', 'region'), roastDate: text('roast_date', 'roastDate', 40), altitude: text('altitude', 'altitude', 40), weight: text('weight', 'weight', 40) },
+    extras: { roaster: text('roaster', 'roaster'), region: text('region', 'region'), roastDate: text('roast_date', 'roastDate', 40), altitude: text('altitude', 'altitude', 40), weight: text('weight', 'weight', 40), price: text('price', 'price', 40) },
     confidence,
   };
 }

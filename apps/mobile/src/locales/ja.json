@@ -3282,5 +3282,6 @@
   "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "現在、サービス側でオンラインのAI回答が有効になっていません。コーヒーエキスパートはガイドで回答し、次回以降の質問時に自動で再確認します。",
   "No coffee found with tasting note “{0}”.": "「{0}」の風味を持つコーヒーは見つかりませんでした。",
   "No coffee found for “{0}”.": "「{0}」に一致するコーヒーは見つかりませんでした。",
-  "Search in recipes": "レシピを検索"
+  "Search in recipes": "レシピを検索",
+  "jam": "ジャム"
 }

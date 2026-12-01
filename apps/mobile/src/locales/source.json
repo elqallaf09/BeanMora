@@ -2508,6 +2508,14 @@
     ]
   },
   {
+    "en": "jam",
+    "ar": "مربى",
+    "files": [
+      "src/core/flavor-vocabulary.ts",
+      "src/locales/reviewed.json"
+    ]
+  },
+  {
     "en": "berry",
     "ar": "توت",
     "files": [

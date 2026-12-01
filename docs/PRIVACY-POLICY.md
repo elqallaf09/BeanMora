@@ -46,7 +46,7 @@ When you press **Open in xBloom** on a generated recipe, BeanMora saves that rec
 
 ### Device storage and permissions
 
-BeanMora caches language preferences, catalog information and saved content on your device. Native account sessions use protected system storage. Photo, camera or microphone access is requested when the relevant feature needs it; you can decline or change permission in device settings. When you add a coffee story, the app can show your recent photos so you can choose one; the list stays on your device, and only a photo you choose and publish is uploaded. The app does not request precise device location for its coffee features. Country information, where offered, is selected by the user.
+BeanMora caches language preferences, catalog information and saved content on your device. Native account sessions use protected system storage. Photo, camera or microphone access is requested when the relevant feature needs it; you can decline or change permission in device settings. On Android, the system photo picker lets you choose story photos and gives BeanMora access only to the photos you select. On iOS, you can allow the story editor to show recent photos on your device. Story photos are uploaded when you publish. The app does not request precise device location for its coffee features. Country information, where offered, is selected by the user.
 
 ### Retention and deletion
 
@@ -104,7 +104,7 @@ We update this policy when the service's data practices change. The effective da
 
 ### التخزين والأذونات على الجهاز
 
-نخزّن محليًا اللغة ونسخ الكتالوج والمحتوى المحفوظ. تستخدم جلسة الدخول الأصلية مخزن النظام المحمي. نطلب الوصول إلى الصور أو الكاميرا أو الميكروفون عند حاجة الميزة المعنية؛ ويمكنك رفض الإذن أو تعديله من إعدادات الجهاز. عند إضافة قصة قهوة يمكن أن يعرض التطبيق صورك الأخيرة لتختار منها؛ تبقى القائمة على جهازك، ولا تُرفع إلا الصورة التي تختارها وتنشرها. لا تتطلب ميزات القهوة تحديد الموقع الدقيق للجهاز. وعند توفر الدولة، يختارها المستخدم بنفسه.
+نخزّن محليًا اللغة ونسخ الكتالوج والمحتوى المحفوظ. تستخدم جلسة الدخول الأصلية مخزن النظام المحمي. نطلب الوصول إلى الصور أو الكاميرا أو الميكروفون عند حاجة الميزة المعنية؛ ويمكنك رفض الإذن أو تعديله من إعدادات الجهاز. على أندرويد تختار صور القصة من منتقي الصور في النظام، ويحصل التطبيق على الصور التي تحددها فقط. وعلى iOS يمكنك السماح لمحرر القصص بعرض الصور الأخيرة على جهازك. تُرفع صور القصة عند نشرها. لا تتطلب ميزات القهوة تحديد الموقع الدقيق للجهاز. وعند توفر الدولة، يختارها المستخدم بنفسه.
 
 ### الاحتفاظ والحذف
 

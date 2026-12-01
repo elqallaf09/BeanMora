@@ -42,8 +42,8 @@ for (const width of [320,1536]) test(`xBloom covers, source facts, short paginat
   const first=page.getByRole('button',{name:recipes[0].title_ar,exact:true});
   await expect(first).toContainText('15 g');await expect(first).toContainText('225 ml');
   await expect(first).toContainText('85–88°C');await expect(first).toContainText('60');
-  await expect(first.getByTestId('coffee-fallback-art')).toBeVisible();
-  await expect(page.getByRole('button',{name:recipes[1].title_ar,exact:true}).getByTestId('coffee-fallback-art')).toBeVisible();
+  await expect(first.getByTestId('method-photo-xbloom')).toBeVisible();
+  await expect(page.getByRole('button',{name:recipes[1].title_ar,exact:true}).getByTestId('method-photo-xbloom')).toBeVisible();
   await expect(page.getByRole('button',{name:recipes[12].title_ar,exact:true})).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:testInfo.outputPath(`xbloom-${width}.png`)});
@@ -163,10 +163,10 @@ test('xBloom planner applies machine and cup choices and opens the selected sour
   // The generator always ends with a recipe built from published ones.
   // Each choice is one line; its questions open in a bottom sheet.
   const sheet = page.getByTestId('xbloom-sheet');
-  await planner.getByRole('button', { name: 'المشروب: حار · 240 ml', exact: true }).click();
+  await planner.getByRole('button', { name: /^المشروب: حار · \u2066?240 ml\u2069?$/ }).click();
   await sheet.getByRole('button', { name: '300 ml', exact: true }).click();
   await sheet.getByRole('button', { name: 'تم', exact: true }).click();
-  await expect(planner.getByRole('button', { name: 'المشروب: حار · 300 ml', exact: true })).toBeVisible();
+  await expect(planner.getByRole('button', { name: /^المشروب: حار · \u2066?300 ml\u2069?$/ })).toBeVisible();
   await planner.getByRole('button', { name: 'الإيحاء: بدون', exact: true }).click();
   await sheet.getByRole('button', { name: 'فراولة', exact: true }).click();
   await sheet.getByRole('button', { name: 'تم', exact: true }).click();
@@ -180,15 +180,15 @@ test('xBloom planner applies machine and cup choices and opens the selected sour
   await expect(generated.getByRole('button', { name: 'افتح في xBloom', exact: true })).toBeVisible();
   requests.length = 0;
   // The generated card lists the recipes it builds on, behind its details.
-  await generated.getByRole('button', { name: 'من وين جت الأرقام، ولو الطعم مو مضبوط', exact: true }).click();
+  await generated.getByRole('button', { name: 'مصدر الأرقام، وماذا تفعل إذا لم يكن الطعم مضبوطًا', exact: true }).click();
   await expect(generated.getByRole('button', { name: program.title_ar, exact: true })).toBeVisible();
-  await planner.getByRole('button', { name: 'عرض الوصفات المنشورة لهالإعدادات', exact: true }).click();
+  await planner.getByRole('button', { name: 'عرض الوصفات المنشورة لهذه الإعدادات', exact: true }).click();
   await expect(planner.getByRole('heading', { name: program.title_ar, exact: true })).toBeVisible();
   expect(requests).toEqual([{ model: 'Studio', cup: 'ilike.Omni', serving: 'hot' }]);
   await expect(page.getByText('إجمالي وصفات xBloom: 3,312', { exact: true })).toBeVisible();
   await planner.getByRole('button', { name: 'تفاصيل الوصفة', exact: true }).click();
   await expect(page.getByTestId('recipe-detail')).toBeVisible();
-  await expect(page.getByTestId('recipe-detail').getByTestId('coffee-fallback-art')).toBeVisible();
+  await expect(page.getByTestId('recipe-detail').getByTestId('method-photo-xbloom')).toBeVisible();
 });
 
 test('a search with no published match hands the coffee to the generator, which still returns a recipe', async ({ page }) => {

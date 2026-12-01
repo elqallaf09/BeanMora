@@ -8,7 +8,7 @@ export const COFFEE_KNOWLEDGE_BASICS = [
     en: "Keep beans airtight, away from light, heat and moisture. Grind what you need before brewing and buy an amount suited to your use. For longer storage, freeze in small airtight portions; take what you need without repeatedly moving the whole supply in and out. Moisture and odors affect coffee.",
     title: "NCA — Coffee storage",
     url: "https://www.aboutcoffee.org/beans/storage-and-shelf-life/",
-    suggestions: ["شنو الفرق بين المعالجات؟", "ليش نسوي بلوم؟"],
+    suggestions: ["ما الفرق بين المعالجات؟", "لماذا نُجري التزهير (البلوم)؟"],
     suggestionsEn: [
       "What is the difference between processes?",
       "Why bloom coffee?",
@@ -21,7 +21,7 @@ export const COFFEE_KNOWLEDGE_BASICS = [
     en: "Water changes coffee flavor. Hardness reflects minerals such as calcium and magnesium; alkalinity buffers acidity, and too much can flatten the cup. TDS alone does not show the mineral balance. Compare two water sources while keeping coffee and recipe fixed. For espresso, follow your machine manufacturer’s water limits to manage scale.",
     title: "Barista Hustle — Water hardness",
     url: "https://www.baristahustle.com/water-hardness/",
-    suggestions: ["قهوتي V60 حامضة", "شلون أخزن البن؟"],
+    suggestions: ["قهوتي V60 حامضة", "كيف أخزّن البن؟"],
     suggestionsEn: ["My V60 tastes sour", "How should I store beans?"],
   },
   {
@@ -32,7 +32,7 @@ export const COFFEE_KNOWLEDGE_BASICS = [
     en: "Washed processing removes the fruit and mucilage before drying the seeds. Natural processing dries the whole cherry. Honey processing removes the skin and keeps some mucilage during drying; its name does not mean honey is added. Processing affects taste alongside variety, origin, roasting and brewing, so one recipe cannot fit every coffee with the same process.",
     title: "NCA — Coffee processes",
     url: "https://www.aboutcoffee.org/beans/processes/",
-    suggestions: ["ليش نسوي بلوم؟", "شلون أخزن البن؟"],
+    suggestions: ["لماذا نُجري التزهير (البلوم)؟", "كيف أخزّن البن؟"],
     suggestionsEn: ["Why bloom coffee?", "How should I store beans?"],
   },
   {
@@ -53,7 +53,7 @@ export const COFFEE_KNOWLEDGE_BASICS = [
     en: "Roasting gas leaves the beans gradually, and resting time varies with the coffee and roast. Follow your roaster’s guidance and track taste over time. La Cabra recommends at least ten days for its own coffee and sometimes longer for dense coffees; that is its roast guidance, not a rule for every roaster.",
     title: "La Cabra — Resting coffee",
     url: "https://us.lacabra.com/pages/resting-coffee",
-    suggestions: ["شلون أخزن البن؟", "ليش نسوي بلوم؟"],
+    suggestions: ["كيف أخزّن البن؟", "لماذا نُجري التزهير (البلوم)؟"],
     suggestionsEn: ["How should I store beans?", "Why bloom coffee?"],
   },
   {
@@ -64,7 +64,7 @@ export const COFFEE_KNOWLEDGE_BASICS = [
     en: "Lighter roasts tend to emphasize the coffee’s character; darker roasts bring more roast flavors. Colors and roast names vary between roasters and alone do not establish quality or caffeine content. Start with the roaster’s recipe, then change one variable at a time based on taste.",
     title: "NCA — Coffee roasts",
     url: "https://www.aboutcoffee.org/beans/roasts/",
-    suggestions: ["قهوتي V60 حامضة", "شنو الفرق بين المعالجات؟"],
+    suggestions: ["قهوتي V60 حامضة", "ما الفرق بين المعالجات؟"],
     suggestionsEn: [
       "My V60 tastes sour",
       "What is the difference between processes?",

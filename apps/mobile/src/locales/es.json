@@ -3282,5 +3282,6 @@
   "Online AI answers are not currently enabled by the service. Coffee Expert uses the guide and checks automatically on a later question.": "El servicio no tiene activadas las respuestas de IA en línea en este momento. El experto en café usa la guía y vuelve a comprobarlo automáticamente con una pregunta posterior.",
   "No coffee found with tasting note “{0}”.": "No encontramos café con notas de «{0}».",
   "No coffee found for “{0}”.": "No encontramos café que coincida con «{0}».",
-  "Search in recipes": "Buscar en las recetas"
+  "Search in recipes": "Buscar en las recetas",
+  "jam": "mermelada"
 }

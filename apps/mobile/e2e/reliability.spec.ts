@@ -246,7 +246,7 @@ test('guest login returns to the chosen brew review without writing a result aut
   await expect(page.getByRole('heading', { name: 'وصفة بومب 0', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'سجّل نتيجة تحضيري', exact: true }).click();
   await signIn(page);
-  await expect(page.getByRole('heading', { name: 'شلون كان الكوب؟', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'كيف كان الكوب؟', exact: true })).toBeVisible();
   expect(writes).toBe(0);
 });
 

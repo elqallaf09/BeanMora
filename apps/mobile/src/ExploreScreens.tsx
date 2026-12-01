@@ -126,7 +126,7 @@ function Empty({
               : i18nUi('لا توجد نتائج مطابقة حالياً.', 'No matching results yet.')}
       </Txt>
       {error ? (
-        <Action title={ar ? 'حاول مرة ثانية' : i18nUi('حاول مرة ثانية', 'Try again')} onPress={retry} />
+        <Action title={ar ? 'حاول مرة أخرى' : i18nUi('حاول مرة أخرى', 'Try again')} onPress={retry} />
       ) : null}
     </View>
   );
@@ -199,7 +199,7 @@ function EquipmentRequest({
   }
   return (
     <View testID="equipment-request" style={[styles.card, { padding: 14, gap: 10 }]}>
-      <Txt style={{ fontWeight: '700' }}>{i18nUi('ما لقيت الموديل؟', 'Can’t find the model?')}</Txt>
+      <Txt style={{ fontWeight: '700' }}>{i18nUi('لم تجد الموديل؟', 'Can’t find the model?')}</Txt>
       {done ? (
         <View accessibilityLiveRegion="polite">
           <Txt style={styles.success}>
@@ -227,7 +227,7 @@ function EquipmentRequest({
                 ? i18nUi('الرابط لازم يبدأ بـ https://', 'The link must start with https://')
                 : state === 'limit'
                   ? i18nUi('وصلت حد الطلبات اليومي. جرّب بكرة.', 'Daily request limit reached. Try again tomorrow.')
-                  : i18nUi('تعذّر إرسال الطلب. حاول مرة ثانية.', 'Could not send the request. Try again.')}
+                  : i18nUi('تعذّر إرسال الطلب. حاول مرة أخرى.', 'Could not send the request. Try again.')}
             </Txt>
           ) : null}
           <Action
@@ -1115,8 +1115,8 @@ function EquipmentReviews({
       if (active.current)
         setMessage(
           ar
-            ? 'تعذّر تأكيد الحفظ. حاول مرة ثانية.'
-            : i18nUi('تعذّر تأكيد الحفظ. حاول مرة ثانية.', 'Save was not confirmed. Try again.'),
+            ? 'تعذّر تأكيد الحفظ. حاول مرة أخرى.'
+            : i18nUi('تعذّر تأكيد الحفظ. حاول مرة أخرى.', 'Save was not confirmed. Try again.'),
         );
     } finally {
       inFlight.current = false;
@@ -1312,7 +1312,7 @@ function RoasterRequestForm({ userId, login, close }: { userId: string | null; l
     setState('idle');
     setProblem(/ROASTER_REQUEST_LIMIT/.test(error.message)
       ? L('وصلت حد الطلبات اليومي. جرّب بكرة.', 'Daily request limit reached. Try again tomorrow.')
-      : L('تعذّر إرسال الطلب. حاول مرة ثانية.', 'Could not send the request. Try again.'));
+      : L('تعذّر إرسال الطلب. حاول مرة أخرى.', 'Could not send the request. Try again.'));
   }
   if (state === 'sent')
     return (

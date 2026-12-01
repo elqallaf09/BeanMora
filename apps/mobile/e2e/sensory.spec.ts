@@ -41,7 +41,7 @@ for (const locale of ['ar', 'en'] as const) test(`${locale}: source-open failure
   const link = profile.getByRole('link', { name: locale === 'ar' ? /درجات المحمصة.*عرض المصدر/ : /Roaster’s scale.*View source/ });
   await page.evaluate(() => { window.open = () => { throw new Error('isolated unavailable URL handler'); }; });
   await link.click();
-  await expect(profile.getByRole('alert')).toHaveText(locale === 'ar' ? 'تعذّر فتح الرابط. حاول مرة ثانية.' : 'Could not open the link. Try again.');
+  await expect(profile.getByRole('alert')).toHaveText(locale === 'ar' ? 'تعذّر فتح الرابط. حاول مرة أخرى.' : 'Could not open the link. Try again.');
   await page.evaluate(() => { window.open = () => null; });
   await link.click();
   await expect(profile.getByRole('alert')).toHaveCount(0);

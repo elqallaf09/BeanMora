@@ -10,7 +10,7 @@ const env: Record<string, string> = {
 const image = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
 const field = (value: string, confidence = 'high') => ({ value, confidence });
 const reading = { name: field('Guji Hambela'), roaster: field('Oasis Roasters'), origin: field('Ethiopia'), region: field(''), variety: field('Heirloom', 'medium'),
-  process: field('washed'), roast: field('light'), roast_date: field('2026-11-10'), altitude: field(''), weight: field('250 g'),
+  process: field('washed'), roast: field('light'), roast_date: field('2026-11-10'), altitude: field(''), weight: field('250 g'), price: field(''),
   notes: { value: ['jasmine', 'peach', 'peach'], confidence: 'high' } };
 const providerOk = (body: unknown = reading) => new Response(JSON.stringify({ status: 'completed', model: 'model-fixture',
   usage: { input_tokens: 900, output_tokens: 120, total_tokens: 1020 },
