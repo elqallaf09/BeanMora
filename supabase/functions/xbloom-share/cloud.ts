@@ -77,16 +77,13 @@ export function parseShareRecipe(input: unknown): ShareRecipe {
     if (volume === null || temperature === null || flow_rate === null || pause_seconds === null || pattern_code === null || !Number.isInteger(volume) || !Number.isInteger(pattern_code)) throw new Error('INVALID_INPUT');
     return { volume, temperature, flow_rate, pause_seconds: Math.round(pause_seconds), pattern_code };
   });
-  // xBloom rejects a decimal dose or pours that do not add up to dose × ratio
-  // ("pour data abnormal"), so send whole grams and close the sum on the last pour.
+  // xBloom rejects a decimal dose ("pour data abnormal"); none of its published
+  // recipes has one. Pours are sent exactly as shown: xBloom keeps them as given
+  // even when they do not add up to dose × ratio.
   const grams = Math.round(dose);
-  const poured = pours.reduce((sum, p) => sum + p.volume, 0);
-  const ratio = Math.round(poured / grams * 10) / 10;
-  const last = pours[pours.length - 1];
-  last.volume += Math.round(grams * ratio) - poured;
   const water = pours.reduce((sum, p) => sum + p.volume, 0);
-  if (water < 50 || water > 500 || last.volume < 1) throw new Error('INVALID_INPUT');
-  return { model, cup, dose: grams, ratio, grind, rpm: Math.round(rpm), name, pours };
+  if (water < 50 || water > 500) throw new Error('INVALID_INPUT');
+  return { model, cup, dose: grams, ratio: Math.round(water / grams * 10) / 10, grind, rpm: Math.round(rpm), name, pours };
 }
 /** Stable identity: the same recipe is saved to xBloom once, whoever asks. */
 export async function recipeHash(recipe: ShareRecipe): Promise<string> {
