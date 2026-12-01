@@ -6,7 +6,7 @@ const options = { url: 'https://mobilefixture.supabase.co', publicKey: 'public-t
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const f = (value: string, confidence = 'high') => ({ value, confidence });
 const ok = { status: 'ok', api: 1, reading: { fields: { name: f('Guji Hambela'), roaster: f('Oasis'), origin: f('Ethiopia'), region: f(''), variety: f('Heirloom', 'medium'),
-  process: f('washed'), roast: f('light', 'low'), roast_date: f('2026-11-10'), altitude: f(''), weight: f('250 g') }, notes: { value: ['jasmine', 'peach'], confidence: 'high' } } };
+  process: f('washed'), roast: f('light', 'low'), roast_date: f('2026-11-10'), altitude: f(''), weight: f('250 g'), price: f('') }, notes: { value: ['jasmine', 'peach'], confidence: 'high' } } };
 const image = 'data:image/jpeg;base64,/9j/AAAA';
 const reason = (error: unknown) => error instanceof AiLabelError ? error.reason : 'other';
 
@@ -14,7 +14,7 @@ describe('AI coffee label reading client', () => {
   it('maps the reading to label fields and keeps confidence only for filled fields', () => {
     const reading = parseAiLabel(ok);
     expect(reading.label).toEqual({ name: 'Guji Hambela', origin: 'Ethiopia', variety: 'Heirloom', process: 'washed', roast: 'light', notes: 'jasmine, peach' });
-    expect(reading.extras).toEqual({ roaster: 'Oasis', region: '', roastDate: '2026-11-10', altitude: '', weight: '250 g' });
+    expect(reading.extras).toEqual({ roaster: 'Oasis', region: '', roastDate: '2026-11-10', altitude: '', weight: '250 g', price: '' });
     expect(reading.confidence).toMatchObject({ name: 'high', variety: 'medium', roast: 'low' });
     expect(reading.confidence.region).toBeUndefined();
   });

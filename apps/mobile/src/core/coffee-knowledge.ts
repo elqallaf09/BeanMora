@@ -70,7 +70,7 @@ export function coffeeKnowledgeAnswer(
   if (!article && /علمني.*قهوه|تعلم.*قهوه|من الالف|من ا.*ي|a to z|learn.*coffee|all about coffee/.test(q)) {
     return {
       topic: 'curriculum',
-      answer: L('ابدأ بالبن والمعالجة، ثم الماء والطحن والتحضير، وبعدها المكاين والتحميص والتذوق. اكتب الموضوع الذي تريد تعلّمه؛ كل شرح معه مصدر وخطوة عملية. تقدر تسأل عن موديل معين للمواصفات أو تعطيني وصفة كوبك لضبطها.', 'Start with beans and processing, then water, grinding and brewing, followed by equipment, roasting and tasting. Ask about the topic you want to learn; each lesson includes a source and a practical next step. Ask about a model for specifications or provide your brew measurements for coaching.'),
+      answer: L('ابدأ بالبن والمعالجة، ثم الماء والطحن والتحضير، وبعدها الماكينات والتحميص والتذوق. اكتب الموضوع الذي تريد تعلّمه؛ كل شرح معه مصدر وخطوة عملية. يمكنك السؤال عن موديل معيّن لمعرفة مواصفاته أو إعطائي وصفة كوبك لضبطها.', 'Start with beans and processing, then water, grinding and brewing, followed by equipment, roasting and tasting. Ask about the topic you want to learn; each lesson includes a source and a practical next step. Ask about a model for specifications or provide your brew measurements for coaching.'),
       sources: [] as { title: string; url: string }[],
       suggestions: [L('من الشجرة إلى الكوب', 'From seed to cup'), L('درجة الطحن حسب التحضير', 'Grind size by method'), L('مراحل التحميص من الأخضر إلى البني', 'Roast stages: green to brown')],
     };

@@ -28,7 +28,7 @@ export function RecordVoice({ saved, disabled, onRecordingChange }: { saved: (vo
         saved({ uri, seconds, mime: webm ? 'audio/webm' : 'audio/mp4', extension: webm ? 'webm' : 'm4a' });
       }
       await setAudioModeAsync({ allowsRecording: false, shouldPlayInBackground: false });
-    } catch { if (alive.current) setError(ar ? 'تعذّر تجهيز التسجيل. حاول مرة ثانية.' : i18nUi('تعذّر تجهيز التسجيل. حاول مرة ثانية.', 'Could not prepare recording. Try again.')); }
+    } catch { if (alive.current) setError(ar ? 'تعذّر تجهيز التسجيل. حاول مرة أخرى.' : i18nUi('تعذّر تجهيز التسجيل. حاول مرة أخرى.', 'Could not prepare recording. Try again.')); }
     finally { inFlight.current = false; if (alive.current) setBusy(false); }
   };
   useEffect(() => { onRecordingChange(busy || state.isRecording); }, [busy, state.isRecording, onRecordingChange]);

@@ -14,9 +14,12 @@ import { MethodGuide } from "./MethodGuide";
 import { SourceBrewDetails } from "./SourceBrewDetails";
 import { ManualRecipeFacts } from "./ManualRecipeFacts";
 import { Disclosure } from "./Disclosure";
+import { XBloomConversion } from "./XBloomConversion";
+import { convertibleToXBloom } from "./xbloomGenerator";
 import {
   doseLabel,
   recipeTitle,
+  shortRecipeTitle,
   timeLabel,
   waterLabel,
   temperatureLabel,
@@ -64,12 +67,14 @@ export function RecipeDetail({
     "Medium-fine": "متوسط ناعم",
     "Like kosher salt": "مثل الملح الخشن",
   };
+  // Some sources publish "not stated"; that is no grind setting at all.
+  const statedGrind = recipe.grindSetting && !/^(not (stated|given|specified)|n\/a|unknown|none)\b/i.test(recipe.grindSetting.trim()) ? recipe.grindSetting : null;
   const grind =
     (ar ? manual?.grind_ar : undefined) ||
-    (ar && recipe.grindSetting
-      ? grindTranslations[recipe.grindSetting]
+    (ar && statedGrind
+      ? grindTranslations[statedGrind]
       : undefined) ||
-    recipe.grindSetting;
+    statedGrind;
   const values = (
     [
       {
@@ -199,7 +204,7 @@ export function RecipeDetail({
                 </Txt>
               ) : null}
               <Txt heading style={[styles.title, { fontSize: 24, lineHeight: 32 }]}>
-                {recipeTitle(recipe.title, ar)}
+                {recipeTitle(shortRecipeTitle(recipe.title, recipe.author), ar)}
               </Txt>
               <FlavorNotes
                 notes={
@@ -231,7 +236,6 @@ export function RecipeDetail({
                           : i18nUi("حفظ الوصفة على الجهاز", "Save recipe on device")
                   }
                   onPress={toggleSaved}
-                  selected={saved}
                   disabled={saving}
                 />
               </View>
@@ -339,6 +343,7 @@ export function RecipeDetail({
         </View>
       </View>
       <View testID="recipe-secondary-details" style={s.section}>
+        {convertibleToXBloom(recipe) ? <XBloomConversion recipe={recipe} /> : null}
         {primary ? (
           <SourceLink
             variant="primary"
@@ -374,6 +379,12 @@ export function RecipeDetail({
           </View>
           <SourceBrewDetails recipe={recipe} settingsOnly />
           {recipe.notes ? <Txt>{recipe.notes}</Txt> : null}
+          {shortRecipeTitle(recipe.title, recipe.author) !== recipe.title ? (
+            <View testID="recipe-full-title">
+              <Txt style={styles.muted}>{ar ? "اسم الوصفة كامل" : i18nUi("اسم الوصفة كامل", "Full recipe name")}</Txt>
+              <Txt>{recipe.title}</Txt>
+            </View>
+          ) : null}
           {recipe.originalTitle && recipe.originalTitle !== recipe.title ? (
             <View testID="recipe-original-title">
               <Txt style={styles.muted}>

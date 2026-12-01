@@ -127,6 +127,7 @@ export const multilingualSearchVocabulary: readonly (readonly string[])[] = [
   ["star anise","يانسون نجمي","スターアニス","anis étoilé","anice stellato","anís estrellado","anis-estrelado","八角"],
   ["kiwi","كيوي","キウイ","猕猴桃"],
   ["berries jam","مربى توت","ベリージャム","confiture de baies","confettura di frutti di bosco","mermelada de frutos del bosque","geleia de frutas vermelhas","浆果果酱"],
+  ["jam","مربى","ジャム","confiture","confettura","mermelada","geleia","果酱"],
   ["grape yoghurt","زبادي العنب","ぶどうヨーグルト","yaourt au raisin","yogurt all’uva","yogur de uva","iogurte de uva","葡萄酸奶"],
   ["winegum","حلوى فاكهة","ワイングミ","bonbon gélifié aux fruits","caramella gommosa alla frutta","gominola de fruta","bala de goma de fruta","水果软糖"],
   ["peach iced tea","شاي خوخ مثلج","ピーチアイスティー","thé glacé à la pêche","tè freddo alla pesca","té helado de melocotón","chá gelado de pêssego","冰桃茶"],

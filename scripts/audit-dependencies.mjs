@@ -13,7 +13,7 @@ export function verifyLegacyMinimatch() {
   const nodes = Object.entries(lock.packages).filter(([p]) => p.endsWith('/minimatch'));
   for (const [p, metadata] of nodes) {
     if (p === 'node_modules/minimatch') assert.equal(metadata.version, '3.1.5');
-    else assert.equal(metadata.version, '11.0.3', `Unreviewed minimatch at ${p}`);
+    else assert.equal(metadata.version, '11.0.10', `Unreviewed minimatch at ${p}`);
   }
   assert.equal(require('minimatch/package.json').version, '3.1.5');
   const source = readFileSync(require.resolve('minimatch'));

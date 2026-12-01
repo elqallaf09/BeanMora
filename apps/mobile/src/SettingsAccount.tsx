@@ -110,7 +110,7 @@ export function SettingsAccount({
       onSignedOut();
     } catch {
       setError(
-        L('تعذّر تسجيل الخروج. حاول مرة ثانية.', 'Could not sign out. Please retry.'),
+        L('تعذّر تسجيل الخروج. حاول مرة أخرى.', 'Could not sign out. Please retry.'),
       );
     } finally {
       inFlight.current = false;

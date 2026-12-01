@@ -48,7 +48,7 @@ test('real free OCR reads a label, review binds facts only, source ml survive an
   await expect(panel.getByLabel('Coffee origin', { exact: true })).toHaveValue('Brazil', { timeout: 90000 });
   await expect(panel.getByLabel('Variety', { exact: true })).toHaveValue('Castillo');
   await expect(panel.getByLabel('Tasting notes on the bag', { exact: true })).toHaveValue(/Chocolate/);
-  await expect(panel.getByRole('button', { name: 'Find the closest recipe', exact: true })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: 'Find the closest recipe', exact: true })).toBeEnabled();
   await panel.getByRole('button', { name: 'Crop label and reread', exact: true }).click();
   const crop = panel.getByTestId('coffee-crop-image');
   await crop.scrollIntoViewIfNeeded();
@@ -58,7 +58,6 @@ test('real free OCR reads a label, review binds facts only, source ml survive an
   await expect(panel.getByTestId('coffee-crop-selection')).toBeVisible();
   await panel.getByRole('button', { name: 'Read selected label', exact: true }).click();
   await expect(panel.getByLabel('Coffee origin', { exact: true })).toHaveValue('Brazil', { timeout: 90000 });
-  await panel.getByRole('button', { name: 'I reviewed the label details', exact: true }).click();
   await panel.getByRole('button', { name: 'Find the closest recipe', exact: true }).click();
   await expect(panel.getByTestId('coffee-label-recipe')).toHaveCount(1);
   await expect(panel.getByTestId('recipe-serving-badge')).toHaveText('Hot');
@@ -107,7 +106,7 @@ test('real Arabic OCR reads Arabic fields and coconut never becomes the growing 
   await expect(panel.getByLabel('منشأ البن', { exact: true })).toHaveValue('Colombia');
   await expect(panel.getByLabel('السلالة', { exact: true })).toHaveValue('Castillo');
   await expect(panel.getByLabel('الإيحاءات والطعم المكتوب على الكيس', { exact: true })).toHaveValue(/جوز\s*الهند/);
-  await expect(panel.getByRole('button', { name: 'اعثر على أقرب وصفة', exact: true })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: 'اعثر على أقرب وصفة', exact: true })).toBeEnabled();
 });
 // Optional local reproduction; the supplied customer photo is never committed.
 test('reported decorated bag does not use its roaster logo as a product name', async ({ page }) => {
@@ -212,7 +211,6 @@ test('reported blend keeps its name and notes without inventing origin, variety 
     await expect(panel.getByLabel(label, { exact: true })).toHaveValue('');
   await expect(panel.getByRole('alert')).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'اعثر على أقرب وصفة', exact: true })).toBeDisabled();
-  await panel.getByRole('button', { name: 'راجعت بيانات الكيس', exact: true }).click();
   await panel.getByRole('button', { name: 'اعثر على أقرب وصفة', exact: true }).click();
   await expect(panel.getByTestId('coffee-label-recipe').getByTestId('coffee-fallback-art')).toBeVisible();
   await page.screenshot({ path: 'test-results/blend-label-reviewed.png' });

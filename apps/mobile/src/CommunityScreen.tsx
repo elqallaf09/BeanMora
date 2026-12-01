@@ -34,6 +34,8 @@ import { Action, Language, Txt, Icon, IconButton, colors, styles } from './ui';
 import { MemberAvatar } from './MemberAvatar';
 import { ConfirmDialog } from './ConfirmDialog';
 import { CoffeeStories } from './CoffeeStories';
+import type { StickerSource } from './StoryComposer';
+import type { StorySticker } from './storyOverlays';
 import { PostComposer, type EditablePost } from './PostComposer';
 import { SocialMediaView } from './SocialMedia';
 import { deleteCommunityPost } from './core/community-social';
@@ -120,7 +122,10 @@ export function CommunityScreen({
   authorId,
   embedded = false,
   postId,
+  openRoaster,
 }: {
+  /** Opens a roastery by id, for roastery stickers on stories. */
+  openRoaster?: (id: string) => void;
   userId: string | null;
   recipes: RecipeItem[];
   coffees: CoffeeItem[];
@@ -170,6 +175,22 @@ export function CommunityScreen({
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
+  // What a member can stick on a story: the published recipes and coffees
+  // already loaded for this screen, and the roasteries behind those coffees.
+  const stickers = useMemo<StickerSource[]>(() => {
+    const roasters = new Map<string, string>();
+    for (const c of coffees) if (c.roasterId && c.roaster) roasters.set(c.roasterId, c.roaster);
+    return [
+      ...recipes.filter((r) => r.public).map((r) => ({ ref: 'recipe' as const, id: r.id, label: r.title })),
+      ...coffees.map((c) => ({ ref: 'coffee' as const, id: c.id, label: c.name, note: c.roaster ?? undefined })),
+      ...[...roasters].map(([id, label]) => ({ ref: 'roaster' as const, id, label })),
+    ];
+  }, [recipes, coffees]);
+  const openSticker = (sticker: StorySticker) => {
+    if (sticker.ref === 'recipe') { const found = recipes.find((r) => r.id === sticker.id); if (found) openRecipe(found); }
+    else if (sticker.ref === 'coffee') { const found = coffees.find((c) => c.id === sticker.id); if (found) openCoffee(found); }
+    else openRoaster?.(sticker.id);
+  };
   const active = useRef(true);
   const pendingLikes = useRef(new Set<string>());
   const pendingComment = useRef(false);
@@ -351,8 +372,8 @@ export function CommunityScreen({
         setInteractionErrors((v) => ({
           ...v,
           [id]: ar
-            ? 'تعذّر حفظ الإعجاب. حاول مرة ثانية.'
-            : i18nUi('تعذّر حفظ الإعجاب. حاول مرة ثانية.', 'Could not save like. Please retry.'),
+            ? 'تعذّر حفظ الإعجاب. حاول مرة أخرى.'
+            : i18nUi('تعذّر حفظ الإعجاب. حاول مرة أخرى.', 'Could not save like. Please retry.'),
         }));
       }
     } finally {
@@ -390,8 +411,8 @@ export function CommunityScreen({
         setInteractionErrors((v) => ({
           ...v,
           [id]: ar
-            ? 'تعذّر إرسال التعليق. تعليقك محفوظ هنا للمحاولة مرة ثانية.'
-            : i18nUi('تعذّر إرسال التعليق. تعليقك محفوظ هنا للمحاولة مرة ثانية.', 'Could not send comment. Your draft is kept here so you can retry.'),
+            ? 'تعذّر إرسال التعليق. تعليقك محفوظ هنا للمحاولة مرة أخرى.'
+            : i18nUi('تعذّر إرسال التعليق. تعليقك محفوظ هنا للمحاولة مرة أخرى.', 'Could not send comment. Your draft is kept here so you can retry.'),
         }));
     } finally {
       pendingComment.current = false;
@@ -441,7 +462,7 @@ export function CommunityScreen({
           onPress={() => write()}
         />
       </View> : null}
-      {!embedded ? <CoffeeStories owner={userId} login={login} /> : null}
+      {!embedded ? <CoffeeStories owner={userId} login={login} stickers={stickers} openSticker={openSticker} /> : null}
       {postId ? <Txt heading style={styles.subtitle}>{ar ? "المنشور" : i18nUi("المنشور", "Post")}</Txt> : null}
       {message ? (
         <View accessibilityLiveRegion="polite">
@@ -680,7 +701,7 @@ export function CommunityScreen({
                         <Metric
                           value={
                             p.roast.green_weight_g !== null
-                              ? p.roast.green_weight_g + (ar ? ' غ' : i18nUi(' غ', ' g'))
+                              ? p.roast.green_weight_g + ' g'
                               : '—'
                           }
                           label={ar ? 'الدفعة' : i18nUi('الدفعة', 'Batch')}
@@ -763,7 +784,7 @@ export function CommunityScreen({
                         <Metric
                           value={
                             p.dose_grams
-                              ? p.dose_grams + (ar ? ' غ' : i18nUi(' غ', ' g'))
+                              ? p.dose_grams + ' g'
                               : '—'
                           }
                           label={ar ? 'البن' : i18nUi('البن', 'Dose')}
@@ -771,7 +792,7 @@ export function CommunityScreen({
                         <Metric
                           value={
                             p.water_grams
-                              ? p.water_grams + (ar ? ' غ' : i18nUi(' غ', ' g'))
+                              ? p.water_grams + ' g'
                               : '—'
                           }
                           label={ar ? 'الماء' : i18nUi('الماء', 'Water')}
@@ -985,8 +1006,8 @@ export function CommunityScreen({
               <Txt style={[styles.muted, { textAlign: 'center' }]}>
                 {feed === 'following'
                   ? ar
-                    ? 'منشورات الحسابات اللي تتابعها تظهر هنا.'
-                    : i18nUi('منشورات الحسابات اللي تتابعها تظهر هنا.', 'Public posts from accounts you follow appear here.')
+                    ? 'تظهر هنا منشورات الحسابات التي تتابعها.'
+                    : i18nUi('تظهر هنا منشورات الحسابات التي تتابعها.', 'Public posts from accounts you follow appear here.')
                   : ar
                     ? 'شارك تجربة قهوتك.'
                     : i18nUi('شارك تجربة قهوتك.', 'Share your coffee experience.')}

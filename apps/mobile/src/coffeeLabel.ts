@@ -143,3 +143,61 @@ export function coffeeLabelCandidates(text: string, coffees: CoffeeItem[]): Coff
 export function hasCoffeeLabelFacts(label: CoffeeLabel): boolean {
   return Boolean(label.origin.trim() || label.variety.trim() || label.notes.trim());
 }
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const ARABIC_MONTHS = [['يناير', 'كانون الثاني'], ['فبراير', 'شباط'], ['مارس', 'آذار'], ['أبريل', 'ابريل', 'نيسان'], ['مايو', 'أيار'], ['يونيو', 'حزيران'],
+  ['يوليو', 'تموز'], ['أغسطس', 'اغسطس', 'آب'], ['سبتمبر', 'أيلول'], ['أكتوبر', 'اكتوبر', 'تشرين الأول'], ['نوفمبر', 'تشرين الثاني'], ['ديسمبر', 'كانون الأول']];
+/** Days since a roast date printed on a bag, or null when it cannot be read
+ * with certainty. A date without a year is taken as its most recent past day. */
+export function roastAgeDays(text: string, now = new Date()): number | null {
+  const value = text.replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632)).trim().toLowerCase();
+  if (!value) return null;
+  let year: number | null = null, month = -1, day = -1;
+  let m = value.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (m) { year = +m[1]; month = +m[2] - 1; day = +m[3]; }
+  else if ((m = value.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/))) { day = +m[1]; month = +m[2] - 1; year = +m[3] < 100 ? 2000 + +m[3] : +m[3]; }
+  else {
+    const named = MONTHS.findIndex(name => value.includes(name));
+    const arabic = ARABIC_MONTHS.findIndex(names => names.some(name => value.includes(name)));
+    month = named >= 0 ? named : arabic;
+    const numbers = value.match(/\d+/g)?.map(Number) ?? [];
+    day = numbers.find(n => n >= 1 && n <= 31) ?? -1;
+    year = numbers.find(n => n >= 2000 && n <= 2100) ?? null;
+  }
+  if (month < 0 || month > 11 || day < 1 || day > 31) return null;
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  let at = Date.UTC(year ?? now.getFullYear(), month, day);
+  if (new Date(at).getUTCDate() !== day) return null;
+  if (year === null && at > today) at = Date.UTC(now.getFullYear() - 1, month, day);
+  const days = Math.round((today - at) / 86400000);
+  return days >= 0 && days <= 365 ? days : null;
+}
+export type RoasterName = { en: string; ar: string };
+const roasterCore = (value: string) => normalized(value)
+  .replace(/\b(?:coffee|roast(?:ery|ers?|ing)?|company|co|specialty|speciality|the|cafe|lab)\b/gu, ' ')
+  .replace(/(?:^|\s)(?:محمصه|محمصة|قهوه|قهوة|كوفي|كومباني|شركه|شركة|مختصه|مختصة)(?=\s|$)/gu, ' ')
+  .replace(/\s+/g, ' ').trim();
+/** Catalog roasters a printed (often stylised or cut) roaster name may be.
+ * An exact core match comes first; names the reading is a short prefix of
+ * (RAW → Rawi) or one letter away from are listed too, so the member picks. */
+export function roasterCandidates(read: string, roasters: readonly RoasterName[]): RoasterName[] {
+  const core = roasterCore(read);
+  if (core.replace(/\s/g, '').length < 3) return [];
+  const scored: [number, RoasterName][] = [];
+  for (const roaster of roasters) {
+    let best = 99;
+    for (const name of [roaster.en, roaster.ar]) {
+      const target = roasterCore(name);
+      if (!target) continue;
+      if (target === core) best = 0;
+      else if (target.startsWith(core) && target.length - core.length <= 2 && !/\s/.test(target.slice(core.length))) best = Math.min(best, 1);
+      else if (core.length >= 4 && Math.abs(target.length - core.length) <= 1) {
+        let diff = 0; const [a, b] = target.length >= core.length ? [target, core] : [core, target];
+        for (let i = 0, j = 0; i < a.length; i++, j++) { if (a[i] !== b[j]) { diff++; if (a.length !== b.length) j--; } }
+        if (diff <= 1) best = Math.min(best, 2);
+      }
+    }
+    if (best < 99) scored.push([best, roaster]);
+  }
+  return scored.sort((x, y) => x[0] - y[0]).slice(0, 3).map(([, roaster]) => roaster);
+}

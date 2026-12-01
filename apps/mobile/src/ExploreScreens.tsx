@@ -32,7 +32,9 @@ import {
   type EquipmentReview,
   type RoasterItem,
 } from './catalog';
-import { searchText } from './guards';
+import { CountryPicker } from './CountryPicker';
+import { searchEquipment } from './equipmentSearch';
+import { RoasterLogo } from './RoasterLogo';
 import {
   mapRecipe,
   RECIPE_FIELDS,
@@ -123,7 +125,7 @@ function Empty({
               : i18nUi('لا توجد نتائج مطابقة حالياً.', 'No matching results yet.')}
       </Txt>
       {error ? (
-        <Action title={ar ? 'حاول مرة ثانية' : i18nUi('حاول مرة ثانية', 'Try again')} onPress={retry} />
+        <Action title={ar ? 'حاول مرة أخرى' : i18nUi('حاول مرة أخرى', 'Try again')} onPress={retry} />
       ) : null}
     </View>
   );
@@ -156,12 +158,109 @@ function ToolSymbol({
     </View>
   );
 }
+// Offered whenever a search has no exact match. A request is reviewed against
+// the manufacturer's page before the model appears; nothing is added on the
+// member's word alone, and the screen says so.
+function EquipmentRequest({
+  query,
+  category,
+  userId,
+  login,
+}: {
+  query: string;
+  category: string;
+  userId: string | null;
+  login: () => void;
+}) {
+  const i18nUi = useLabels();
+  const ar = useContext(Language) === 'ar';
+  const name = query.trim().replace(/\s+/g, ' ');
+  const [link, setLink] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'limit' | 'link' | 'failed'>('idle');
+  const [sentName, setSentName] = useState('');
+  if (name.length < 2 || name.length > 120) return null;
+  const done = state === 'sent' && sentName === name;
+  async function send() {
+    if (!userId) return login();
+    if (!supabase || state === 'sending') return;
+    const url = link.trim();
+    if (url && !/^https:\/\/\S+$/i.test(url)) return setState('link');
+    setState('sending');
+    const { error } = await supabase
+      .from('equipment_requests')
+      .insert({ name, category, ...(url ? { reference_url: url.slice(0, 500) } : {}) });
+    // 23505: this member already asked for the same model.
+    if (!error || error.code === '23505') {
+      setSentName(name);
+      setLink('');
+      setState('sent');
+    } else setState(/EQUIPMENT_REQUEST_LIMIT/.test(error.message) ? 'limit' : 'failed');
+  }
+  return (
+    <View testID="equipment-request" style={[styles.card, { padding: 14, gap: 10 }]}>
+      <Txt style={{ fontWeight: '700' }}>{i18nUi('لم تجد الموديل؟', 'Can’t find the model?')}</Txt>
+      {done ? (
+        <View accessibilityLiveRegion="polite">
+          <Txt style={styles.success}>
+            {ar
+              ? `وصل طلب إضافة «${name}». يظهر في الدليل بعد التحقق من مصدره الرسمي.`
+              : i18nUi(`وصل طلب إضافة «${name}». يظهر في الدليل بعد التحقق من مصدره الرسمي.`, `Request received for "${name}". It appears in the directory once its official source is checked.`)}
+          </Txt>
+        </View>
+      ) : (
+        <>
+          <Txt style={styles.muted}>
+            {i18nUi('اطلب إضافته ونراجعه من موقع الشركة قبل نشره.', 'Request it and we will check the manufacturer’s page before publishing.')}
+          </Txt>
+          <Field
+            label={i18nUi('رابط المنتج الرسمي (اختياري)', 'Official product link (optional)')}
+            value={link}
+            onChangeText={(value) => { setLink(value); if (state !== 'sending') setState('idle'); }}
+            placeholder="https://"
+            maxLength={500}
+            editable={state !== 'sending'}
+          />
+          {state === 'link' || state === 'limit' || state === 'failed' ? (
+            <Txt accessibilityRole="alert" style={styles.error}>
+              {state === 'link'
+                ? i18nUi('الرابط لازم يبدأ بـ https://', 'The link must start with https://')
+                : state === 'limit'
+                  ? i18nUi('وصلت حد الطلبات اليومي. جرّب بكرة.', 'Daily request limit reached. Try again tomorrow.')
+                  : i18nUi('تعذّر إرسال الطلب. حاول مرة أخرى.', 'Could not send the request. Try again.')}
+            </Txt>
+          ) : null}
+          <Action
+            selected
+            title={
+              state === 'sending'
+                ? i18nUi('جارٍ الإرسال…', 'Sending…')
+                : ar
+                  ? `اطلب إضافة «${name}»`
+                  : i18nUi(`اطلب إضافة «${name}»`, `Request "${name}"`)
+            }
+            disabled={state === 'sending'}
+            onPress={() => void send()}
+          />
+          {!userId ? (
+            <Txt style={[styles.muted, { fontSize: 12 }]}>
+              {i18nUi('الطلب يحتاج تسجيل الدخول.', 'Sign in to send a request.')}
+            </Txt>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+}
 export function EquipmentDirectory({
   category,
   open,
   add,
+  userId = null,
+  login = () => {},
 }: {
   category: string;
+  userId?: string | null;
+  login?: () => void;
   open: (item: EquipmentItem) => void;
   add: (item: EquipmentItem) => void;
 }) {
@@ -236,19 +335,22 @@ export function EquipmentDirectory({
       ].sort(),
     [rows],
   );
-  const visible = rows.filter(
+  const found = searchEquipment(
+    rows.filter(
+      (row) =>
+        (filter === 'all' || equipmentKind(row) === filter) &&
+        (brand === 'all' || row.brand === brand),
+    ),
     (row) =>
-      (filter === 'all' || equipmentKind(row) === filter) &&
-      (brand === 'all' || row.brand === brand) &&
-      searchText(
-        [
-          row.name,
-          row.originalName ?? '',
-          row.brand ?? '',
-          categoryLabel(equipmentKind(row), locale),
-        ].join(' '),
-      ).includes(searchText(search)),
+      [
+        row.name,
+        row.originalName ?? '',
+        row.brand ?? '',
+        categoryLabel(equipmentKind(row), locale),
+      ].join(' '),
+    search,
   );
+  const visible = found.rows;
   const cols = width >= 1000 ? 3 : width >= 700 ? 2 : 1;
   const cardWidth = (Math.min(width, 1120) - 36 - (cols - 1) * 12) / cols;
   return (
@@ -297,6 +399,26 @@ export function EquipmentDirectory({
               <SelectionMenu style={{ flexGrow: 1, flexBasis: 180 }} label={ar ? 'نوع الأداة' : i18nUi('نوع الأداة', 'Equipment type')} items={kinds.map(id => ({ id, name: categoryLabel(id, locale) }))} value={filter} onChange={value => { setFilter(value); list.current?.scrollToOffset({ offset: 0, animated: false }); }} />
               {brands.length > 1 ? <SelectionMenu style={{ flexGrow: 1, flexBasis: 180 }} label={ar ? 'الشركة' : i18nUi('الشركة', 'Brand')} items={[{ id: 'all', name: ar ? 'كل الشركات' : i18nUi('كل الشركات', 'All brands') }, ...brands.map(id => ({ id, name: id }))]} value={brand} onChange={value => { setBrand(value); list.current?.scrollToOffset({ offset: 0, animated: false }); }} /> : null}
             </View>
+            {found.nearest ? (
+              <View testID="equipment-nearest" accessibilityLiveRegion="polite" style={[styles.card, { padding: 14, gap: 4 }]}>
+                <Txt style={{ fontWeight: '700' }}>
+                  {ar
+                    ? `«${search.trim()}» غير موجود في الدليل حاليًا.`
+                    : i18nUi(`«${search.trim()}» غير موجود في الدليل حاليًا.`, `"${search.trim()}" is not in the directory yet.`)}
+                </Txt>
+                <Txt style={styles.muted}>
+                  {ar ? 'هذه أقرب الموديلات الموجودة:' : i18nUi('هذه أقرب الموديلات الموجودة:', 'These are the closest models we have:')}
+                </Txt>
+              </View>
+            ) : null}
+            {search.trim() && !busy && !error && (found.nearest || !visible.length) ? (
+              <EquipmentRequest
+                query={search}
+                category={filter === 'all' ? 'other' : filter}
+                userId={userId}
+                login={login}
+              />
+            ) : null}
             <View
               style={{
                 flexDirection: ar ? 'row-reverse' : 'row',
@@ -992,8 +1114,8 @@ function EquipmentReviews({
       if (active.current)
         setMessage(
           ar
-            ? 'تعذّر تأكيد الحفظ. حاول مرة ثانية.'
-            : i18nUi('تعذّر تأكيد الحفظ. حاول مرة ثانية.', 'Save was not confirmed. Try again.'),
+            ? 'تعذّر تأكيد الحفظ. حاول مرة أخرى.'
+            : i18nUi('تعذّر تأكيد الحفظ. حاول مرة أخرى.', 'Save was not confirmed. Try again.'),
         );
     } finally {
       inFlight.current = false;
@@ -1153,11 +1275,90 @@ function EquipmentReviews({
     </View>
   );
 }
+// A request is reviewed against the roastery's own site before it is listed;
+// the form says so and nothing appears in the directory from a request alone.
+function RoasterRequestForm({ userId, login, close }: { userId: string | null; login: () => void; close: () => void }) {
+  const L = useLabels();
+  const ar = useContext(Language) === 'ar';
+  const [name, setName] = useState('');
+  const [country, setCountry] = useState('');
+  const [city, setCity] = useState('');
+  const [site, setSite] = useState('');
+  const [instagram, setInstagram] = useState('');
+  const [owner, setOwner] = useState(false);
+  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [problem, setProblem] = useState('');
+  async function send() {
+    if (state === 'sending') return;
+    const title = name.trim().replace(/\s+/g, ' ');
+    const url = site.trim();
+    const handle = instagram.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '');
+    if (title.length < 2) return setProblem(L('اكتب اسم المحمصة.', 'Enter the roastery name.'));
+    if (url && !/^https:\/\/\S+$/i.test(url)) return setProblem(L('رابط الموقع لازم يبدأ بـ https://', 'The website link must start with https://'));
+    if (handle && !/^[A-Za-z0-9._]{1,30}$/.test(handle)) return setProblem(L('اكتب اسم حساب إنستغرام فقط، بدون مسافات.', 'Enter only the Instagram username, without spaces.'));
+    if (!url && !handle) return setProblem(L('أضف موقع المحمصة أو حسابها في إنستغرام حتى نتحقق منها.', 'Add the roastery’s website or Instagram account so we can verify it.'));
+    setProblem('');
+    if (!userId) return login();
+    if (!supabase) return;
+    setState('sending');
+    const { error } = await supabase.from('roaster_requests').insert({
+      name: title.slice(0, 120), is_owner: owner,
+      ...(country ? { country } : {}), ...(city.trim() ? { city: city.trim().slice(0, 80) } : {}),
+      ...(url ? { website_url: url.slice(0, 500) } : {}), ...(handle ? { instagram: handle } : {}),
+    });
+    // 23505: this member already sent this roastery.
+    if (!error || error.code === '23505') return setState('sent');
+    setState('idle');
+    setProblem(/ROASTER_REQUEST_LIMIT/.test(error.message)
+      ? L('وصلت حد الطلبات اليومي. جرّب بكرة.', 'Daily request limit reached. Try again tomorrow.')
+      : L('تعذّر إرسال الطلب. حاول مرة أخرى.', 'Could not send the request. Try again.'));
+  }
+  if (state === 'sent')
+    return (
+      <View testID="roaster-request" accessibilityLiveRegion="polite" style={[styles.card, { padding: 16, gap: 10 }]}>
+        <Txt style={styles.success}>{L('وصل طلبك. تظهر المحمصة في الدليل بعد التحقق من موقعها أو حسابها.', 'Request received. The roastery appears in the directory once its website or account is verified.')}</Txt>
+        <Action compact title={L('إغلاق', 'Close')} onPress={close} />
+      </View>
+    );
+  const busy = state === 'sending';
+  return (
+    <View testID="roaster-request" style={[styles.card, { padding: 16, gap: 12 }]}>
+      <Txt heading style={styles.subtitle}>{L('أضف محمصتك', 'Add your roastery')}</Txt>
+      <Txt style={styles.muted}>{L('نراجع الطلب من موقع المحمصة أو حسابها قبل نشرها في الدليل.', 'We check the request against the roastery’s website or account before listing it.')}</Txt>
+      <Field label={L('اسم المحمصة', 'Roastery name')} value={name} onChangeText={setName} maxLength={120} editable={!busy} />
+      <View style={{ gap: 6 }}>
+        <Txt style={styles.label}>{L('الدولة (اختياري)', 'Country (optional)')}</Txt>
+        <CountryPicker value={country} onChange={setCountry} disabled={busy} />
+      </View>
+      <Field label={L('المدينة (اختياري)', 'City (optional)')} value={city} onChangeText={setCity} maxLength={80} editable={!busy} />
+      <Field label={L('موقع المحمصة', 'Roastery website')} value={site} onChangeText={setSite} placeholder="https://" maxLength={500} autoCapitalize="none" autoCorrect={false} editable={!busy} />
+      <Field label={L('حساب إنستغرام', 'Instagram account')} value={instagram} onChangeText={setInstagram} placeholder="@" maxLength={80} autoCapitalize="none" autoCorrect={false} editable={!busy} />
+      <Pressable accessibilityRole="checkbox" accessibilityLabel={L('أنا صاحب المحمصة أو أمثّلها', 'I own or represent this roastery')} accessibilityState={{ checked: owner, disabled: busy }} aria-checked={owner} disabled={busy} onPress={() => setOwner((v) => !v)}
+        style={{ minHeight: 44, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: colors.teal, backgroundColor: owner ? colors.teal : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          {owner ? <Txt style={{ color: '#FFFFFF', fontSize: 14, lineHeight: 18, fontWeight: '700' }}>✓</Txt> : null}
+        </View>
+        <Txt style={{ flex: 1 }}>{L('أنا صاحب المحمصة أو أمثّلها', 'I own or represent this roastery')}</Txt>
+      </Pressable>
+      {problem ? <Txt accessibilityRole="alert" style={styles.error}>{problem}</Txt> : null}
+      <Action variant="primary" title={busy ? L('جارٍ الإرسال…', 'Sending…') : L('إرسال الطلب', 'Send request')} disabled={busy} onPress={() => void send()} />
+      {!userId ? <Txt style={[styles.muted, { fontSize: 12 }]}>{L('الطلب يحتاج تسجيل الدخول.', 'Sign in to send a request.')}</Txt> : null}
+      <Action compact title={L('إلغاء', 'Cancel')} disabled={busy} onPress={close} />
+    </View>
+  );
+}
 export function RoasterDirectory({
   open,
   coffees = [],
   initialSearch = '',
+  userId = null,
+  login = () => {},
+  addCoffee,
 }: {
+  userId?: string | null;
+  login?: () => void;
+  /** Opens the member's add-coffee form. */
+  addCoffee?: () => void;
   open: (r: RoasterItem) => void;
   coffees?: CoffeeItem[];
   initialSearch?: string;
@@ -1171,6 +1372,7 @@ export function RoasterDirectory({
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [requesting, setRequesting] = useState(false);
   useEffect(() => {
     let active = true;
     setBusy(true);
@@ -1228,6 +1430,20 @@ export function RoasterDirectory({
           ? 'اكتشف المحامص وحبوبها ومصادر معلوماتها في مكان واحد.'
           : i18nUi('اكتشف المحامص وحبوبها ومصادر معلوماتها في مكان واحد.', 'Explore roasters, their coffees and the sources behind each listing.')}
       </Txt>
+      {requesting ? (
+        <RoasterRequestForm userId={userId} login={login} close={() => setRequesting(false)} />
+      ) : (
+        <View testID="roaster-actions" style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 10 }}>
+          <View style={{ flexGrow: 1, flexBasis: 150 }}>
+            <Action variant="primary" title={i18nUi('أضف محمصتي', 'Add my roastery')} onPress={() => setRequesting(true)} />
+          </View>
+          {addCoffee ? (
+            <View style={{ flexGrow: 1, flexBasis: 150 }}>
+              <Action title={i18nUi('أضف محصولي', 'Add my coffee')} onPress={addCoffee} />
+            </View>
+          ) : null}
+        </View>
+      )}
       <Field
         label={ar ? 'ابحث عن محمصة' : i18nUi('ابحث عن محمصة', 'Find a roaster')}
         value={search}
@@ -1245,9 +1461,14 @@ export function RoasterDirectory({
         >
           <View style={s.cardTop}>
             <View style={{ width: 74, height: 74 }}>
+              {/* With a logo: our illustration carries the roaster's mark.
+                  Without one: the roaster's first coffee photo, as before. */}
               <CoffeePhoto
-                uri={coffees.find((c) => c.roasterId === r.id)?.imageUrl}
+                uri={r.logoUrl ? undefined : coffees.find((c) => c.roasterId === r.id)?.imageUrl}
                 seed={r.id}
+                logo={r.logoUrl}
+                logoName={r.name}
+                logoSize={46}
               />
             </View>
             <View style={{ flex: 1 }}>
@@ -1306,7 +1527,7 @@ export function RoasterDetail({
   return (
     <ScrollView contentContainerStyle={[coffeeStyles.page, { maxWidth: 780 }]}>
       <View style={s.roasterHero}>
-        <Icon name="bean" size={42} color="#FFF" />
+        {item.logoUrl ? <RoasterLogo uri={item.logoUrl} name={item.name} size={64} /> : <Icon name="bean" size={42} color="#FFF" />}
         <Txt heading style={[styles.title, { color: '#FFF' }]}>
           {item.name}
         </Txt>

@@ -512,7 +512,7 @@ for (const width of [390, 1280]) test(`reported equipment budget keeps helping w
   await ask(page, 'طلعي مكينة اسبريسو قيمتها ما بين ٢٠٠ الى ٤٠٠ دينار كويتي');
   await expect(panel).toContainText('200–400 KWD');
   await expect(panel.getByText('200–400 KWD', { exact: true })).toHaveCSS('direction', 'ltr');
-  await expect(panel).toContainText('شلون تختار');
+  await expect(panel).toContainText('كيف تختار');
   await expect(panel).toContainText('ليست خيارات مؤكدة ضمن الميزانية');
   const cards = panel.getByTestId('assistant-result');
   await expect(cards).toHaveCount(2);

@@ -197,7 +197,8 @@ test('320 px UUID coffee detail accepts Toby’s verified shared recipe and pres
   const start = page.getByRole('button', { name: 'Start brewing with Espresso', exact: true });
   await expect(start).toBeEnabled();
   await start.click();
-  await expect(page.getByRole('heading', { name: shared.title, exact: true })).toBeVisible();
+  // The heading drops the roaster prefix the author already shows.
+  await expect(page.getByRole('heading', { name: 'Broadway espresso', exact: true })).toBeVisible();
   await expect(page.getByTestId('roast-age-yield-0')).toContainText('48 g');
   await expect(page.getByTestId('roast-age-yield-1')).toContainText('44 g');
   await expect(page.getByTestId('roast-age-yield-2')).toContainText('40 g');

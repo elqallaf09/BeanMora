@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { converse, parseConversationInput, type ConversationInput } from '../../supabase/functions/coffee-assistant/service';
+import { converse, exampleHints, parseConversationInput, type ConversationInput } from '../../supabase/functions/coffee-assistant/service';
 import { hasUnsupportedNumbers } from '../../supabase/functions/coffee-assistant/guidance';
 import type { AssistantDocument } from '../../supabase/functions/_shared/coffee-assistant';
-import type { StructuredModel } from '../../supabase/functions/coffee-assistant/model';
+import { openAIModel, researchProse, type StructuredModel } from '../../supabase/functions/coffee-assistant/model';
 
 const query = { kind: null, category: null, methods: [], terms: [], amount: null, currency: null, clarification: null };
 const input: ConversationInput = { question: 'شلون أضبط القهوة جم بار؟', locale: 'ar', history: [] };
@@ -102,5 +102,161 @@ describe('grounded coffee conversation contract', () => {
     deps.search.mockResolvedValue({ documents: [document], rates: [] });
     const result = await converse({ question: 'Find a grinder', locale: 'en', history: [] }, deps);
     expect(result).toMatchObject({ mode: 'ai', answer: expect.stringContaining('manual operation'), sources: [{ title: 'Reviewed grinder', url: document.source_url }] });
+  });
+  it('answers about a listed product that has no reviewed facts yet, without inventing specifications', async () => {
+    const document: AssistantDocument = {
+      id: '22222222-2222-4222-8222-222222222222', kind: 'equipment', slug: null as unknown as string,
+      title_ar: 'Listed scale', title_en: 'Listed scale', summary_ar: '', summary_en: '', search_text: 'listed scale',
+      source_url: 'https://manufacturer.example/scale', category: 'scale', methods: ['espresso'], facts: {}, offers: [], verified_at: null,
+    };
+    const plan = { ...guidePlan, intent: 'search', query: { ...query, kind: 'equipment', category: 'scale', terms: ['scale'] }, guidance_ids: [] };
+    const honest = dependencies([plan,
+      { selected_ids: [document.id], evidence: [{ id: document.id, keys: [] }], answer: 'BeanMora lists this scale for espresso, but has no reviewed specifications for it yet.', follow_up: '' }]);
+    honest.search.mockResolvedValue({ documents: [document], rates: [] });
+    await expect(converse({ question: 'What do you think of this scale?', locale: 'en', history: [] }, honest))
+      .resolves.toMatchObject({ mode: 'ai', answer: expect.stringContaining('no reviewed specifications') });
+    const invented = dependencies([plan,
+      { selected_ids: [document.id], evidence: [{ id: document.id, keys: [] }], answer: 'It reads to 0.1 g and responds quickly.', follow_up: '' }]);
+    invented.search.mockResolvedValue({ documents: [document], rates: [] });
+    await expect(converse({ question: 'What do you think of this scale?', locale: 'en', history: [] }, invented)).rejects.toThrow('MODEL_UNKNOWN_FACT');
+  });
+  it('still requires a cited fact for a record that has reviewed facts', async () => {
+    const document: AssistantDocument = {
+      id: '11111111-1111-4111-8111-111111111111', kind: 'equipment', slug: 'reviewed-grinder',
+      title_ar: 'Reviewed grinder', title_en: 'Reviewed grinder', summary_ar: '', summary_en: '', search_text: 'reviewed grinder',
+      source_url: 'https://manufacturer.example/grinder', category: 'grinder', methods: ['espresso'], facts: { operation: 'manual' }, offers: [], verified_at: null,
+    };
+    const deps = dependencies([
+      { ...guidePlan, intent: 'search', query: { ...query, kind: 'equipment', category: 'grinder', terms: ['grinder'] }, guidance_ids: [] },
+      { selected_ids: [document.id], evidence: [{ id: document.id, keys: [] }], answer: 'A fine grinder.', follow_up: '' }]);
+    deps.search.mockResolvedValue({ documents: [document], rates: [] });
+    await expect(converse({ question: 'Find a grinder', locale: 'en', history: [] }, deps)).rejects.toThrow('MODEL_UNKNOWN_FACT');
+  });
+  it('tells every Arabic step not to guess the member\'s gender', async () => {
+    const deps = dependencies([guidePlan, guidedAnswer]);
+    await converse(input, deps);
+    for (const call of deps.model.generate.mock.calls) expect(call[2]).toContain("Never guess the member's gender");
+    const english = dependencies([guidePlan, { ...guidedAnswer, answer: 'Use 9 bar as a common reference.', follow_up: '' }]);
+    await converse({ ...input, locale: 'en' }, english);
+    expect(english.model.generate.mock.calls[1][2]).not.toContain('gender');
+  });
+  describe('example bank hints', () => {
+    const row = { question: 'شنو رأيك بفلير 58؟', answer: 'ignored', plan: { intent: 'search', kind: 'equipment', category: 'espresso_machine', methods: [], terms: ['Flair 58'] } };
+    it('gives the planner the closest bank phrasings and their routing, never their answers', async () => {
+      const deps = { ...dependencies([guidePlan, guidedAnswer]), examples: vi.fn(async () => [row, { question: 'x', plan: { kind: 'weapon', category: null, methods: [], terms: ['x'] } }]) };
+      await converse(input, deps);
+      expect(deps.examples).toHaveBeenCalledWith(input.question, 'ar');
+      const sent = deps.model.generate.mock.calls[0][3] as { similar_examples: unknown };
+      expect(sent.similar_examples).toEqual([{ question: row.question, plan: { kind: 'equipment', category: 'espresso_machine', methods: [], terms: ['Flair 58'] } }]);
+      expect(JSON.stringify(deps.model.generate.mock.calls)).not.toContain('ignored');
+    });
+    it('answers normally when the bank is unavailable or returns junk', async () => {
+      const failing = { ...dependencies([guidePlan, guidedAnswer]), examples: vi.fn(async () => { throw new Error('down'); }) };
+      await expect(converse(input, failing)).resolves.toMatchObject({ mode: 'ai' });
+      expect((failing.model.generate.mock.calls[0][3] as { similar_examples: unknown[] }).similar_examples).toEqual([]);
+      for (const junk of [null, 'x', [null, 5, { question: 5 }, { question: 'q', plan: { kind: 'recipe', category: 'DROP TABLE', methods: [], terms: ['a'] } }, { question: 'q', plan: { kind: 'recipe', category: null, methods: [], terms: [] } }]]) expect(exampleHints(junk)).toEqual([]);
+      expect(exampleHints(Array(9).fill(row))).toHaveLength(3);
+    });
+  });
+  describe('web research when BeanMora has nothing reviewed', () => {
+    const scale: AssistantDocument = {
+      id: '22222222-2222-4222-8222-222222222222', kind: 'equipment', slug: null as unknown as string,
+      title_ar: 'Listed scale', title_en: 'Listed scale', summary_ar: '', summary_en: '', search_text: 'listed scale',
+      source_url: 'https://manufacturer.example/scale', category: 'scale', methods: ['espresso'], facts: {}, offers: [], verified_at: null,
+    };
+    const found = { text: 'It reads in 0.1 g steps.', sources: [{ title: 'Maker', url: 'https://manufacturer.example/scale' }] };
+    const searchPlan = { ...guidePlan, intent: 'search', query: { ...query, kind: 'equipment', category: 'scale', terms: ['scale'] }, guidance_ids: [] };
+    function researching(outputs: unknown[], result: unknown = found) {
+      const deps = dependencies(outputs);
+      const research = vi.fn(async (...args: unknown[]) => { void args; return result as { text: string; sources: { title: string; url: string }[] }; });
+      return { ...deps, model: { ...deps.model, research }, research };
+    }
+    it('looks up a listed product that has no reviewed facts and labels the answer as web research', async () => {
+      const deps = researching([searchPlan]);
+      deps.search.mockResolvedValue({ documents: [scale], rates: [] });
+      const result = await converse({ question: 'What do you think of this scale?', locale: 'en', history: [] }, deps);
+      expect(result).toMatchObject({ mode: 'ai', sources: found.sources, matches: [{ document: { id: scale.id } }] });
+      expect(result.answer).toMatch(/^From a web search, not information reviewed by BeanMora:\nIt reads in 0\.1 g steps\.$/);
+      expect(deps.model.generate).toHaveBeenCalledOnce();
+      expect(deps.research.mock.calls[0][2]).toMatchObject({ listed_products: [{ title: 'Listed scale', category: 'scale' }] });
+    });
+    it('keeps the reviewed path for records that have facts', async () => {
+      const grinder = { ...scale, id: '11111111-1111-4111-8111-111111111111', title_ar: 'Reviewed grinder', title_en: 'Reviewed grinder', search_text: 'reviewed grinder', category: 'grinder', facts: { operation: 'manual' } };
+      const deps = researching([{ ...searchPlan, query: { ...searchPlan.query, category: 'grinder', terms: ['grinder'] } },
+        { selected_ids: [grinder.id], evidence: [{ id: grinder.id, keys: ['operation'] }], answer: 'Manual operation.', follow_up: '' }]);
+      deps.search.mockResolvedValue({ documents: [grinder], rates: [] });
+      await expect(converse({ question: 'Find a grinder', locale: 'en', history: [] }, deps)).resolves.toMatchObject({ answer: 'Manual operation.' });
+      expect(deps.research).not.toHaveBeenCalled();
+    });
+    it('looks up unlisted equipment and uncovered topics, but leaves beans to the catalog guide', async () => {
+      const gear = researching([searchPlan]);
+      await expect(converse({ question: 'Which scale is good?', locale: 'en', history: [] }, gear)).resolves.toMatchObject({ mode: 'ai', matches: [] });
+      const topic = researching([{ ...guidePlan, guidance_ids: [] }]);
+      await expect(converse(input, topic)).resolves.toMatchObject({ mode: 'ai', answer: expect.stringMatching(/^من بحث الويب/) });
+      const beans = researching([{ ...guidePlan, intent: 'search', query: { ...query, kind: 'coffee', terms: ['strawberry'] }, guidance_ids: [] }]);
+      await expect(converse({ question: 'أبي بن بإيحاء فراولة', locale: 'ar', history: [] }, beans)).resolves.toEqual({ mode: 'catalog', notice: 'catalog_no_matches' });
+      expect(beans.research).not.toHaveBeenCalled();
+    });
+    it('rejects research without a cited https page or with a link left in the prose', async () => {
+      for (const bad of [{ text: 'Fine scale.', sources: [] }, { text: 'Fine scale.', sources: [{ title: 'x', url: 'http://plain.example' }] }, { text: 'See https://x.example', sources: found.sources }]) {
+        const deps = researching([searchPlan], bad);
+        deps.search.mockResolvedValue({ documents: [scale], rates: [] });
+        // Unusable research is dropped; with no grounded answer queued the request still fails closed.
+        await expect(converse({ question: 'This scale?', locale: 'en', history: [] }, deps)).rejects.toThrow('MODEL_INVALID');
+        expect(deps.model.generate.mock.calls.map(call => call[0])).toEqual(['coffee_plan', 'coffee_evidence']);
+      }
+    });
+    it('frames research with the expert brief and the reviewed lesson for the product kind', async () => {
+      const deps = researching([searchPlan]);
+      deps.search.mockResolvedValue({ documents: [scale], rates: [] });
+      await converse({ question: 'What do you think of this scale?', locale: 'en', history: [] }, deps);
+      expect(deps.research.mock.calls[0][1]).toContain('How to judge equipment');
+      expect(deps.research.mock.calls[0][2]).toMatchObject({ reviewed_lessons: [{ title: expect.any(String), body: expect.any(String) }] });
+    });
+    it('falls back to the grounded answer when research returns nothing usable', async () => {
+      const deps = researching([searchPlan, { selected_ids: [scale.id], evidence: [{ id: scale.id, keys: [] }], answer: 'BeanMora lists this scale but has no reviewed specifications yet.', follow_up: '' }]);
+      deps.research.mockRejectedValue(new Error('MODEL_INVALID'));
+      deps.search.mockResolvedValue({ documents: [scale], rates: [] });
+      await expect(converse({ question: 'This scale?', locale: 'en', history: [] }, deps)).resolves.toMatchObject({ mode: 'ai', answer: expect.stringContaining('no reviewed specifications') });
+      const unlisted = researching([searchPlan]);
+      unlisted.research.mockRejectedValue(Object.assign(new Error('timed out'), { name: 'TimeoutError' }));
+      await expect(converse({ question: 'Which scale?', locale: 'en', history: [] }, unlisted)).resolves.toEqual({ mode: 'catalog', notice: 'catalog_no_matches' });
+    });
+    it('retries a malformed plan or answer once under its own metered name, and no more', async () => {
+      // The provider adapter throws these codes for an empty or unparsable reply.
+      const failing = (outputs: unknown[]) => {
+        const deps = dependencies(outputs);
+        deps.model.generate.mockImplementation(async () => { const next = outputs.shift(); if (next instanceof Error) throw next; return next; });
+        return deps;
+      };
+      const deps = failing([new Error('MODEL_EMPTY'), guidePlan, new Error('MODEL_INVALID'), guidedAnswer]);
+      await expect(converse(input, deps)).resolves.toMatchObject({ mode: 'ai', answer: guidedAnswer.answer });
+      expect(deps.model.generate.mock.calls.map(call => call[0])).toEqual(['coffee_plan', 'coffee_plan_retry', 'coffee_evidence', 'coffee_evidence_retry']);
+      const broken = failing([new Error('MODEL_EMPTY'), new Error('MODEL_EMPTY'), guidePlan]);
+      await expect(converse(input, broken)).rejects.toThrow('MODEL_EMPTY');
+      expect(broken.model.generate).toHaveBeenCalledTimes(2);
+      const limited = failing([new Error('RATE_LIMITED'), guidePlan]);
+      await expect(converse(input, limited)).rejects.toThrow('RATE_LIMITED');
+      expect(limited.model.generate).toHaveBeenCalledOnce();
+    });
+    it('strips citation markers and links from researched prose', () => {
+      const text = 'Reads 0.1 g ([maker.example](https://maker.example/a?utm_source=openai)). See [the manual](https://maker.example/m) or https://x.example now.';
+      const start = text.indexOf('([');
+      expect(researchProse(text, [{ start, end: text.indexOf('))') + 2 }])).toBe('Reads 0.1 g. See the manual or now.');
+    });
+    it('requires a completed search and a citation from the provider, and meters the call', async () => {
+      const usage: string[] = [];
+      const reply = (output: unknown[]) => vi.fn(async () => new Response(JSON.stringify({ status: 'completed', model: 'm', output, usage: {} }), { headers: { 'x-request-id': 'req_1' } })) as unknown as typeof fetch;
+      const message = (annotations: unknown[]) => ({ type: 'message', content: [{ type: 'output_text', text: 'Reads 0.1 g (maker).', annotations }] });
+      const cite = { type: 'url_citation', url: 'https://maker.example/a?utm_source=openai', title: 'Maker', start_index: 11, end_index: 19 };
+      const good = reply([{ type: 'web_search_call', status: 'completed' }, message([cite])]);
+      const model = openAIModel('k', 'm', good, { onUsage: async row => { usage.push(row.operation + ':' + row.outcome); } });
+      await expect(model.research!('coffee_research', 'i', {})).resolves.toEqual({ text: 'Reads 0.1 g.', sources: [{ title: 'Maker', url: 'https://maker.example/a' }] });
+      const sent = JSON.parse((good as unknown as { mock: { calls: [string, { body: string }][] } }).mock.calls[0][1].body);
+      expect(sent).toMatchObject({ store: false, tool_choice: 'required', tools: [{ type: 'web_search' }] });
+      await expect(openAIModel('k', 'm', reply([message([cite])])).research!('coffee_research', 'i', {})).rejects.toThrow('MODEL_INVALID');
+      await expect(openAIModel('k', 'm', reply([{ type: 'web_search_call' }, message([])])).research!('coffee_research', 'i', {})).rejects.toThrow('MODEL_INVALID');
+      expect(usage).toEqual(['coffee_research:completed']);
+    });
   });
 });

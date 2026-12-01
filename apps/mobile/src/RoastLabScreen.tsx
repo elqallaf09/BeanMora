@@ -1046,10 +1046,10 @@ export function RoastLab({
                         green.find((g) => g.id === r.green_coffee_id)?.name ??
                         '—',
                       r.green_weight_g !== null
-                        ? r.green_weight_g + (ar ? ' غ' : i18nUi(' غ', ' g'))
+                        ? r.green_weight_g + ' g'
                         : '—',
                       r.roasted_weight_g !== null
-                        ? r.roasted_weight_g + (ar ? ' غ' : i18nUi(' غ', ' g'))
+                        ? r.roasted_weight_g + ' g'
                         : '—',
                       m.loss !== null ? m.loss + '%' : '—',
                       m.total !== null ? clockTime(m.total) : '—',
@@ -1388,7 +1388,7 @@ export function RoastLab({
               {green.map((g) => (
                 <Action
                   key={g.id}
-                  title={g.name + ' · ' + g.remaining + (ar ? ' غ' : i18nUi(' غ', ' g'))}
+                  title={g.name + ' · ' + g.remaining + ' g'}
                   selected={draft.green === g.id}
                   onPress={() => edit('green', g.id)}
                 />
@@ -2374,7 +2374,7 @@ function RoastStats({
       label: ar ? 'وزن البن الأخضر' : i18nUi('وزن البن الأخضر', 'Input'),
       value:
         roast.green_weight_g !== null
-          ? roast.green_weight_g + (ar ? ' غ' : i18nUi(' غ', ' g'))
+          ? roast.green_weight_g + ' g'
           : '—',
     },
     {

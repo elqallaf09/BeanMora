@@ -1,3 +1,4 @@
+import { cleanCatalogName } from './localizedContent';
 import { factLabels } from './core/equipment-facts';
 export { factLabels } from './core/equipment-facts';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -46,6 +47,8 @@ export interface RoasterItem {
   description: string;
   country: string;
   websiteUrl: string | null;
+  /** Shown only with the owner's recorded permission for that exact asset. */
+  logoUrl: string | null;
   instagramUrl: string | null;
   sourceUrl: string | null;
   verifiedAt: string | null;
@@ -311,7 +314,7 @@ export async function loadRoasters(
   const { data, error } = await db
     .from('roasters')
     .select(
-      'id,slug,name_ar,name_en,description_ar,description_en,country,website_url,instagram_url,source_url,is_verified,last_verified_at,data_confidence,requires_review,has_physical_store,ships_to_gcc,locations:roaster_locations(label,address,latitude,longitude)',
+      'id,slug,name_ar,name_en,description_ar,description_en,country,logo_url,logo_usage_status,logo_permission_ref,website_url,instagram_url,source_url,is_verified,last_verified_at,data_confidence,requires_review,has_physical_store,ships_to_gcc,locations:roaster_locations(label,address,latitude,longitude)',
     )
     .eq('requires_review', false)
     .order(locale === 'ar' ? 'name_ar' : 'name_en')
@@ -321,7 +324,7 @@ export async function loadRoasters(
     id: row.id,
     slug: row.slug,
     localeContent: {
-      ar: { name: row.name_ar || catalogName(row.name_en, 'ar'), description: row.description_ar || '' },
+      ar: { name: cleanCatalogName(row.name_ar) || catalogName(row.name_en, 'ar'), description: row.description_ar || '' },
       en: { name: row.name_en || row.name_ar, description: row.description_en || '' },
     },
     searchDocument: [
@@ -335,7 +338,7 @@ export async function loadRoasters(
       .join(' '),
     name:
       (locale === 'ar'
-        ? row.name_ar || catalogName(row.name_en, locale)
+        ? cleanCatalogName(row.name_ar) || catalogName(row.name_en, locale)
         : row.name_en || row.name_ar) ?? '',
     description:
       (locale === 'ar'
@@ -343,6 +346,7 @@ export async function loadRoasters(
         : row.description_en || row.description_ar) ?? '',
     country: row.country ?? '',
     websiteUrl: safeUrl(row.website_url),
+    logoUrl: licensedCatalogImage(row.logo_url, row.logo_usage_status, row.logo_permission_ref),
     instagramUrl: safeUrl(row.instagram_url),
     sourceUrl: safeUrl(row.source_url),
     verifiedAt: row.last_verified_at,

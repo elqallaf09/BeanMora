@@ -61,11 +61,11 @@ export function SettingsCoffeeAssistant({ owner }: { owner: string }) {
         : null}
     {showChoice ? <CoffeeConsentChoice disabled={loading} onChoice={choice => void update(choice)} /> : null}
     {failed ? <><Txt>{failed === 'changed'
-      ? L('تغيّر اختيارك من جهاز آخر. عرضنا لك الحالة الحالية، اختر مرة ثانية إذا تبي.', 'Your choice was changed on another device. The current setting is shown; choose again if you want.')
+      ? L('تغيّر اختيارك من جهاز آخر. عرضنا لك الحالة الحالية، اختر مرة أخرى إذا أردت.', 'Your choice was changed on another device. The current setting is shown; choose again if you want.')
       : failed === 'account'
         ? L('الإجابات عبر الإنترنت غير متاحة لحسابك حاليًا. دليل القهوة يظل متاحًا.', 'Online answers are not available for your account yet. The coffee guide is still available.')
         : failed === 'signin'
-          ? L('انتهت جلسة الدخول. سجّل دخولك مرة ثانية ثم حاول.', 'Your session has ended. Sign in again, then try once more.')
+          ? L('انتهت جلسة الدخول. سجّل دخولك مرة أخرى ثم حاول.', 'Your session has ended. Sign in again, then try once more.')
           : failed === 'network'
             ? L('تعذّر الاتصال. تأكد من الإنترنت وحاول مجددًا.', 'Could not connect. Check your internet connection and try again.')
             : L('تعذّر التحقق من اختيارك أو حفظه. حاول مجددًا.', 'Your choice could not be checked or saved. Please try again.')}</Txt><Action title={L('إعادة المحاولة', 'Retry')} disabled={loading} onPress={() => void update()} /></> : null}

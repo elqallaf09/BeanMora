@@ -175,3 +175,14 @@ describe('xbloom-share handler', () => {
     expect((await denied.call()).status).toBe(502); expect(denied.cloud).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('xBloom pour data', () => {
+  it('sends whole grams and the pours exactly as shown', () => {
+    // The reported recipe xBloom refused: 13.1 g, 38/42/42/28 ml.
+    const r = parseShareRecipe({ model: 'Studio', cup: 'Omni', dose: 13.1, grind: 68, name: 'x',
+      pours: [38, 42, 42, 28].map((volume, i) => ({ volume, temperature: [82, 88, 86, 75][i], pause_seconds: [20, 10, 10, 6][i] })) });
+    expect(r.dose).toBe(13);
+    expect(r.ratio).toBe(11.5);
+    expect(r.pours.map(p => p.volume)).toEqual([38, 42, 42, 28]);
+  });
+});

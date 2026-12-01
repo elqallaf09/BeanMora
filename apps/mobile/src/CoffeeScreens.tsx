@@ -37,6 +37,7 @@ import { GrinderSettings } from './GrinderSettings';
 import { SourceLink } from './SourceLink';
 import { useBrewStarter } from './useBrewStarter';
 import { recipeQuickFacts } from './recipeQuickFacts';
+import { RoasterLogo } from './RoasterLogo';
 import { CoffeePhoto } from './CoffeePhoto';
 export { CoffeePhoto } from './CoffeePhoto';
 import { useRotatingPicks } from './useRotatingPicks';
@@ -185,12 +186,17 @@ export function CoffeeCard({
             uri={item.imageUrl}
             uris={item.images}
             kind={item.imageKind}
+            logo={item.logoUrl}
+            logoName={item.roaster ?? ''}
           />
         </View>
         <View style={s.coffeeCopy}>
-          <Txt numberOfLines={1} style={s.coffeeFlavors}>
-            {item.roaster}
-          </Txt>
+          <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
+            <RoasterLogo uri={item.logoUrl} name={item.roaster ?? ''} size={22} />
+            <Txt numberOfLines={1} style={[s.coffeeFlavors, { flex: 1 }]}>
+              {item.roaster}
+            </Txt>
+          </View>
           <Txt numberOfLines={2} style={s.coffeeName}>
             {item.name}
           </Txt>
@@ -669,7 +675,7 @@ export function CoffeeDetail({
   const detailFacts = item.details ? [
     [L('المنطقة', 'Region'), item.details.region], [L('المزرعة', 'Farm'), item.details.farm],
     [L('الارتفاع', 'Altitude'), item.details.altitude ? item.details.altitude + L(' متر', ' m') : null],
-    [L('وزن الكيس', 'Bag weight'), item.details.weight ? item.details.weight + L(' غ', ' g') : null],
+    [L('وزن الكيس', 'Bag weight'), item.details.weight ? item.details.weight + ' g' : null],
     [L('تاريخ التحميص', 'Roast date'), item.details.roastDate],
   ].filter(([, value]) => value) : [];
   const numbers = recipe ? recipeQuickFacts(recipe, ar) : [];
@@ -1069,8 +1075,8 @@ const s = StyleSheet.create({
     gap: 8,
   },
   methodActive: {
-    backgroundColor: colors.brown,
-    borderColor: colors.brown,
+    backgroundColor: colors.teal,
+    borderColor: colors.teal,
   },
   grid: {
     flexDirection: 'row',

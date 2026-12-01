@@ -12,7 +12,7 @@ it('retains the reported range and provides useful guidance instead of a dead en
   expect(turn.query).toMatchObject({ kind: 'equipment', category: 'espresso_machine', minAmount: 200, amount: 400, currency: 'KWD', terms: [], clarification: null });
   expect(turn.equipmentAdvice).toBe('unverified-price');
   expect(turn.answer).toContain('200–400 KWD');
-  expect(turn.answer).toContain('شلون تختار');
+  expect(turn.answer).toContain('كيف تختار');
   expect(turn.answer).toContain('ليست خيارات مؤكدة ضمن الميزانية');
   expect(turn.followUp).toContain('طاحونة');
   expect(turn.matches).toHaveLength(2);

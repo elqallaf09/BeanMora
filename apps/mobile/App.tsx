@@ -25,10 +25,10 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import type { Session } from '@supabase/supabase-js';
-import { configured, supabase } from './src/client';
+import { configured, publicSupabase, supabase } from './src/client';
 import { mapCoffee, mapRecipe, RECIPE_FIELDS, type CoffeeRow, type RecipeRow, type CoffeeItem, type RecipeItem } from './src/data';
 import { MemberDirectory, MemberProfile } from './src/MemberProfile';
-import {loadEquipment} from './src/catalog';
+import {loadEquipment, loadRoasters} from './src/catalog';
 import {
   emptyProfile,
   type Method,
@@ -843,6 +843,8 @@ function Shell() {
                   key={equipmentCategory}
                   category={equipmentCategory}
                   add={item => { setEquipmentToAdd(item); navigate('myEquipment'); }}
+                  userId={userId}
+                  login={() => requestLogin()}
                   open={(item) => openDetail({ type: 'equipment', item })}
                 />
               ) : tab === 'roastLab' ? (
@@ -862,6 +864,9 @@ function Shell() {
                 />
               ) : tab === 'roasters' ? (
                 <RoasterDirectory
+                  userId={userId}
+                  login={() => requestLogin()}
+                  addCoffee={() => navigate('addBean')}
                                     coffees={data?.coffees ?? []}
                   initialSearch={search}
                   open={(item) => openDetail({ type: 'roaster', item })}
@@ -957,6 +962,7 @@ function Shell() {
                   messages={() => showMessages()}
                   shareDirect={shareToDirect}
                   postId={communityPost}
+                  openRoaster={(id) => { if (publicSupabase) void loadRoasters(publicSupabase, locale).then((list) => { const item = list.find((r) => r.id === id); if (item) openDetail({ type: 'roaster', item }); }).catch(() => undefined); }}
                 />
               ) : tab === 'account' ? (
                 <AccountScreen
@@ -1017,6 +1023,7 @@ function Shell() {
                           : t.beans}
                       </Txt>
                       <ScanCoffeeButton openRecipe={openRecipe} coffees={coffees} method={method} />
+                      {tab === 'beans' ? <Action title={L('أضف البن', 'Add a coffee')} onPress={() => navigate('addBean')} /> : null}
                       <MethodPicker value={method} onChange={setMethod} />
                       {tab !== 'favorites' ? <MethodGuide
                         key={method ?? 'all'}

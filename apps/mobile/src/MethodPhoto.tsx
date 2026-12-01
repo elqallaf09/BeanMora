@@ -6,6 +6,13 @@ import { Language, Txt } from './ui';
 
 const photos: Partial<Record<Method, ImageSourcePropType>> = {
   xbloom: require('../assets/brewing/filter-coffee.png'),
+  // Generic pour-over illustration (no product identity) for drippers without their own.
+  v60: require('../assets/brewing/filter-coffee.png'),
+  pour_over: require('../assets/brewing/filter-coffee.png'),
+  april: require('../assets/brewing/filter-coffee.png'),
+  orea: require('../assets/brewing/filter-coffee.png'),
+  switch: require('../assets/brewing/filter-coffee.png'),
+  auto_drip: require('../assets/brewing/filter-coffee.png'),
   chemex: require('../assets/brewing/chemex.jpg'),
   aeropress: require('../assets/brewing/aeropress.jpg'),
   french_press: require('../assets/brewing/french_press.jpg'),

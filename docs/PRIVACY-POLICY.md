@@ -30,7 +30,11 @@ Content that you publish publicly may be displayed with your public profile. Cho
 
 Coffee Expert starts with the coffee guide. After you explicitly allow online answers, BeanMora automatically sends your new question, up to six recent exchanges after permission was given (including assistant replies and follow-ups), and relevant public coffee information to OpenAI to prepare an answer. Existing guide-only preferences and earlier conversations are not treated as permission. Avoid entering personal information. You can withdraw permission under **Settings → Coffee expert**. The guide does not send your conversation to OpenAI and may look up information in the public BeanMora catalog. BeanMora keeps an account-linked record of your choice, policy version and decision time; this record contains no conversation text.
 
+When BeanMora has no reviewed information for your question, OpenAI may search the public web to prepare the answer; such an answer is marked as web research and lists the pages it cited, which BeanMora has not reviewed.
+
 BeanMora requests that OpenAI disable response storage for these calls. BeanMora’s usage record contains technical details such as the model, token counts, request status and request identifiers. It excludes the text of questions and answers.
+
+When you are signed in, BeanMora saves your Coffee Expert conversations to your account so you can reopen them on any of your devices: your questions, the answers, their sources and the result cards shown. Only you can read them. BeanMora keeps your 50 most recent conversations. You can delete one conversation or all of them under **Coffee Expert → My conversations**, and they are deleted with your account. Guests' conversations are not saved.
 
 ### Smart coffee-bag reading and OpenAI
 
@@ -42,7 +46,7 @@ When you press **Open in xBloom** on a generated recipe, BeanMora saves that rec
 
 ### Device storage and permissions
 
-BeanMora caches language preferences, catalog information and saved content on your device. Native account sessions use protected system storage. Photo, camera or microphone access is requested when the relevant feature needs it; you can decline or change permission in device settings. The app does not request precise device location for its coffee features. Country information, where offered, is selected by the user.
+BeanMora caches language preferences, catalog information and saved content on your device. Native account sessions use protected system storage. Photo, camera or microphone access is requested when the relevant feature needs it; you can decline or change permission in device settings. On Android, the system photo picker lets you choose story photos and gives BeanMora access only to the photos you select. On iOS, you can allow the story editor to show recent photos on your device. Story photos are uploaded when you publish. The app does not request precise device location for its coffee features. Country information, where offered, is selected by the user.
 
 ### Retention and deletion
 
@@ -84,7 +88,11 @@ We update this policy when the service's data practices change. The effective da
 
 يبدأ «خبير القهوة» بدليل القهوة. بعد سماحك صراحةً بالإجابات عبر الإنترنت، يرسل BeanMora تلقائيًا سؤالك الجديد وما يصل إلى ست جولات حديثة من المحادثة بعد الموافقة، بما فيها ردود المساعد وأسئلة المتابعة، ومعلومات القهوة العامة ذات الصلة إلى OpenAI لإعداد الإجابة. لا تُعدّ التفضيلات السابقة ولا المحادثات السابقة موافقة. تجنّب كتابة معلومات شخصية. يمكنك سحب موافقتك من **الإعدادات ← خبير القهوة**. لا يرسل الدليل محادثتك إلى OpenAI، وقد يبحث في كتالوج BeanMora العام. يحتفظ BeanMora بسجل لاختيارك وإصدار سياسة الموافقة ووقت القرار مرتبط بحسابك، دون نص المحادثة.
 
+إذا لم تتوفر لدى BeanMora معلومات مراجَعة عن سؤالك، قد يبحث OpenAI في الويب العام لإعداد الإجابة؛ وتُعلَّم هذه الإجابة بأنها من بحث الويب وتُعرض معها الصفحات التي استشهدت بها، وهي صفحات لم يراجعها BeanMora.
+
 يطلب BeanMora من OpenAI تعطيل تخزين الردود لهذه الطلبات. يقتصر سجل الاستخدام في BeanMora على تفاصيل تقنية مثل النموذج وعدد وحدات النص المستخدمة وحالة الطلب ومعرّفاته، ويستبعد نصوص الأسئلة والأجوبة.
+
+عند تسجيل دخولك، يحفظ BeanMora محادثاتك مع «خبير القهوة» في حسابك لتعود إليها من أي جهاز لك: أسئلتك والإجابات ومصادرها وبطاقات النتائج المعروضة. لا يستطيع قراءتها أحد غيرك. يحتفظ BeanMora بآخر ٥٠ محادثة. يمكنك حذف محادثة واحدة أو كل المحادثات من **خبير القهوة ← محادثاتي**، وتُحذف مع حذف حسابك. لا تُحفظ محادثات الزوار.
 
 ### القراءة الذكية لكيس القهوة وOpenAI
 
@@ -96,7 +104,7 @@ We update this policy when the service's data practices change. The effective da
 
 ### التخزين والأذونات على الجهاز
 
-نخزّن محليًا اللغة ونسخ الكتالوج والمحتوى المحفوظ. تستخدم جلسة الدخول الأصلية مخزن النظام المحمي. نطلب الوصول إلى الصور أو الكاميرا أو الميكروفون عند حاجة الميزة المعنية؛ ويمكنك رفض الإذن أو تعديله من إعدادات الجهاز. لا تتطلب ميزات القهوة تحديد الموقع الدقيق للجهاز. وعند توفر الدولة، يختارها المستخدم بنفسه.
+نخزّن محليًا اللغة ونسخ الكتالوج والمحتوى المحفوظ. تستخدم جلسة الدخول الأصلية مخزن النظام المحمي. نطلب الوصول إلى الصور أو الكاميرا أو الميكروفون عند حاجة الميزة المعنية؛ ويمكنك رفض الإذن أو تعديله من إعدادات الجهاز. على أندرويد تختار صور القصة من منتقي الصور في النظام، ويحصل التطبيق على الصور التي تحددها فقط. وعلى iOS يمكنك السماح لمحرر القصص بعرض الصور الأخيرة على جهازك. تُرفع صور القصة عند نشرها. لا تتطلب ميزات القهوة تحديد الموقع الدقيق للجهاز. وعند توفر الدولة، يختارها المستخدم بنفسه.
 
 ### الاحتفاظ والحذف
 
