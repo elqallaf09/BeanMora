@@ -91,11 +91,15 @@ export async function recipeHash(recipe: ShareRecipe, accountScope: string = '')
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(identity)));
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
+/** xBloom's machine code: 1 = Studio, 2 = Original. Its published recipes coded 1
+ * carry an RPM and go down to 5 g, which only the Studio does, and the app shows a
+ * recipe coded for the other machine converted and flagged as abnormal. */
+export const xbloomModelCode = (model: ShareRecipe['model']) => model === 'Studio' ? 1 : 2;
 /** xBloom cloud recipe body. Booleans are 1 = on, 2 = off; grandWater is the ratio. */
 export function cloudRecipe(recipe: ShareRecipe, cloudName: string, now: number): Record<string, unknown> {
   return {
     theName: cloudName, dose: recipe.dose, grandWater: recipe.ratio, grinderSize: recipe.grind, rpm: recipe.rpm,
-    cupType: recipe.cup === 'xPod' ? 1 : 2, adaptedModel: recipe.model === 'Original' ? 1 : 2,
+    cupType: recipe.cup === 'xPod' ? 1 : 2, adaptedModel: xbloomModelCode(recipe.model),
     isEnableBypassWater: 2, isSetGrinderSize: 1, theColor: '#C9D5B8', theSubsetId: 0, bypassTemp: 85, bypassVolume: 0,
     subSetType: 2, appPlace: [4], createTimeStamp: now, isShortcuts: 2,
     pourDataJSONStr: JSON.stringify(recipe.pours.map((p, i) => ({

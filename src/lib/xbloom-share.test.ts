@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { generateKeyPairSync, privateDecrypt, constants } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cloudRecipe, encryptForm, findShareLink, matchesShared, parseShareRecipe, recipeHash, rsaEncrypt, rsaKey, shareId } from '../../supabase/functions/xbloom-share/cloud';
+import { cloudRecipe, encryptForm, findShareLink, matchesShared, parseShareRecipe, recipeHash, rsaEncrypt, rsaKey, shareId, xbloomModelCode } from '../../supabase/functions/xbloom-share/cloud';
 import { createXBloomShareHandler, resetShareSession } from '../../supabase/functions/xbloom-share/handler';
 
 const recipe = { model: 'Studio', cup: 'Omni', dose: 15, grind: 57, rpm: 100, name: 'Guji', pours: [
@@ -39,10 +39,12 @@ describe('xBloom cloud encoding', () => {
   });
   it('maps to the cloud schema: ratio in grandWater, 1/2 booleans, model and cup codes', () => {
     const body = cloudRecipe(parseShareRecipe(recipe), 'BM test', 1);
-    expect(body).toMatchObject({ theName: 'BM test', dose: 15, grandWater: 16, grinderSize: 57, cupType: 2, adaptedModel: 2, isSetGrinderSize: 1, isEnableBypassWater: 2 });
+    expect(body).toMatchObject({ theName: 'BM test', dose: 15, grandWater: 16, grinderSize: 57, cupType: 2, adaptedModel: 1, isSetGrinderSize: 1, isEnableBypassWater: 2 });
     const pours = JSON.parse(body.pourDataJSONStr as string);
     expect(pours).toHaveLength(2); expect(pours[0]).toMatchObject({ theName: 'Bloom', volume: 45, pattern: 2, pausing: 40, isEnableVibrationAfter: 2 });
-    expect(cloudRecipe(parseShareRecipe({ ...recipe, model: 'Original', cup: 'xPod' }), 'x', 1)).toMatchObject({ cupType: 1, adaptedModel: 1 });
+    expect(cloudRecipe(parseShareRecipe({ ...recipe, model: 'Original', cup: 'xPod' }), 'x', 1)).toMatchObject({ cupType: 1, adaptedModel: 2 });
+    // xBloom codes the Studio 1 and the Original 2; the reverse made the Studio app convert the grind and flag the recipe.
+    expect(xbloomModelCode('Studio')).toBe(1); expect(xbloomModelCode('Original')).toBe(2);
   });
   it('hashes the recipe including its name, and only trusts share-h5 links', async () => {
     const a = await recipeHash(parseShareRecipe(recipe)), b = await recipeHash(parseShareRecipe({ ...recipe, name: 'Other' }));
