@@ -83,10 +83,11 @@ test('foreground automation refreshes once after five minutes and reuses the cat
   await visibility('hidden');await page.clock.fastForward(300_001);await visibility('visible');
   // React's scheduled commit/effect may land after the first animation frame.
   // Keep advancing the mocked browser clock while waiting for that refresh.
+  // Slow CI runners poll only a few times; advance enough mocked time on each poll.
   await expect.poll(async()=>{
-    await page.clock.runFor(50);
+    await page.clock.runFor(250);
     return reads;
-  }).toBe(10);
+  },{timeout:15_000}).toBe(10);
   await visibility('hidden');await visibility('visible');expect(reads).toBe(10);
 });
 

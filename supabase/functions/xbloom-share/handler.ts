@@ -1,5 +1,5 @@
 import type { createClient as supabaseCreateClient } from 'npm:@supabase/supabase-js@2.57.4';
-import { MAX_SHARE_BODY_BYTES, SHARE_API, XBLOOM_API, SHARE_HOST, authForm, cloudRecipe, encryptForm, findShareLink, loginForm, matchesShared, parseShareRecipe, publicForm, recipeHash, shareId, shareLink, type ShareRecipe } from './cloud.ts';
+import { MAX_SHARE_BODY_BYTES, SHARE_API, XBLOOM_API, SHARE_HOST, authForm, cloudRecipe, encryptForm, findShareLink, loginForm, matchesShared, parseShareRecipe, publicForm, recipeHash, shareId, xbloomModelCode, shareLink, type ShareRecipe } from './cloud.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 // xBloom's own error text (e.g. "token invalid"), short; never a credential.
@@ -32,7 +32,7 @@ export function createXBloomShareHandler(createClient: typeof supabaseCreateClie
   // the way the app does (per machine), then unfiltered, and match by id or name.
   const locate = async (session: Session, recipe: ShareRecipe, cloudName: string, tableId: number | null): Promise<{ link: string | null; found: boolean; expired: boolean; keys: string[]; step?: string; info?: string }> => {
     const keys: string[] = [];
-    for (const adaptedModel of [recipe.model === 'Original' ? 1 : 2, 0, recipe.model === 'Original' ? 2 : 1]) {
+    for (const adaptedModel of [xbloomModelCode(recipe.model), 0, 3 - xbloomModelCode(recipe.model)]) {
       const list = await post('tuMyTeaRecipeCreated.tuhtml', encryptForm({ ...authForm(session.memberId, session.token), pageNumber: 1, countPerPage: 100, ...(adaptedModel ? { adaptedModel } : {}) }));
       if (list.result !== 'success') return { link: null, found: false, expired: true, keys: Object.keys(list), step: `list${adaptedModel}`, info: why(list) };
       const items = Array.isArray(list.list) ? list.list as Record<string, unknown>[] : [];
