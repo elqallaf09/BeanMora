@@ -8,6 +8,7 @@ import type { EquipmentItem } from './catalog';
 import {CatalogComments} from './CatalogComments';
 import { usePressMotion } from './Motion';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRecentSearches } from './recentSearches';
 import {
   Animated,
   Pressable,
@@ -277,6 +278,11 @@ export function Home({
   const [pulling, setPulling] = useState(false);
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<SearchScope>('search');
+  const recent = useRecentSearches();
+  const [searchFocused, setSearchFocused] = useState(false);
+  const runSearch = (text: string) => { if (text) recent.add(text); search(scope, text); };
+  const typed = query.trim().toLocaleLowerCase();
+  const recentShown = recent.items.filter(item => !typed || (item.toLocaleLowerCase().includes(typed) && item.toLocaleLowerCase() !== typed));
   const searchLabel = {
     search: L('ابحث عن بن، وصفة، أو محمصة', 'Search coffees, recipes or roasters'),
     beans: L('ابحث عن البن والإيحاءات', 'Search coffee & tasting notes'),
@@ -384,17 +390,35 @@ export function Home({
     >
       {intro}
       <View style={s.page}>
-        <View style={{ gap: 4 }}>
-          <Txt style={{ color: colors.muted, fontSize: 14 }}>{L('أهلًا بك', 'Welcome')}</Txt>
-        </View>
         <View style={[s.homeSearch, row]}>
-          <IconButton name="search" label={L('ابحث الآن', 'Search now')} onPress={() => search(scope, query.trim())} />
+          <IconButton name="search" label={L('ابحث الآن', 'Search now')} onPress={() => runSearch(query.trim())} />
           <TextInput testID="home-search-input" accessibilityLabel={searchLabel}
             placeholder={searchLabel} maxLength={160}
             placeholderTextColor={colors.muted} value={query} onChangeText={setQuery} returnKeyType="search"
-            onSubmitEditing={() => search(scope, query.trim())}
+            onSubmitEditing={() => runSearch(query.trim())}
+            onFocus={() => setSearchFocused(true)} onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
             style={{ flex: 1, minWidth: 0, minHeight: 48, color: colors.ink, fontSize: 14, textAlign: ar ? 'right' : 'left', fontFamily: ar ? 'IBMPlexSansArabic-Regular' : undefined }} />
         </View>
+        {searchFocused && recentShown.length ? (
+          <View testID="recent-searches" style={[s.recentBox]}>
+            <View style={[row, { justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 }]}>
+              <Txt style={{ color: colors.muted, fontSize: 13 }}>{L('عمليات البحث الأخيرة', 'Recent searches')}</Txt>
+              <Pressable accessibilityRole="button" accessibilityLabel={L('مسح الكل', 'Clear all')} onPress={recent.clear} hitSlop={8}>
+                <Txt style={{ color: colors.teal, fontSize: 13, fontWeight: '700' }}>{L('مسح الكل', 'Clear all')}</Txt>
+              </Pressable>
+            </View>
+            {recentShown.map(item => (
+              <View key={item} style={[row, { alignItems: 'center', gap: 8 }]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={item} onPress={() => { setQuery(item); runSearch(item); }}
+                  style={[row, { flex: 1, minWidth: 0, alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 4 }]}>
+                  <Icon name="clock" color={colors.muted} size={18} />
+                  <Txt numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 15, textAlign: ar ? 'right' : 'left' }}>{item}</Txt>
+                </Pressable>
+                <IconButton name="close" size={18} color={colors.muted} label={L(`حذف «${item}» من البحث الأخير`, `Remove “${item}” from recent searches`)} onPress={() => recent.remove(item)} />
+              </View>
+            ))}
+          </View>
+        ) : null}
         <SearchScopePicker value={scope} onChange={setScope} />
         <View
           testID="home-hero"
@@ -968,6 +992,7 @@ const s = StyleSheet.create({
     gap: 18,
   },
   homeSearch: { alignItems: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.paper, paddingHorizontal: 10 },
+  recentBox: { borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.paper, paddingVertical: 10, paddingHorizontal: 12, gap: 2 },
   categoryIcon: { width: '100%', maxWidth: 76, height: 66, borderRadius: 20, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   homeChip: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.chip, borderRadius: 22 },
   expert: { backgroundColor: colors.teal, borderRadius: 22, padding: 18, alignItems: 'center', gap: 12, minHeight: 88 },
