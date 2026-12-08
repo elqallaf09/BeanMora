@@ -1,42 +1,44 @@
-name: Read Alcatel build errors
+name: Verify Alcatel test APK
 on:
   push:
     branches: [validation/alcatel-159-build-diagnostics]
 permissions:
   contents: read
+  actions: read
 jobs:
-  report:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 50
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '22'
-      - run: npm ci --no-audit --no-fund
-        working-directory: apps/mobile
-      - name: Inspect failed test build
+      - name: Wait for signed APK
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        working-directory: apps/mobile
+          GH_TOKEN: ${{ github.token }}
+        run: gh run watch 48109967747 --repo "$GITHUB_REPOSITORY" --interval 30 --exit-status > "$RUNNER_TEMP/build-status.log"
+      - uses: actions/download-artifact@v4
+        with:
+          name: BeanMora-tablet-APK
+          run-id: 48109967747
+          github-token: ${{ github.token }}
+          path: apk
+      - name: Verify signature, Android 9 support and xBloom module
+        shell: bash
         run: |
-          npx --yes eas-cli@latest build:view 1039af9a-aec4-4183-85e9-0d5c06142982 --json > "$RUNNER_TEMP/diagnostic.json"
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const build = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/diagnostic.json', 'utf8'));
-          if (build.error) console.log(build.error.errorCode, String(build.error.message).replace(/https?:\/\/\S+/g,'[URL]'));
-          for (const url of build.logFileUrls || build.logFiles || []) {
-            const response = await fetch(url);
-            if (!response.ok) throw Error('Could not read build log: '+response.status);
-            const lines = (await response.text()).split('\n');
-            for (const line of lines) {
-              let item; try { item = JSON.parse(line); } catch { item = { msg: line }; }
-              const msg = String(item.msg ?? item.message ?? '').replace(/\x1b\[[0-9;]*m/g,'');
-              if (!/^> |^\\* |^\\s*\\^|^\\s*> |error[: ]|^e: |FAILURE:|What went wrong|failed to|not found|could not|cannot find|not set|is required|version conflict|unresolved reference|exception:/i.test(msg)) continue;
-              if (/TOKEN|PASSWORD|PUBLISHABLE_KEY|ANON_KEY|SECRET|BEARER|-----BEGIN|eyJ[A-Z0-9_-]{10}/i.test(msg)) continue;
-              console.log(String(item.phase || '')+' '+msg.replace(/https?:\/\/\S+/g,'[URL]').slice(0,900));
-            }
-          }
-          NODE
+          set -euo pipefail
+          apk=apk/BeanMora-tablet.apk
+          sdk_tools="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)"
+          "$sdk_tools/apksigner" verify --min-sdk-version 28 --verbose "$apk"
+          "$sdk_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -E '^(package:|sdkVersion:|native-code:|launchable-activity:)' "$RUNNER_TEMP/badging.txt"
+          python3 - <<'PY'
+          import hashlib, pathlib, re, zipfile, os
+          apk = pathlib.Path('apk/BeanMora-tablet.apk')
+          badging = (pathlib.Path(os.environ['RUNNER_TEMP']) / 'badging.txt').read_text()
+          assert "package: name='com.beanmora.mobile'" in badging
+          assert int(re.search(r"sdkVersion:'(\d+)'", badging).group(1)) <= 28
+          with zipfile.ZipFile(apk) as z:
+              names = z.namelist()
+              assert any(n.startswith('lib/armeabi-v7a/') for n in names)
+              assert any(b'BeanMoraRecipeLinks' in z.read(n) for n in names if re.fullmatch(r'classes\d*\.dex', n))
+          print('Android 9, ARMv7 and xBloom module verified. APK bytes:', apk.stat().st_size)
+          print('SHA-256:', hashlib.file_digest(apk.open('rb'), 'sha256').hexdigest())
+          PY
