@@ -1,0 +1,40 @@
+name: Read Alcatel build errors
+on:
+  push:
+    branches: [validation/alcatel-159-build-diagnostics]
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Inspect failed test build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        working-directory: apps/mobile
+        run: |
+          npx --yes eas-cli@latest build:view 02b874a7-f2e2-4da2-9482-9ed78ebacd99 --json > "$RUNNER_TEMP/diagnostic.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const build = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/diagnostic.json', 'utf8'));
+          if (build.error) console.log(build.error.errorCode, String(build.error.message).replace(/https?:\/\/\S+/g,'[URL]'));
+          for (const url of build.logFiles || []) {
+            const response = await fetch(url);
+            if (!response.ok) continue;
+            const lines = (await response.text()).split('\n');
+            for (const line of lines) {
+              let item; try { item = JSON.parse(line); } catch { continue; }
+              const msg = String(item.msg ?? item.message ?? '').replace(/\x1b\[[0-9;]*m/g,'');
+              if (!/error[: ]|^e: |FAILURE:|What went wrong|failed to|not found|could not|cannot find|not set|is required|version conflict|unresolved reference|exception:/i.test(msg)) continue;
+              if (/TOKEN|PASSWORD|PUBLISHABLE_KEY|ANON_KEY|SECRET|BEARER|-----BEGIN|eyJ[A-Z0-9_-]{10}/i.test(msg)) continue;
+              console.log(String(item.phase || '')+' '+msg.replace(/https?:\/\/\S+/g,'[URL]').slice(0,900));
+            }
+          }
+          NODE
