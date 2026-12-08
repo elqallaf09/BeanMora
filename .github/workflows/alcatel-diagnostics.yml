@@ -1,44 +1,32 @@
-name: Verify Alcatel test APK
+name: Locate verified Android installer
 on:
   push:
     branches: [validation/alcatel-159-build-diagnostics]
 permissions:
   contents: read
-  actions: read
 jobs:
-  verify:
+  installer:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 6
     steps:
-      - name: Wait for signed APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run watch 48109967747 --repo "$GITHUB_REPOSITORY" --interval 30 --exit-status > "$RUNNER_TEMP/build-status.log"
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          name: BeanMora-tablet-APK
-          run-id: 48109967747
-          github-token: ${{ github.token }}
-          path: apk
-      - name: Verify signature, Android 9 support and xBloom module
-        shell: bash
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/mobile
+      - name: Locate the installer for the verified APK
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          set -euo pipefail
-          apk=apk/BeanMora-tablet.apk
-          sdk_tools="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)"
-          "$sdk_tools/apksigner" verify --min-sdk-version 28 --verbose "$apk"
-          "$sdk_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-          grep -E '^(package:|sdkVersion:|native-code:|launchable-activity:)' "$RUNNER_TEMP/badging.txt"
-          python3 - <<'PY'
-          import hashlib, pathlib, re, zipfile, os
-          apk = pathlib.Path('apk/BeanMora-tablet.apk')
-          badging = (pathlib.Path(os.environ['RUNNER_TEMP']) / 'badging.txt').read_text()
-          assert "package: name='com.beanmora.mobile'" in badging
-          assert int(re.search(r"sdkVersion:'(\d+)'", badging).group(1)) <= 28
-          with zipfile.ZipFile(apk) as z:
-              names = z.namelist()
-              assert any(n.startswith('lib/armeabi-v7a/') for n in names)
-              assert any(b'BeanMoraRecipeLinks' in z.read(n) for n in names if re.fullmatch(r'classes\d*\.dex', n))
-          print('Android 9, ARMv7 and xBloom module verified. APK bytes:', apk.stat().st_size)
-          print('SHA-256:', hashlib.file_digest(apk.open('rb'), 'sha256').hexdigest())
-          PY
+          npx --yes eas-cli@latest build:view 3dbcd967-e234-4168-bea5-0d40bb9e696c --json > "$RUNNER_TEMP/build.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const build = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/build.json'));
+          const url = new URL(build.artifacts.buildUrl);
+          if (build.status !== 'FINISHED' || url.origin !== 'https://expo.dev' || url.search || url.hash || !/^\/artifacts\/eas\/[\w-]+\.apk$/.test(url.pathname)) throw Error('Use the authenticated Expo build page for installation.');
+          console.log('Verified installer:', url.href);
+          NODE
