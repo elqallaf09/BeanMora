@@ -2,6 +2,9 @@ name: Alcatel internal APK verification
 on:
   push:
     branches: [validation/alcatel-159-apk]
+concurrency:
+  group: alcatel-tablet-validation
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -28,3 +31,11 @@ jobs:
           node --input-type=commonjs -e "const fs=require('node:fs');const p=JSON.parse(fs.readFileSync('eas.json'));p.build['tablet-test']={extends:'navigation-test',environment:'production',autoIncrement:false};fs.writeFileSync('eas.json',JSON.stringify(p,null,2));"
           npx --yes eas-cli@latest build -p android --profile tablet-test --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
           node --input-type=commonjs -e "const fs=require('node:fs');const raw=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/build.json'));const b=Array.isArray(raw)?raw[0]:raw;if (b.status!=='FINISHED'||!b.artifacts?.buildUrl) process.exit(1);fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'[Signed tablet APK]('+b.artifacts.buildUrl+')');"
+          node --input-type=commonjs -e "const fs=require('node:fs');const raw=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/build.json'));const b=Array.isArray(raw)?raw[0]:raw;console.log('Expo build ID: '+b.id);fs.writeFileSync(process.env.RUNNER_TEMP+'/apk-url',b.artifacts.buildUrl);"
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 --output "$RUNNER_TEMP/BeanMora-tablet.apk" "$(cat "$RUNNER_TEMP/apk-url")"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeanMora-tablet-APK
+          path: ${{ runner.temp }}/BeanMora-tablet.apk
+          retention-days: 7
+          compression-level: 0
