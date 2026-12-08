@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { View, ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet } from './native';
+import { View, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet } from './native';
 import { Action, Field, Icon, Language, Txt, colors, styles, useLabels } from './ui';
 import { SelectionMenu } from './SelectionMenu';
 import { Disclosure } from './Disclosure';
@@ -7,6 +7,7 @@ import { ScanCoffeeButton } from './CoffeeLabelScanner';
 import type { CoffeeLabel } from './coffeeLabel';
 import { normalizeSearch as searchKey } from './core/deepSearch';
 import { publicSupabase, supabase, catalogScope } from './client';
+import { useOpenRecipeLink } from './useOpenRecipeLink';
 import { shareToXBloom, XBloomShareError } from './xbloomShare';
 import { mapRecipe, RECIPE_FIELDS, type CoffeeItem, type RecipeItem, type RecipeRow } from './data';
 import { emptyRecipeFilters, recipeCatalogPage, RECIPE_DISCOVERY_FIELDS } from './recipeDiscovery';
@@ -306,7 +307,8 @@ export function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm,
   const [link, setLink] = useState('');
   const [shareError, setShareError] = useState(''); const [more, setMore] = useState(false);
   useEffect(() => { setLink(''); setShareError(''); setMore(false); }, [g]);
-  const open = (url: string) => Linking.openURL(url).catch(() => setShareError(L('تعذّر فتح الرابط. تأكد من أن تطبيق xBloom مثبّت.', 'Could not open the link. Check that the xBloom app is installed.')));
+  const openLink = useOpenRecipeLink();
+  const open = (url: string) => openLink(url).catch(() => setShareError(L('تعذّر فتح الرابط. تأكد من أن تطبيق xBloom مثبّت.', 'Could not open the link. Check that the xBloom app is installed.')));
   async function share() {
     if (link) { void open(link); return; }
     setSharing(true); setShareError('');
@@ -403,7 +405,7 @@ export function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm,
     <Txt style={styles.muted}>{L('نقطة بداية غير مجرّبة على جهازك. عدّلها حسب الطعم.', 'An untested starting point. Adjust to taste.')}</Txt>
     <Action variant="primary" disabled={sharing} title={link ? L('افتحها مرة أخرى في xBloom', 'Open again in xBloom') : L('افتح في xBloom', 'Open in xBloom')} onPress={() => void share()} />
     {sharing ? <ActivityIndicator color={colors.teal} /> : null}
-    {link ? <Txt style={styles.muted}>{L('حُفظت الوصفة وفُتح رابطها. في تطبيق xBloom اضغط حفظ أو تحضير لإرسالها إلى المكينة.', 'Recipe saved and its link opened. In the xBloom app, save or brew it to send it to your machine.')}</Txt>
+    {link ? <Txt style={styles.muted}>{L('حُفظت الوصفة. يمكنك فتح رابطها مرة أخرى.', 'Recipe saved. You can reopen its link.')}</Txt>
       : <Txt style={styles.muted}>{L('نحفظ الوصفة في xBloom ونفتحها لك في تطبيقهم، والتطبيق هو الذي يرسلها إلى المكينة. ربط غير رسمي.', 'We save the recipe to xBloom and open it in their app, which sends it to the machine. Unofficial integration.')}</Txt>}
     {shareError ? <Txt accessibilityRole="alert" style={styles.error}>{shareError}</Txt> : null}
     {action && onAction ? <Action title={action} onPress={onAction} /> : null}

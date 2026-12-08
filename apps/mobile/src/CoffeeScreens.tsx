@@ -7,7 +7,7 @@ import { EquipmentRecommendations } from './EquipmentRecommendations';
 import type { EquipmentItem } from './catalog';
 import {CatalogComments} from './CatalogComments';
 import { usePressMotion } from './Motion';
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRecentSearches } from './recentSearches';
 import {
   Animated,
@@ -309,7 +309,21 @@ export function Home({
   // Preserve readable cards on portrait tablets instead of squeezing four in.
   const cols = available >= 1000 ? 4 : available >= 720 ? 3 : 2;
   const cardWidth = (available - (cols - 1) * 12) / cols;
-  const pickPool = coffees.some(item => item.imageUrl) ? coffees.filter(item => item.imageUrl) : coffees;
+  const pickPool = useMemo(() => {
+    const withPhotos = coffees.filter(item => item.imageUrl);
+    return withPhotos.length ? withPhotos : coffees;
+  }, [coffees]);
+  const catalogCoffees = data?.coffees;
+  const totals = useMemo(() => {
+    if (!catalogCoffees) return null;
+    const beans = new Set<string>();
+    const origins = new Set<string>();
+    for (const coffee of catalogCoffees) {
+      beans.add(coffee.beanId ?? coffee.kind + coffee.id);
+      if (coffee.origin) origins.add(coffee.origin);
+    }
+    return { beans: beans.size, origins: origins.size };
+  }, [catalogCoffees]);
   const rotation = useRotatingPicks(pickPool.length, 4);
   const picks = Array.from({ length: Math.min(4, pickPool.length) }, (_, i) => pickPool[(rotation.offset + i) % pickPool.length]);
   const stats: {
@@ -320,9 +334,7 @@ export function Home({
   }[] = [
     {
       icon: 'bean',
-      value: data
-        ? new Set(data.coffees.map((c) => c.beanId ?? c.kind + c.id)).size
-        : '—',
+      value: totals?.beans ?? '—',
       title: L('نوع بن', 'Coffees'),
       note: L('من مختلف أنحاء العالم', 'From around the world'),
     },
@@ -340,9 +352,7 @@ export function Home({
     },
     {
       icon: 'globe',
-      value: data
-        ? new Set(data.coffees.map((c) => c.origin).filter(Boolean)).size
-        : '—',
+      value: totals?.origins ?? '—',
       title: L('دولة', 'Origins'),
       note: L('حبوب من مختلف المزارع', 'Discover coffee origins'),
     },

@@ -38,7 +38,7 @@ function PhotoAttempt({ candidates, kind, fallback, logo, logoName, logoSize }: 
       : L('صورة عبوة البن', 'Coffee product photo');
   return <View style={{ flex: 1, width: '100%', minHeight: 80, overflow: 'hidden', backgroundColor: colors.chip }}>
     {!ready ? (fallback ?? <View testID="coffee-photo-unavailable" style={StyleSheet.absoluteFill}>
-      <Image testID="coffee-fallback-art" source={require('../assets/images/coffee-bag.jpg')} resizeMode="cover"
+      <Image testID="coffee-fallback-art" source={require('../assets/images/coffee-bag.jpg')} resizeMethod="resize" resizeMode="cover"
         accessibilityLabel={L('صورة توضيحية · BeanMora', 'Illustration · BeanMora')}
         style={{ width: '100%', height: '100%' }} />
       {logo && !candidate ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
@@ -49,7 +49,7 @@ function PhotoAttempt({ candidates, kind, fallback, logo, logoName, logoSize }: 
       </View>
     </View>) : null}
     {current ? <Image key={current} testID="coffee-product-photo" accessibilityLabel={label}
-      source={catalogPhotoSource(current)} resizeMode="contain"
+      source={catalogPhotoSource(current)} resizeMethod="resize" resizeMode="contain"
       style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', opacity: ready ? 1 : 0 }]}
       onLoad={() => setLoaded(current)} onError={() => setAttempt(n => n === attempt ? n + 1 : n)} /> : null}
     {candidate && !ready ? <ActivityIndicator color={colors.teal} style={{ position: 'absolute', top: 8, left: 8 }}

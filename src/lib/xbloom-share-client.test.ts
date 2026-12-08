@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { expect, it, vi } from 'vitest';
+import { isXBloomRecipeUrl } from '../../apps/mobile/src/xbloomRecipeUrl';
 import { shareBody, shareToXBloom, XBloomShareError } from '../../apps/mobile/src/xbloomShare';
 import { parseShareRecipe } from '../../supabase/functions/xbloom-share/cloud';
 import type { GeneratedXBloom } from '../../apps/mobile/src/xbloomGenerator';
@@ -25,4 +26,16 @@ it('returns only an xBloom share link and maps failures', async () => {
   expect(await reason(shareToXBloom(options(() => new Response('{}', { status: 502 })), recipe, 'x'))).toBe('unavailable');
   expect(await reason(shareToXBloom({ ...options(() => new Response('{}')), accessToken: '' }, recipe, 'x'))).toBe('signin');
   expect(await reason(shareToXBloom({ ...options(() => new Response('{}')), fetcher: (async () => { throw new TypeError('offline'); }) as never }, recipe, 'x'))).toBe('network');
+});
+
+it('routes only official xBloom recipe shares to the Android app', () => {
+  expect(isXBloomRecipeUrl(LINK)).toBe(true);
+  expect(isXBloomRecipeUrl('https://share-h5.xbloom.com/recipe?recipeId=isolated')).toBe(true);
+  for (const value of [
+    'https://share-h5.xbloom.com/', 'https://share-h5.xbloom.com/?id=',
+    'https://example.org/?next=https://share-h5.xbloom.com/?id=abc',
+    'https://share-h5.xbloom.com.evil.example/?id=abc',
+    'https://user@share-h5.xbloom.com/?id=abc',
+    'https://share-h5.xbloom.com:8443/?id=abc', 'http://share-h5.xbloom.com/?id=abc',
+  ]) expect(isXBloomRecipeUrl(value)).toBe(false);
 });
