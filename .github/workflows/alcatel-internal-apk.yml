@@ -1,0 +1,30 @@
+name: Alcatel internal APK verification
+on:
+  push:
+    branches: [validation/alcatel-159-apk]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Build signed internal Android APK
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          test -n "$EXPO_TOKEN" || { echo "::error::The Expo build credential is unavailable."; exit 1; }
+          node --input-type=commonjs -e "const fs=require('node:fs');const p=JSON.parse(fs.readFileSync('eas.json'));p.build['tablet-test']={extends:'navigation-test',environment:'production',autoIncrement:false};fs.writeFileSync('eas.json',JSON.stringify(p,null,2));"
+          npx --yes eas-cli@latest build -p android --profile tablet-test --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+          node --input-type=commonjs -e "const fs=require('node:fs');const raw=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/build.json'));const b=Array.isArray(raw)?raw[0]:raw;if (b.status!=='FINISHED'||!b.artifacts?.buildUrl) process.exit(1);fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'[Signed tablet APK]('+b.artifacts.buildUrl+')');"
