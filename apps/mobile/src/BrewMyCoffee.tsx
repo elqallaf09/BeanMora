@@ -28,6 +28,7 @@ import {
 import { methods } from './copy';
 import { METHODS } from './core/engine';
 import { SelectionMenu } from './SelectionMenu';
+import { XBloomPlanner, type XBloomSeed } from './XBloomPlanner';
 import { useBrewStarter } from './useBrewStarter';
 import { recipeQuickFacts } from './recipeQuickFacts';
 
@@ -43,6 +44,17 @@ type InventoryRow = {
 };
 type Candidate = { recipe: RecipeItem; style: string | null; exact: boolean; general?: boolean };
 type Serving = 'all' | 'hot' | 'cold_or_iced';
+
+function CoffeeXBloomFallback({ coffee, coffees, serving, openRecipe }: {
+  coffee: CoffeeItem; coffees: CoffeeItem[]; serving: Serving; openRecipe: (recipe: RecipeItem) => void;
+}) {
+  const label = useLabels();
+  const [seed, setSeed] = useState<XBloomSeed>();
+  if (seed) return <XBloomPlanner initialOpen seed={seed} coffees={coffees} openRecipe={openRecipe} />;
+  return <Action title={label('ولّد وصفة xBloom لهذا البن', 'Generate an xBloom recipe for this coffee')}
+    onPress={() => setSeed({ nonce: 1, coffee: coffee.name, origin: coffee.origin, notes: coffee.flavors,
+      serving: serving === 'cold_or_iced' ? serving : 'hot' })} />;
+}
 
 export function BrewMyCoffee({
   userId,
@@ -500,6 +512,8 @@ export function BrewMyCoffee({
                 <Icon name="play" size={17} color="#FFF" />
               </Pressable>
             </View>
+          ) : method === 'xbloom' && coffee ? (
+            <CoffeeXBloomFallback key={JSON.stringify([coffee.id, serving])} coffee={coffee} coffees={coffees} serving={serving} openRecipe={openRecipe} />
           ) : (
             <View style={s.empty}>
               <Txt style={s.emptyTitle}>

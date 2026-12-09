@@ -65,7 +65,7 @@ function Sheet({ title, visible, close, children }: { title: string; visible: bo
   </Modal>;
 }
 
-export type XBloomSeed = { coffee: string; serving: Serving; nonce: number };
+export type XBloomSeed = { coffee: string; serving: Serving; nonce: number; origin?: string; notes?: string[] };
 export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen = false, seed }: {
   openRecipe: (r: RecipeItem) => void; coffees?: CoffeeItem[]; onDraft?: (draft: XBloomDraft) => void;
   initialOpen?: boolean;
@@ -105,13 +105,13 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
   const wantedNote = (otherNote.trim() || note).slice(0, 60);
   // A scanned bag with no published recipe nearby still gets a recipe: its
   // name, growing country and first tasting note steer the invented one.
-  function inventFromBag(label: CoffeeLabel) {
+  function inventFromBag(label: Pick<CoffeeLabel, 'name' | 'origin' | 'notes'>, preferences = p) {
     const first = label.notes.split(/[,،\n]/).map(part => part.trim()).filter(Boolean)[0] ?? '';
     const key = searchKey(first);
     const known = NOTES.find(([id, arabic]) => searchKey(id) === key || searchKey(arabic) === key)?.[0] ?? '';
     const country = searchKey(label.origin);
     const from = ORIGINS.find(([id, arabic]) => country.includes(searchKey(id)) || country.includes(searchKey(arabic)))?.[0] ?? '';
-    const prefs = { ...p, coffee: label.name.slice(0, 160) };
+    const prefs = { ...preferences, coffee: label.name.slice(0, 160) };
     setP(prefs); setNote(known); setOtherNote(known ? '' : first.slice(0, 60)); setOrigin(from);
     void make(prefs, { origin: from, note: (known || first).slice(0, 60) });
   }
@@ -201,7 +201,11 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
     seeded.current = seed.nonce;
     const next: XBloomPreferences = { ...p, coffee: seed.coffee, serving: seed.serving,
       ...(custom || WATER_ML[p.model][seed.serving].includes(Number(p.amount)) ? {} : { unit: 'water' as const, amount: String(defaultWater(seed.serving)) }) };
-    setP(next); void make(next);
+    if (seed.notes || seed.origin) {
+      inventFromBag({ name: seed.coffee, origin: seed.origin ?? '', notes: seed.notes?.join(', ') ?? '' }, next);
+    } else {
+      setP(next); void make(next);
+    }
     // Only a new hand-over should trigger this, not every preference change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed]);
