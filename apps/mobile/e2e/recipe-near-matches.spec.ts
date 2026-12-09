@@ -43,7 +43,7 @@ for(const locale of ['ar','en'] as const) test(`${locale}: combined filters show
  await expect(page.getByTestId('recipe-active-filters')).not.toContainText(ar?'المصدر':'Source');
  await page.getByRole('button',{name:ar?rows[1].title_ar:rows[1].title,exact:true}).click();
  await expect(page.getByTestId('recipe-source-facts').getByText('20',{exact:true})).toBeVisible();
- await expect(page.getByTestId('source-pour-plan')).toContainText(ar?'250 مل':'250 ml');
+ await expect(page.getByTestId('recipe-detail').getByText(ar?'خطة الصبات':'Pour plan',{exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:ar?'رجوع':'Back',exact:true}).click();
  await expect(page.getByTestId('recipe-near-matches')).toBeVisible();
  await page.getByRole('button',{name:ar?'إزالة المحمصة: ضحي':'Remove Roaster: ضحي',exact:true}).click();

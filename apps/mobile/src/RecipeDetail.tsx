@@ -12,7 +12,6 @@ import { coffeeStyles } from "./CoffeeScreens";
 import { SourceLink } from "./SourceLink";
 import { GuidedBrew } from "./GuidedBrew";
 import { RecipeVisual } from "./RecipeVisual";
-import { SourceBrewDetails } from "./SourceBrewDetails";
 import { ManualRecipeFacts } from "./ManualRecipeFacts";
 import { XBloomConversion } from "./XBloomConversion";
 import { convertibleToXBloom } from "./xbloomGenerator";
@@ -60,8 +59,11 @@ export function RecipeDetail({
   const { width } = useWindowDimensions();
   const desktop = Platform.OS === "web" && width >= 1024;
   const manual = recipe.sourceBrew.manual;
+  const waterMismatch = recipe.sourceBrew.pour_sum_matches_stated_water === false || (
+    recipe.waterUnit === "g" && recipe.water != null && recipe.pours.length > 0 &&
+    Math.abs(recipe.pours.reduce((sum, pour) => sum + pour.grams, 0) - recipe.water) > 0.1
+  );
   const discovery = recipe.discovery;
-  const sourcePours = !!recipe.sourceBrew.pours?.length;
   const grindTranslations: Record<string, string> = {
     "Medium-coarse": "متوسط خشن",
     "Medium-fine": "متوسط ناعم",
@@ -288,6 +290,11 @@ export function RecipeDetail({
             ))}
           </View>
           <ManualRecipeFacts recipe={recipe} compact={desktop} />
+          {waterMismatch ? (
+            <Txt style={styles.warning}>
+              {i18nUi("مجموع الصبات يختلف عن إجمالي المصدر؛ راجع الرابط قبل التحضير.", "Pour amounts differ from the source total. Check the source before brewing.")}
+            </Txt>
+          ) : null}
           {recipe.incomplete ? (
             <Txt style={styles.warning}>
               {manual?.parameter_only_source
@@ -302,30 +309,26 @@ export function RecipeDetail({
         </View>
         <View testID="recipe-preparation" style={[s.section, desktop && s.column]}>
           <GuidedBrew key={recipe.id} recipe={recipe} record={record} />
-          {sourcePours ? (
-            <SourceBrewDetails recipe={recipe} />
-          ) : (
-            <View testID="recipe-instructions" style={{ gap: 8 }}>
-              <Txt heading style={styles.subtitle}>
-                {t.instructions}
-              </Txt>
-              {recipe.steps.length ? (
-                recipe.steps.map((step) => (
-                  <View
-                    key={step.number}
-                    style={[styles.card, { padding: 12, marginBottom: 0, gap: 5 }]}
-                  >
-                    <Txt style={{ fontWeight: "700" }}>
-                      {step.number}. {step.title}
-                    </Txt>
-                    <Txt>{step.description}</Txt>
-                  </View>
-                ))
-              ) : !recipe.pours.length ? (
-                <Txt style={styles.warning}>{t.noSteps}</Txt>
-              ) : null}
-            </View>
-          )}
+          <View testID="recipe-instructions" style={{ gap: 8 }}>
+            <Txt heading style={styles.subtitle}>
+              {t.instructions}
+            </Txt>
+            {recipe.steps.length ? (
+              recipe.steps.map((step) => (
+                <View
+                  key={step.number}
+                  style={[styles.card, { padding: 12, marginBottom: 0, gap: 5 }]}
+                >
+                  <Txt style={{ fontWeight: "700" }}>
+                    {step.number}. {step.title}
+                  </Txt>
+                  <Txt>{step.description}</Txt>
+                </View>
+              ))
+            ) : (
+              <Txt style={styles.warning}>{t.noSteps}</Txt>
+            )}
+          </View>
         </View>
       </View>
       <View testID="recipe-secondary-details" style={s.section}>
