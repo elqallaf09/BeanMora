@@ -3283,5 +3283,8 @@
   "No coffee found with tasting note “{0}”.": "未找到带有“{0}”风味的咖啡。",
   "No coffee found for “{0}”.": "未找到与“{0}”匹配的咖啡。",
   "Search in recipes": "搜索配方",
-  "jam": "果酱"
+  "jam": "果酱",
+  "Read bag details": "读取咖啡袋信息",
+  "Photograph the roast date and net weight. Review the values in My Bags before saving.": "请拍摄烘焙日期和净重，保存前在“我的咖啡袋”中核对。",
+  "Could not read the roast date or weight. Take a closer photo or enter them manually.": "未能读取烘焙日期或净重。请靠近一些重新拍摄，或手动输入。"
 }
