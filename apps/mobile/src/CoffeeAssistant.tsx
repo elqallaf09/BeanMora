@@ -28,12 +28,12 @@ import { factLabels } from "./core/equipment-facts";
 import { useReducedMotion } from "./Motion";
 import { CoffeeConversationList } from './CoffeeConversationList';
 import { loadConversation, saveConversation } from './coffeeConversationStore';
-import { conversationTitle } from './core/coffee-conversations';
+import { conversationTitle, historyForConsent, sharedConsentGeneration } from './core/coffee-conversations';
 
 // The open saved conversation outlives this screen, as the turns do in the app shell.
 let openConversation: { owner: string; id: string; title: string } | null = null;
 
-export type AssistantTurn = CoffeeAssistantTurn & { localization?: MessageTrace };
+export type AssistantTurn = CoffeeAssistantTurn & { localization?: MessageTrace; consentGeneration?: string };
 /** Long answers open on their first two paragraphs; the rest is one tap away. */
 export function answerPreview(text: string): { paragraphs: string[]; hidden: number } {
   const paragraphs = text.split(/\n\s*\n/).filter(Boolean);
@@ -97,7 +97,6 @@ export function CoffeeAssistant({
   const [consentPrompt, setConsentPrompt] = useState(false);
   const [consentSaving, setConsentSaving] = useState(false);
   const consentWrite = useRef<AbortController | null>(null);
-  const remoteHistory = useRef<{ generation: string; turns: CoffeeAssistantTurn[] } | null>(null);
   const member = useRef<string | null>(null);
   const preference = useRef<AssistantPreference>(defaultAssistantPreference());
   const active = useRef<AbortController | null>(null);
@@ -118,12 +117,12 @@ export function CoffeeAssistant({
     if (!openConversation || openConversation.owner !== owner) openConversation = { owner, id: randomUUID(), title: conversationTitle(next[0].question) };
     const target = openConversation;
     setCurrentConversation(target.id);
-    void saveConversation(supabase, { id: target.id, title: target.title, generation: remoteHistory.current?.generation ?? null, turns: next })
+    void saveConversation(supabase, { id: target.id, title: target.title, generation: sharedConsentGeneration(next), turns: next })
       .then(saved => { if (member.current === owner) setSaveNotice(saved ? '' : i18nUi('هذه المحادثة أكبر من أن تُحفظ.', 'This conversation is too large to save.')); })
       .catch(() => { if (member.current === owner) setSaveNotice(i18nUi('تعذّر حفظ المحادثة في حسابك الآن. الإجابة باقية أمامك.', 'The conversation could not be saved to your account right now. The answer stays on screen.')); });
   }
   function startNew() {
-    remoteHistory.current = null;
+
     openConversation = null;
     setCurrentConversation(null);
     setTurns([]);
@@ -143,8 +142,6 @@ export function CoffeeAssistant({
       const restored = saved.turns as AssistantTurn[];
       openConversation = { owner, id: saved.id, title: saved.title };
       setCurrentConversation(saved.id);
-      // Online context continues only under the same permission receipt.
-      remoteHistory.current = saved.generation ? { generation: saved.generation, turns: restored.filter(turn => turn.mode === 'ai').slice(-6) } : null;
       setTurns(restored);
       setQuestion(''); setSaveNotice(''); setExpandedResults({});
       setConversationsOpen(false);
@@ -168,7 +165,7 @@ export function CoffeeAssistant({
       if (member.current !== id) {
         active.current?.abort(); active.current = null;
         consentWrite.current?.abort(); consentWrite.current = null;
-        remoteHistory.current = null;
+
         setConsentPrompt(false); setConsentSaving(false);
         setBusy(false); setAiNotice('');
         preference.current = defaultAssistantPreference();
@@ -210,7 +207,7 @@ export function CoffeeAssistant({
     if (!owner || consentWrite.current) return;
     const write = new AbortController();
     consentWrite.current = write;
-    remoteHistory.current = null;
+
     setConsentSaving(true);
     setError('');
     try {
@@ -301,6 +298,7 @@ export function CoffeeAssistant({
         if (saved.optedOut) setAiNotice('');
         else if (saved.creditPaused && saved.retryAt > Date.now()) setAiNotice('credits');
       }
+      let answerGeneration: string | undefined;
       const turn = await resolveCoffeeAnswer({
         draft, available: signedIn && !!owner, preference: preference.current,
         signal: controller.signal,
@@ -316,7 +314,7 @@ export function CoffeeAssistant({
           if (controller.signal.aborted || member.current !== owner) throw Object.assign(new Error('Request cancelled'), { name: 'AbortError' });
           if (consentWrite.current) return null;
           if (!consent.generation || !consent.available) {
-            remoteHistory.current = null;
+
             setConsentPrompt(consent.available && consent.choice === 'unset');
             if (!consent.available) throw new CoffeeAssistantError('disabled');
             return null;
@@ -326,13 +324,13 @@ export function CoffeeAssistant({
           if (controller.signal.aborted || member.current !== owner) throw Object.assign(new Error('Request cancelled'), { name: 'AbortError' });
           if (latest.optedOut || consentWrite.current) return null;
           setConsentPrompt(false);
-          const history = remoteHistory.current?.generation === consent.generation ? remoteHistory.current.turns : [];
+          const history = historyForConsent(turns, consent.generation);
           const answer = await converseRemotely(draft, history, locale, {
             url: catalogScope, publicKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
             accessToken: session.access_token, signal: controller.signal, question: displayQuestion, consentGeneration: consent.generation,
           });
           if (!controller.signal.aborted && member.current === owner && !consentWrite.current && answer?.mode === 'ai') {
-            remoteHistory.current = { generation: consent.generation, turns: [...history, { ...answer, question: displayQuestion }].slice(-6) };
+            answerGeneration = consent.generation;
           }
           return answer;
         },
@@ -353,7 +351,16 @@ export function CoffeeAssistant({
       if (controller.signal.aborted) return;
       const localization = usedAi ? undefined : trace.snapshot(turn.answer, turn.suggestions, turn.followUp);
       const canonical = (text:string) => localization ? tracedMessage(localization,text,contentLocale(locale)) : text;
-      const nextTurns = [...turns, { ...turn, question: displayQuestion.trim().slice(0,1000), answer: canonical(turn.answer), suggestions: turn.suggestions?.map(canonical), followUp: turn.followUp ? canonical(turn.followUp) : undefined, localization }].slice(-6);
+      const nextTurn: AssistantTurn = {
+        ...turn,
+        question: displayQuestion.trim().slice(0, 1000),
+        answer: canonical(turn.answer),
+        suggestions: turn.suggestions?.map(canonical),
+        followUp: turn.followUp ? canonical(turn.followUp) : undefined,
+        localization,
+        consentGeneration: usedAi ? answerGeneration : undefined,
+      };
+      const nextTurns = [...turns, nextTurn].slice(-6);
       setTurns(nextTurns);
       if (signedIn && owner) remember(owner, nextTurns);
       setQuestion("");

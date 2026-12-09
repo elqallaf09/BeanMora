@@ -1,10 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { conversationTitle, isDrawableTurn, parseSavedConversation, parseSavedSummaries, storableTurns, MAX_SAVED_BYTES } from './coffee-conversations';
+import { historyForConsent, sharedConsentGeneration, conversationTitle, isDrawableTurn, parseSavedConversation, parseSavedSummaries, storableTurns, MAX_SAVED_BYTES } from './coffee-conversations';
 
 const turn = { question: 'ليش قهوتي مرة؟', answer: 'خشّن الطحنة.', mode: 'ai', intent: 'knowledge', query: { kind: null }, matches: [], sources: [{ title: 'Source', url: 'https://example.com' }] };
 const id = '11111111-1111-4111-8111-111111111111';
 
 describe('saved coffee expert conversations', () => {
+  it('resumes only individually consented online turns under the current receipt', () => {
+    const first = { ...turn, consentGeneration: id };
+    const renewed = { ...turn, consentGeneration: '22222222-2222-4222-8222-222222222222' };
+    const guide = { ...first, mode: 'local' };
+    const saved = [turn, first, guide, renewed];
+    expect(historyForConsent(saved, null)).toEqual([]);
+    expect(historyForConsent(saved, 'invalid')).toEqual([]);
+    expect(historyForConsent(saved, id)).toEqual([first]);
+    expect(historyForConsent(saved, renewed.consentGeneration)).toEqual([renewed]);
+    expect(sharedConsentGeneration(saved)).toBeNull();
+    expect(sharedConsentGeneration([turn, first])).toBeNull();
+    expect(sharedConsentGeneration([guide])).toBeNull();
+    expect(sharedConsentGeneration([guide, first])).toBe(id);
+  });
   it('names a conversation after its first question', () => {
     expect(conversationTitle('  شلون   أخزن البن؟ ')).toBe('شلون أخزن البن؟');
     expect(conversationTitle('x'.repeat(200))).toHaveLength(80);
