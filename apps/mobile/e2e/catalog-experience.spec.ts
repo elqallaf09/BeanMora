@@ -137,7 +137,7 @@ test("switching language preserves each selected detail and translates in place"
     page.getByRole("heading", { name: "طاحونة التجربة", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("تفاصيل الطاحونة بالعربية", { exact: true }),
+    page.getByTestId("equipment-model-information").getByText("تفاصيل الطاحونة بالعربية", { exact: true }),
   ).toBeVisible();
 });
 test("compact navigation and capsule systems fit 320px; guest contributions require login", async ({

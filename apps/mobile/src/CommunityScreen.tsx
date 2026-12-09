@@ -71,11 +71,29 @@ type ProfileRow = {
 type LikeRow = { post_id: string; user_id: string };
 type CommentRow = {
   id: string;
+  parent_comment_id: string | null;
   post_id: string;
   user_id: string;
   body: string;
   created_at: string;
 };
+const replyLabels = {
+  ar: { reply: 'ردّ', to: 'ردّ على', send: 'إرسال الرد' },
+  en: { reply: 'Reply', to: 'Replying to', send: 'Send reply' },
+  ja: { reply: '返信', to: '返信先', send: '返信を送信' },
+  fr: { reply: 'Répondre', to: 'En réponse à', send: 'Envoyer la réponse' },
+  it: { reply: 'Rispondi', to: 'In risposta a', send: 'Invia risposta' },
+  es: { reply: 'Responder', to: 'En respuesta a', send: 'Enviar respuesta' },
+  'pt-BR': { reply: 'Responder', to: 'Em resposta a', send: 'Enviar resposta' },
+  'zh-CN': { reply: '回复', to: '回复给', send: '发送回复' },
+};
+function addressedComment(draft: string, username?: string) {
+  const text = draft.trim();
+  if (!text || !username) return text;
+  const handle = '@' + username;
+  if (text === handle) return '';
+  return text.startsWith(handle + ' ') ? text : handle + ' ' + text;
+}
 const brewOutcome = (value: unknown) =>
   value &&
   typeof value === 'object' &&
@@ -163,6 +181,9 @@ export function CommunityScreen({
   const [pageLimit, setPageLimit] = useState(60);
   const [hasMorePosts, setHasMorePosts] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState<string | null>(null);
+  const commentInput = useRef<TextInput>(null);
+  const [replyIds, setReplyIds] = useState<Record<string, string | null>>({});
+  const [showAllComments, setShowAllComments] = useState<Record<string, boolean>>({});
   const [commentText, setCommentText] = useState<Record<string, string>>({});
   const [commentBusy, setCommentBusy] = useState<string | null>(null);
   const [likesBusy, setLikesBusy] = useState<string[]>([]);
@@ -194,6 +215,10 @@ export function CommunityScreen({
   const active = useRef(true);
   const pendingLikes = useRef(new Set<string>());
   const pendingComment = useRef(false);
+  useEffect(() => {
+    setReplyIds({});
+    setCommentText({});
+  }, [userId]);
   useEffect(() => {
     active.current = true;
     return () => {
@@ -253,11 +278,10 @@ export function CommunityScreen({
             ids.length
               ? db
                   .from('comments')
-                  .select('id,post_id,user_id,body,created_at')
+                  .select('id,post_id,user_id,parent_comment_id,body,created_at')
                   .in('post_id', ids)
-                  .is('parent_comment_id', null)
                   .eq('is_hidden', false)
-                  .order('created_at', { ascending: true })
+                  .order('created_at', { ascending: false })
                   .limit(300)
               : Promise.resolve({ data: [], error: null }),
             rows.some((p) => p.recipe_id)
@@ -294,7 +318,11 @@ export function CommunityScreen({
         setPosts(rows);
         setHasMorePosts((result.data?.length ?? 0) >= pageLimit);
         setLikes((likeResult.data ?? []) as LikeRow[]);
-        setComments(commentRows);
+        setComments(commentRows.sort((a, b) => a.created_at.localeCompare(b.created_at)));
+        const visibleIds = new Set(commentRows.map(c => c.id));
+        setReplyIds(v => Object.fromEntries(
+          Object.entries(v).filter(([, id]) => id && visibleIds.has(id)),
+        ));
         setProfiles(Object.fromEntries(members.map((p) => [p.id, p])));
         setLinkedRecipes(
           ((recipeResult.data ?? []) as unknown as RecipeRow[]).flatMap(
@@ -381,9 +409,10 @@ export function CommunityScreen({
       if (active.current) setLikesBusy((v) => v.filter((post) => post !== id));
     }
   };
-  const sendComment = async (id: string) => {
-    const text = (commentText[id] ?? '').trim();
-    if (!text || pendingComment.current) return;
+  const sendComment = async (id: string, target?: CommentRow) => {
+    if (pendingComment.current || (replyIds[id] && target?.id !== replyIds[id])) return;
+    const body = addressedComment(commentText[id] ?? '', target && profiles[target.user_id]?.username);
+    if (!body || body.length > 2000) return;
     if (!userId || !supabase) {
       login();
       return;
@@ -396,14 +425,15 @@ export function CommunityScreen({
         user_id: userId,
         post_id: id,
         recipe_id: null,
-        parent_comment_id: null,
-        body: text,
+        parent_comment_id: target?.parent_comment_id ?? target?.id ?? null,
+        body,
         content_language: locale,
         is_hidden: false,
       });
       if (error) throw error;
       if (active.current) {
         setCommentText((v) => ({ ...v, [id]: '' }));
+        setReplyIds((v) => ({ ...v, [id]: null }));
         setRevision((r) => r + 1);
       }
     } catch {
@@ -581,6 +611,11 @@ export function CommunityScreen({
             }}
           >
             {visible.map((p) => {
+              const postComments = commentRows(p.id);
+              const target = postComments.find(c => c.id === replyIds[p.id]);
+              const recipient = target && profiles[target.user_id];
+              const recipientName = recipient?.username ? '@' + recipient.username : recipient?.name ?? i18nUi('عضو المجتمع', 'Member');
+              const bodyLength = addressedComment(commentText[p.id] ?? '', recipient?.username).length;
               const member = profiles[p.user_id],
                 r = recipeRows.find((r) => r.id === p.recipe_id),
                 c = coffees.find((c) => (c.beanId ?? c.id) === p.bean_id),
@@ -889,7 +924,7 @@ export function CommunityScreen({
                         <Icon name="comment" size={20} color={colors.muted} />
                         <Txt style={{ fontSize: 13, color: colors.muted }}>
                           {ar ? 'تعليق' : i18nUi('تعليق', 'Comment')} ·{' '}
-                          {commentRows(p.id).length}
+                          {postComments.length}
                         </Txt>
                       </Pressable>
                     </View>
@@ -907,10 +942,12 @@ export function CommunityScreen({
                   ) : null}
                   {commentsOpen === p.id ? (
                     <View testID={'post-comments-' + p.id} style={s.comments}>
-                      {commentRows(p.id)
-                        .slice(-8)
+                      {postComments.length > 8 && !showAllComments[p.id] ? (
+                        <Action compact title={i18nUi('عرض الكل', 'View all')} onPress={() => setShowAllComments(v => ({ ...v, [p.id]: true }))} />
+                      ) : null}
+                      {(showAllComments[p.id] ? postComments : postComments.slice(-8))
                         .map((c) => (
-                          <View key={c.id} style={{ gap: 3 }}>
+                          <View key={c.id} testID={'post-comment-' + c.id} style={{ gap: 3, marginStart: c.parent_comment_id ? 16 : 0 }}>
                             <Txt
                               style={{
                                 fontSize: 12,
@@ -923,12 +960,27 @@ export function CommunityScreen({
                                 (ar ? 'عضو المجتمع' : i18nUi('عضو المجتمع', 'Member'))}
                             </Txt>
                             <Txt>{c.body}</Txt>
-                            {c.user_id !== userId ? <Action compact title={i18nUi('خيارات التعليق', 'Comment options')} onPress={() => userId ? setModeration({ kind: 'comment', id: c.id, author: c.user_id }) : login()} /> : null}
+                            <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8, flexWrap: 'wrap' }}>
+                              <Action compact title={replyLabels[locale].reply} disabled={!!commentBusy} onPress={() => {
+                                if (!userId) return login();
+                                setReplyIds(v => ({ ...v, [p.id]: c.id }));
+                                commentInput.current?.focus();
+                              }} />
+                              {c.user_id !== userId ? <Action compact title={i18nUi('خيارات التعليق', 'Comment options')} onPress={() => userId ? setModeration({ kind: 'comment', id: c.id, author: c.user_id }) : login()} /> : null}
+                            </View>
                           </View>
                         ))}
                       {userId ? (
                         <View style={{ gap: 8 }}>
+                          {target ? (
+                            <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              <Txt>{replyLabels[locale].to} {recipientName}</Txt>
+                              {bodyLength > 2000 ? <Txt style={styles.error}>{bodyLength} / 2000</Txt> : null}
+                              <Action compact title={i18nUi('إلغاء', 'Cancel')} disabled={!!commentBusy} onPress={() => setReplyIds(v => ({ ...v, [p.id]: null }))} />
+                            </View>
+                          ) : null}
                           <TextInput
+                            ref={commentInput}
                             accessibilityLabel={
                               ar ? 'اكتب تعليقًا' : i18nUi('اكتب تعليقًا', 'Write a comment')
                             }
@@ -964,15 +1016,14 @@ export function CommunityScreen({
                                   ? ar
                                     ? 'جارٍ الإرسال…'
                                     : i18nUi('جارٍ الإرسال…', 'Sending…')
-                                  : ar
+                                  : target ? replyLabels[locale].send : ar
                                     ? 'إرسال التعليق'
                                     : i18nUi('إرسال التعليق', 'Send comment')
                               }
                               disabled={
-                                !!commentBusy ||
-                                !(commentText[p.id] ?? '').trim()
+                                !!commentBusy || bodyLength === 0 || bodyLength > 2000
                               }
-                              onPress={() => void sendComment(p.id)}
+                              onPress={() => void sendComment(p.id, target)}
                             />
                           </View>
                         </View>

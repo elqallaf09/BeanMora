@@ -34,6 +34,15 @@ describe('equipment search', () => {
     expect(find('700 xyz')).toEqual({ rows: [], nearest: false });
     expect(find('لا يوجد')).toEqual({ rows: [], nearest: false });
   });
+  it('finds the DRIVE by its common bilingual 700 name without conflating the Pro 700', () => {
+    const drive = 'بروفيتك درايف Profitec DRIVE Profitec';
+    const original = 'بروفيتك برو 700 Profitec PRO 700';
+    const models = [...rows, original, drive];
+    for (const query of ['profitec 700 drive', 'Profitec Pro700 Drive', 'بروفيتك برو ٧٠٠ درايف']) {
+      expect(searchEquipment(models, String, query)).toEqual({ rows: [drive], nearest: false });
+    }
+    expect(searchEquipment(models, String, 'Profitec Pro 700').rows).toEqual([original]);
+  });
   it('returns everything for an empty query', () => {
     expect(find('  ').rows).toHaveLength(rows.length);
   });

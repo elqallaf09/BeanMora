@@ -11,6 +11,7 @@ import {
   Image,
   Modal,
   BackHandler,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -256,12 +257,14 @@ function EquipmentRequest({
 }
 export function EquipmentDirectory({
   category,
+  visible: screenVisible = true,
   open,
   add,
   userId = null,
   login = () => {},
 }: {
   category: string;
+  visible?: boolean;
   userId?: string | null;
   login?: () => void;
   open: (item: EquipmentItem) => void;
@@ -280,6 +283,24 @@ export function EquipmentDirectory({
   const [brand, setBrand] = useState('all');
   const [pulling, setPulling] = useState(false);
   const list = useRef<FlatList<EquipmentItem>>(null);
+  const scrollOffset = useRef(0);
+  const returnOffset = useRef<number | null>(null);
+  useEffect(() => {
+    if (!screenVisible || returnOffset.current === null) return;
+    const offset = returnOffset.current;
+    const frame = requestAnimationFrame(() => {
+      list.current?.scrollToOffset({ offset, animated: false });
+      returnOffset.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [screenVisible]);
+
+  function openFromDirectory(item: EquipmentItem) {
+    // On the web a press can arrive before the last throttled scroll event.
+    const node = Platform.OS === 'web' ? list.current?.getScrollableNode() : null;
+    returnOffset.current = typeof node?.scrollTop === 'number' ? node.scrollTop : scrollOffset.current;
+    open(item);
+  }
   const [selection, setSelection] = useState<string[]>([]);
   const [comparison, setComparison] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -362,6 +383,8 @@ export function EquipmentDirectory({
         ref={list}
         key={cols}
         testID="equipment-scroll"
+        onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y; }}
+        scrollEventThrottle={16}
         data={visible}
         keyExtractor={(item) => item.id}
         numColumns={cols}
@@ -476,7 +499,7 @@ export function EquipmentDirectory({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={item.name}
-              onPress={() => open(item)}
+              onPress={() => openFromDirectory(item)}
               style={{ gap: 8 }}
             >
               <View
@@ -647,7 +670,7 @@ export function EquipmentDirectory({
               }}
               open={(item) => {
                 setComparison(false);
-                open(item);
+                openFromDirectory(item);
               }}
             />
           </SafeAreaView>

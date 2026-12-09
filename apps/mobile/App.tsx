@@ -769,6 +769,30 @@ function Shell() {
           </View>
         ) : null}
         {!homeActive && !['beans', 'favorites', 'recipes', 'search', 'assistant'].includes(tab) && !socialPage ? screenIntro : null}
+        {configured && tab === 'equipment' ? (
+          <View style={detail ? { display: 'none' } : { flex: 1 }}>
+            <ScreenTransition>
+              <ScreenBoundary locale={locale} home={() => navigate('home')}>
+                <KeyboardAvoidingView
+                  testID={detail ? undefined : 'screen-equipment'}
+                  style={{ flex: 1 }}
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                >
+                  <EquipmentDirectory
+                    key={equipmentCategory}
+                    category={equipmentCategory}
+                    visible={!detail}
+                    add={item => { setEquipmentToAdd(item); navigate('myEquipment'); }}
+                    userId={userId}
+                    login={() => requestLogin()}
+                    open={(item) => openDetail({ type: 'equipment', item })}
+                  />
+                </KeyboardAvoidingView>
+              </ScreenBoundary>
+            </ScreenTransition>
+          </View>
+        ) : null}
+        {tab !== 'equipment' || detail || !configured ? (
         <ScreenTransition
           key={
             recording ? 'record' : detail ? detail.type + detail.item.id : tab
@@ -863,15 +887,6 @@ function Shell() {
                 <ContributionForm key={(userId??'guest')+tab} kind={tab==='addBean'?'bean':'recipe'} userId={userId} login={()=>requestLogin()} done={()=>{setRevision(n=>n+1);navigate(tab==='addBean'?'bags':'myRecipes');}}/>
               ) : tab === 'myEquipment' ? (
                 <MyEquipment key={userId??'guest'} userId={userId} login={()=>requestLogin()} initialItem={equipmentToAdd} browse={()=>{setEquipmentCategory('all');navigate('equipment');}}/>
-              ) : tab === 'equipment' ? (
-                <EquipmentDirectory
-                  key={equipmentCategory}
-                  category={equipmentCategory}
-                  add={item => { setEquipmentToAdd(item); navigate('myEquipment'); }}
-                  userId={userId}
-                  login={() => requestLogin()}
-                  open={(item) => openDetail({ type: 'equipment', item })}
-                />
               ) : tab === 'roastLab' ? (
                 <RoastLab
                   key={
@@ -1106,6 +1121,7 @@ function Shell() {
             </KeyboardAvoidingView>
           </ScreenBoundary>
         </ScreenTransition>
+        ) : null}
         {showBottomNavigation ? (
           <SafeAreaView testID="bottom-navigation" edges={['bottom']} style={s.nav}>
             <View style={s.navInner}>
