@@ -22,15 +22,24 @@ const bean = {
 };
 const enc = (value: object) =>
   Buffer.from(JSON.stringify(value)).toString("base64url");
+type FixtureComment = {
+  id: string;
+  post_id: string;
+  user_id: string;
+  body: string;
+  parent_comment_id: string | null;
+  created_at: string;
+};
 async function fixtures(
   page: Page,
-  options: { nonce?: boolean; arabic?: boolean; collection?: boolean } = {},
+  options: { nonce?: boolean; arabic?: boolean; collection?: boolean; friend?: boolean; comments?: FixtureComment[] } = {},
 ) {
+  const accountId = options.friend ? other : uid;
   let user = {
-    id: uid,
+    id: accountId,
     aud: "authenticated",
     role: "authenticated",
-    email: "owner@example.test",
+    email: options.friend ? "friend@example.test" : "owner@example.test",
     new_email: "",
     is_anonymous: false,
     app_metadata: { provider: "email" },
@@ -38,7 +47,7 @@ async function fixtures(
     identities: [],
     created_at: "2026-10-01T00:00:00Z",
   };
-  const profile = {
+  const ownerProfile = {
     id: uid,
     name: options.arabic ? "عاشق القهوة" : "Coffee Owner",
     username: "owner",
@@ -47,6 +56,14 @@ async function fixtures(
     is_private: false,
     share_collection: false,
   };
+  const friendProfile = {
+    ...ownerProfile,
+    id: other,
+    name: options.arabic ? "ركن البن" : "Coffee Friend",
+    username: "friend",
+    country: "Kuwait",
+  };
+  const profile = options.friend ? friendProfile : ownerProfile;
   const updates: Record<string, string>[] = [],
     changes: Record<string, unknown>[] = [];
   let reauthenticated = 0;
@@ -54,17 +71,11 @@ async function fixtures(
     failComment = false,
     failLogout = false;
   const likeRows = [{ post_id: "post-1", user_id: other }];
-  const commentRows: {
-    id: string;
-    post_id: string;
-    user_id: string;
-    body: string;
-    created_at: string;
-  }[] = [];
+  const commentRows = options.comments ?? [];
   const likeWrites: Record<string, unknown>[] = [],
     commentWrites: Record<string, unknown>[] = [];
   let logouts = 0;
-  const token = `${enc({ alg: "HS256", typ: "JWT" })}.${enc({ sub: uid, role: "authenticated", exp: Math.floor(Date.now() / 1000) + 3600 })}.isolated_signature`;
+  const token = `${enc({ alg: "HS256", typ: "JWT" })}.${enc({ sub: accountId, role: "authenticated", exp: Math.floor(Date.now() / 1000) + 3600 })}.isolated_signature`;
   const reply = (route: Route, data: unknown, status = 200) =>
     route.fulfill({
       status,
@@ -178,7 +189,8 @@ async function fixtures(
         });
         return route.fulfill({ status: 201 });
       }
-      return reply(route, commentRows);
+      const rootsOnly = url.searchParams.get("parent_comment_id") === "is.null";
+      return reply(route, commentRows.filter(c => !rootsOnly || !c.parent_comment_id));
     }
     if (p.endsWith("/profiles")) {
       if (method === "PATCH") {
@@ -189,16 +201,7 @@ async function fixtures(
       }
       if (url.searchParams.get("select") === "username")
         return reply(route, { username: profile.username });
-      return reply(route, [
-        profile,
-        {
-          id: other,
-          name: options.arabic ? "ركن البن" : "Coffee Friend",
-          username: "friend",
-          country: "Kuwait",
-          avatar_url: null,
-        },
-      ]);
+      return reply(route, [ownerProfile, friendProfile]);
     }
     if (p.endsWith("/rpc/get_member_profile"))
       return reply(route, {
@@ -300,11 +303,11 @@ async function fixtures(
     logouts: () => logouts,
   };
 }
-async function signIn(page: Page) {
+async function signIn(page: Page, email = "owner@example.test") {
   await page.goto("/");
   await setLanguage(page, "en");
   await page.getByRole("button", { name: "Open account", exact: true }).click();
-  await page.getByLabel("Email", { exact: true }).fill("owner@example.test");
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("correct-current");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByTestId("account-screen")).toBeVisible();
@@ -721,6 +724,59 @@ test("post comments keep a failed draft, retry once and remain visible after rel
       exact: true,
     }),
   ).toBeVisible();
+});
+
+test("two members reply to the intended commenter and keep the thread after reload", async ({ page, browser }) => {
+  const comments: FixtureComment[] = [];
+  const owner = await fixtures(page, { comments });
+  const friendContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    const friend = await friendContext.newPage();
+    await fixtures(friend, { friend: true, comments });
+    async function openComments(view: Page) {
+      await view.getByRole("button", { name: "BeanMora", exact: true }).click();
+      const post = view.getByTestId("community-post-post-1");
+      await post.getByRole("button", { name: "Comments", exact: true }).click();
+      return post;
+    }
+    await signIn(friend, "friend@example.test");
+    const friendPost = await openComments(friend);
+    await friendPost.getByLabel("Write a comment").fill("How was your coffee?");
+    await friendPost.getByRole("button", { name: "Send comment" }).click();
+    await expect(friendPost.getByTestId("post-comment-comment-0")).toContainText("How was your coffee?");
+    expect(comments[0].user_id).toBe(other);
+
+    await signIn(page);
+    const post = await openComments(page);
+    const reply = post.getByTestId("post-comment-" + comments[0].id).getByRole("button", { name: "Reply", exact: true });
+    await reply.click();
+    const draft = post.getByLabel("Write a comment");
+    await expect(draft).toBeFocused();
+    await draft.fill("Smooth and sweet!");
+    await post.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(draft).toHaveValue("Smooth and sweet!");
+    await reply.click();
+    await expect(post.getByText("Replying to @friend", { exact: true })).toBeVisible();
+    owner.failComments(true);
+    await post.getByRole("button", { name: "Send reply" }).click();
+    await expect(post.getByRole("alert")).toBeVisible();
+    await expect(draft).toHaveValue("Smooth and sweet!");
+    owner.failComments(false);
+    await post.getByRole("button", { name: "Send reply" }).click();
+    await expect(post.getByText("@friend Smooth and sweet!", { exact: true })).toBeVisible();
+    expect(comments[1]).toMatchObject({ parent_comment_id: comments[0].id, user_id: uid, post_id: "post-1" });
+
+    await friend.reload();
+    await openComments(friend);
+    await friendPost.getByTestId("post-comment-" + comments[1].id).getByRole("button", { name: "Reply", exact: true }).click();
+    await expect(friendPost.getByText("Replying to @owner", { exact: true })).toBeVisible();
+    await friendPost.getByLabel("Write a comment").fill("Thank you!");
+    await friendPost.getByRole("button", { name: "Send reply" }).click();
+    await expect(friendPost.getByText("@owner Thank you!", { exact: true })).toBeVisible();
+    expect(comments[2]).toMatchObject({ parent_comment_id: comments[0].id, user_id: other });
+  } finally {
+    await friendContext.close();
+  }
 });
 
 test("a guest can read comments and is asked to sign in when interacting", async ({

@@ -62,6 +62,25 @@ for (const width of [390, 1024])
     await expect(
       page.getByRole('button', { name: models[119].name, exact: true }),
     ).toBeVisible();
+    // Return to the same filtered row, including its position in a virtualized list.
+    const search = page.getByLabel('Find equipment', { exact: true });
+    await search.fill('Rocket Model');
+    const list = page.getByTestId('equipment-scroll');
+    await page.getByRole('button', { name: /^Equipment type:/ }).click();
+    await page.getByRole('button', { name: 'Espresso machines', exact: true }).click();
+    const target = models[width === 390 ? 13 : 35];
+    const modelButton = page.getByRole('button', { name: target.name, exact: true });
+    await modelButton.scrollIntoViewIfNeeded();
+    const offset = await list.evaluate(node => node.scrollTop);
+    expect(offset).toBeGreaterThan(100);
+    await modelButton.click();
+    await expect(page.getByTestId('equipment-detail-summary')).toContainText(target.name);
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(search).toHaveValue('Rocket Model');
+    await expect(page.getByRole('button', { name: 'Brand: Rocket', exact: true })).toBeAttached();
+    await expect(page.getByRole('button', { name: 'Equipment type: Espresso machines', exact: true })).toBeAttached();
+    await expect.poll(() => list.evaluate(node => node.scrollTop)).toBeCloseTo(offset, -1);
+    expect(reads).toBe(initialReads);
     await page
       .getByRole('button', {
         name: 'Clear equipment filters',

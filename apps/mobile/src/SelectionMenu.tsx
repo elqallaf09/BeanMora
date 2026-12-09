@@ -2,6 +2,7 @@ import { useContext, useState } from "react";
 import {
   FlatList,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -90,7 +91,9 @@ export function SelectionMenu({
       <Modal
         visible={open}
         transparent
-        animationType="fade"
+        // Web restores trigger focus when the modal unmounts. A delayed exit
+        // can scroll back to this filter after the member opens a result.
+        animationType={Platform.OS === "web" && !open ? "none" : "fade"}
         onRequestClose={close}
       >
         <View style={s.backdrop}>

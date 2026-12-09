@@ -55,8 +55,15 @@ export function searchEquipment<T>(
 ): EquipmentSearchResult<T> {
   const tokens = [...new Set(equipmentSearchKey(query).split(' ').filter(Boolean))];
   if (!tokens.length) return { rows: [...rows], nearest: false };
+  const driveQuery = tokens.includes('drive') || tokens.includes('درايف');
   const scored = rows.map((row) => {
-    const hits = matched(equipmentSearchKey(text(row)), tokens);
+    let model = equipmentSearchKey(text(row));
+    // DRIVE is also sold as “Pro 700 Drive”. Keep plain Pro 700 searches
+    // distinct: the original Pro 700 is a different model.
+    if (driveQuery && /(?:^| )profitec drive(?: |$)/.test(model)) {
+      model += ' pro برو 700 درايف بروفيتك';
+    }
+    const hits = matched(model, tokens);
     return { row, hits: hits.length, words: hits.filter((token) => /\p{L}/u.test(token)).length };
   });
   const exact = scored.filter((item) => item.hits === tokens.length);
