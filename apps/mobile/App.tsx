@@ -552,6 +552,9 @@ function Shell() {
     if(kind==='recipe'){const item=mapRecipe(row as unknown as RecipeRow,locale);if(item)openRecipe(item);}else openCoffee(mapCoffee(row as unknown as CoffeeRow,kind,ar));
   }catch{setMessage(L('هذا المحتوى غير متاح للعرض الآن.', 'This content is not available now.'));}};
   const login = tab === 'account' && !userId && !detail;
+  const showBottomNavigation = configured && !login && !detail;
+  const shellEdges = login ? (['left', 'right', 'bottom'] as const)
+    : showBottomNavigation ? (['top', 'left', 'right'] as const) : undefined;
   const nav: { tab: Tab; icon: IconName; label: string }[] = [
     { tab: 'home', icon: 'home', label: L('الرئيسية', 'Home') },
     { tab: 'beans', icon: 'search', label: L('اكتشف', 'Discover') },
@@ -680,7 +683,7 @@ function Shell() {
     <Language.Provider value={locale}>
       <SafeAreaView
         style={[styles.fill, {direction:'ltr'}]}
-        edges={login ? ['left', 'right', 'bottom'] : undefined}
+        edges={shellEdges}
       >
         <StatusBar barStyle={login || theme.dark ? 'light-content' : 'dark-content'} />
         <SettingsScreen
@@ -1119,39 +1122,47 @@ function Shell() {
           </ScreenBoundary>
         </ScreenTransition>
         ) : null}
-        {!detail && !login && configured ? (
-          <View testID="bottom-navigation" style={s.nav}>
+        {showBottomNavigation ? (
+          <SafeAreaView testID="bottom-navigation" edges={['bottom']} style={s.nav}>
             <View style={s.navInner}>
-              {nav.map((item) => (
-                <Pressable
-                  key={item.tab}
-                  accessibilityRole="button"
-                  accessibilityLabel={item.label}
-                  accessibilityState={{ selected: selectedNavTab === item.tab }}
-                  onPress={() => { if (item.tab === 'community') setCommunityPost(null); navigate(item.tab); }}
-                  style={s.navItem}
-                >
-                  {item.tab==='community'?<Image source={require('./assets/brand/mark.png')} accessibilityLabel={L('شعار BeanMora','BeanMora logo')} resizeMode="contain" style={{height:25,width:25}}/>:<Icon
-                    name={item.icon}
-                    filled={selectedNavTab === item.tab}
-                    color={selectedNavTab === item.tab ? colors.brown : colors.muted}
-                    size={23}
-                  />}
-                  <Txt
-                    style={{
-                      fontSize: width < 360 ? 11 : 13,
-                      lineHeight: 20,
-                      fontWeight: selectedNavTab === item.tab ? '700' : '400',
-                      color: selectedNavTab === item.tab ? colors.brown : colors.muted,
-                      textAlign: 'center',
-                    }}
+              {nav.map((item) => {
+                const selected = selectedNavTab === item.tab;
+                const color = selected ? '#176B65' : '#6B5A4D';
+                return (
+                  <Pressable
+                    key={item.tab}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.label}
+                    accessibilityState={{ selected }}
+                    onPress={() => { if (item.tab === 'community') setCommunityPost(null); navigate(item.tab); }}
+                    style={s.navItem}
                   >
-                    {item.label}
-                  </Txt>
-                </Pressable>
-              ))}
+                    {item.tab === 'community' ? (
+                      <Image
+                        source={require('./assets/brand/mark.png')}
+                        accessibilityLabel={L('شعار BeanMora', 'BeanMora logo')}
+                        resizeMode="contain"
+                        style={{ height: 25, width: 25 }}
+                      />
+                    ) : (
+                      <Icon name={item.icon} filled={selected} color={color} size={23} />
+                    )}
+                    <Txt
+                      style={{
+                        fontSize: width < 360 ? 11 : 13,
+                        lineHeight: 20,
+                        fontWeight: selected ? '700' : '400',
+                        color,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {item.label}
+                    </Txt>
+                  </Pressable>
+                );
+              })}
             </View>
-          </View>
+          </SafeAreaView>
         ) : null}
         {emailConfirmation ? <EmailConfirmation key={emailConfirmation} url={emailConfirmation} locale={locale} close={() => { setEmailConfirmation(null); navigate('account'); }} /> : null}
         <Modal transparent visible={addMenu} animationType="fade" onRequestClose={() => setAddMenu(false)}>
@@ -1261,7 +1272,7 @@ const s = StyleSheet.create({
     flexShrink: 0,
     borderTopWidth: 1,
     borderColor: colors.line,
-    backgroundColor: colors.paper,
+    backgroundColor: '#F3E9DC',
   },
   navInner: {
     width: '100%',
