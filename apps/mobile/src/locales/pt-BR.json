@@ -3283,5 +3283,8 @@
   "No coffee found with tasting note “{0}”.": "Nenhum café com notas de “{0}”.",
   "No coffee found for “{0}”.": "Nenhum café encontrado para “{0}”.",
   "Search in recipes": "Buscar nas receitas",
-  "jam": "geleia"
+  "jam": "geleia",
+  "Read bag details": "Ler os dados do pacote",
+  "Photograph the roast date and net weight. Review the values in My Bags before saving.": "Fotografe a data de torra e o peso líquido. Confira os valores em Meus pacotes antes de salvar.",
+  "Could not read the roast date or weight. Take a closer photo or enter them manually.": "Não foi possível ler a data de torra nem o peso. Fotografe mais de perto ou digite os valores."
 }

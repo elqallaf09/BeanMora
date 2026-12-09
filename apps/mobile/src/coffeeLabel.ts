@@ -158,33 +158,74 @@ export function hasCoffeeLabelFacts(label: CoffeeLabel): boolean {
   return Boolean(label.origin.trim() || label.variety.trim() || label.notes.trim());
 }
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const ARABIC_MONTHS = [['يناير', 'كانون الثاني'], ['فبراير', 'شباط'], ['مارس', 'آذار'], ['أبريل', 'ابريل', 'نيسان'], ['مايو', 'أيار'], ['يونيو', 'حزيران'],
-  ['يوليو', 'تموز'], ['أغسطس', 'اغسطس', 'آب'], ['سبتمبر', 'أيلول'], ['أكتوبر', 'اكتوبر', 'تشرين الأول'], ['نوفمبر', 'تشرين الثاني'], ['ديسمبر', 'كانون الأول']];
-/** Days since a roast date printed on a bag, or null when it cannot be read
- * with certainty. A date without a year is taken as its most recent past day. */
-export function roastAgeDays(text: string, now = new Date()): number | null {
-  const value = text.replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632)).trim().toLowerCase();
-  if (!value) return null;
-  let year: number | null = null, month = -1, day = -1;
-  let m = value.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
-  if (m) { year = +m[1]; month = +m[2] - 1; day = +m[3]; }
-  else if ((m = value.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/))) { day = +m[1]; month = +m[2] - 1; year = +m[3] < 100 ? 2000 + +m[3] : +m[3]; }
-  else {
-    const named = MONTHS.findIndex(name => value.includes(name));
-    const arabic = ARABIC_MONTHS.findIndex(names => names.some(name => value.includes(name)));
-    month = named >= 0 ? named : arabic;
-    const numbers = value.match(/\d+/g)?.map(Number) ?? [];
-    day = numbers.find(n => n >= 1 && n <= 31) ?? -1;
-    year = numbers.find(n => n >= 2000 && n <= 2100) ?? null;
+const MONTH_NAMES = [
+  ['january', 'jan', 'يناير', 'كانون الثاني'], ['february', 'feb', 'فبراير', 'شباط'],
+  ['march', 'mar', 'مارس', 'آذار'], ['april', 'apr', 'أبريل', 'ابريل', 'نيسان'],
+  ['may', 'مايو', 'أيار'], ['june', 'jun', 'يونيو', 'حزيران'],
+  ['july', 'jul', 'يوليو', 'تموز'], ['august', 'aug', 'أغسطس', 'اغسطس', 'آب'],
+  ['september', 'sep', 'sept', 'سبتمبر', 'أيلول'], ['october', 'oct', 'أكتوبر', 'اكتوبر', 'تشرين الأول'],
+  ['november', 'nov', 'نوفمبر', 'تشرين الثاني'], ['december', 'dec', 'ديسمبر', 'كانون الأول'],
+];
+
+function roastDateParts(text: string, forInventory: boolean) {
+  const value = text.normalize('NFKC').trim().toLowerCase()
+    .replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776))
+    .replace(/^(?:roast(?:ed)?(?: date| on)?|تاريخ التحميص)\s*[:：]?\s*/u, '');
+  const iso = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/.exec(value);
+  if (iso) return { year: Number(iso[1]), month: Number(iso[3]), day: Number(iso[4]) };
+
+  // Numeric labels have always used day/month/year. A named month can come first or second.
+  const numeric = /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4}|\d{2})$/.exec(value);
+  if (numeric) {
+    const day = Number(numeric[1]), month = Number(numeric[3]);
+    if (forInventory && day <= 12 && month <= 12 && day !== month) return null;
+    return { year: printedYear(numeric[4]), month, day };
   }
-  if (month < 0 || month > 11 || day < 1 || day > 31) return null;
+
+  const named = value.replace(/[.,،/\s-]+/g, ' ').trim();
+  const numericFirst = /^(\d{1,4})(?:st|nd|rd|th)? ([^0-9]+?)(?: (\d{1,4}))?$/.exec(named);
+  const monthFirst = /^([^0-9]+?) (\d{1,2})(?:st|nd|rd|th)?(?: (\d{2}|\d{4}))?$/.exec(named);
+  let monthName: string, day: string, year: string | undefined;
+  if (monthFirst) {
+    [, monthName, day, year] = monthFirst;
+  } else if (numericFirst) {
+    [, day, monthName, year] = numericFirst;
+    // A four-digit leading number is unambiguously a year, e.g. 2025 Nov 20.
+    if (day.length === 4 && year) [day, year] = [year, day];
+  } else {
+    return null;
+  }
+  if (day.length > 2 || (year && year.length !== 2 && year.length !== 4)) return null;
+  const month = MONTH_NAMES.findIndex(names => names.includes(monthName)) + 1;
+  return { year: year ? printedYear(year) : null, month, day: Number(day) };
+}
+
+function printedYear(digits: string) {
+  return digits.length === 2 ? 2000 + Number(digits) : Number(digits);
+}
+
+function roastDay(text: string, now: Date, forInventory: boolean) {
+  const parts = roastDateParts(text, forInventory);
+  if (!parts || (forInventory && parts.year === null)) return null;
+  const { year, month, day } = parts;
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  let at = Date.UTC(year ?? now.getFullYear(), month, day);
-  if (new Date(at).getUTCDate() !== day) return null;
-  if (year === null && at > today) at = Date.UTC(now.getFullYear() - 1, month, day);
-  const days = Math.round((today - at) / 86400000);
-  return days >= 0 && days <= 365 ? days : null;
+  let at = Date.UTC(year ?? now.getFullYear(), month - 1, day);
+  if (year === null && at > today) at = Date.UTC(now.getFullYear() - 1, month - 1, day);
+  const date = new Date(at);
+  if (at > today || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day
+      || (year !== null && date.getUTCFullYear() !== year)) return null;
+  return { date, age: (today - at) / 86400000 };
+}
+
+/** A yearless date is allowed for the on-screen estimate, never for a stored date. */
+export function roastAgeDays(text: string, now = new Date()): number | null {
+  const day = roastDay(text, now, false);
+  return day && day.age <= 365 ? day.age : null;
+}
+
+export function inventoryRoastDate(text: string, now = new Date()): string | null {
+  return roastDay(text, now, true)?.date.toISOString().slice(0, 10) ?? null;
 }
 export type RoasterName = { en: string; ar: string };
 const roasterCore = (value: string) => normalized(value)

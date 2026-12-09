@@ -3283,5 +3283,8 @@
   "No coffee found with tasting note “{0}”.": "「{0}」の風味を持つコーヒーは見つかりませんでした。",
   "No coffee found for “{0}”.": "「{0}」に一致するコーヒーは見つかりませんでした。",
   "Search in recipes": "レシピを検索",
-  "jam": "ジャム"
+  "jam": "ジャム",
+  "Read bag details": "袋の情報を読み取る",
+  "Photograph the roast date and net weight. Review the values in My Bags before saving.": "焙煎日と内容量を撮影してください。保存する前に「マイバッグ」で値を確認してください。",
+  "Could not read the roast date or weight. Take a closer photo or enter them manually.": "焙煎日や内容量を読み取れませんでした。近くから撮影するか、手動で入力してください。"
 }
