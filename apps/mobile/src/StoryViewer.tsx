@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -17,6 +18,7 @@ import {
   PanResponder,
   Pressable,
   SafeAreaView,
+  StatusBar,
   StyleSheet,
   View,
 } from "./native";
@@ -126,13 +128,28 @@ export function StoryViewer({
     const timer = setTimeout(() => step(1), Math.min(remaining, 2147483647));
     return () => clearTimeout(timer);
   }, [current, step, close]);
-  const swipe = PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 25 || g.dy > 35,
-    onPanResponderRelease: (_, g) => {
-      if (g.dy > 70) close();
-      else if (Math.abs(g.dx) > 60) step((g.dx < 0 ? 1 : -1) * (ar ? -1 : 1));
+  const ownStory = Boolean(owner && current?.user_id === owner);
+  // A browser can deliver a click to a navigation target just after a swipe.
+  const swiped = useRef(false);
+  const swipeState = useRef({ ar, busy, suspended, ownStory, close, step });
+  swipeState.current = { ar, busy, suspended, ownStory, close, step };
+  const swipe = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, g) => {
+      const state = swipeState.current;
+      return !state.suspended && !state.busy &&
+        (Math.abs(g.dx) > 25 || g.dy > 35 || (state.ownStory && g.dy < -35));
     },
-  });
+    onPanResponderGrant: () => { swiped.current = true; },
+    onPanResponderRelease: (_, g) => {
+      const state = swipeState.current;
+      if (Math.abs(g.dy) > Math.abs(g.dx)) {
+        if (g.dy > 70) state.close();
+        else if (state.ownStory && g.dy < -60) setViewersOpen(true);
+      } else if (Math.abs(g.dx) > 60) {
+        state.step((g.dx < 0 ? 1 : -1) * (state.ar ? -1 : 1));
+      }
+    },
+  }), []);
   if (!current) return null;
   const member = profiles[current.user_id];
   const drawn = parseStoryOverlays(current.overlays);
@@ -142,11 +159,13 @@ export function StoryViewer({
       animationType="fade"
       presentationStyle="fullScreen"
       onRequestClose={() => {
-        if (!suspended && !busy) close();
+        if (viewersOpen) setViewersOpen(false);
+        else if (!suspended && !busy) close();
       }}
       statusBarTranslucent
     >
       <SafeAreaProvider>
+        <StatusBar barStyle="light-content" />
         <SafeAreaView
           testID="story-viewer"
           accessibilityViewIsModal
@@ -159,6 +178,10 @@ export function StoryViewer({
               maxWidth: 600,
               alignSelf: "center",
             }}
+            accessibilityElementsHidden={viewersOpen}
+            importantForAccessibility={viewersOpen ? "no-hide-descendants" : "auto"}
+            aria-hidden={viewersOpen}
+            pointerEvents={viewersOpen ? "none" : "auto"}
             {...swipe.panHandlers}
           >
             <StoryMedia
@@ -174,7 +197,7 @@ export function StoryViewer({
             {stories[index + 1] ? (
               <StoryPreload key={stories[index + 1].id} story={stories[index + 1]} />
             ) : null}
-            <View style={[StyleSheet.absoluteFill, { flexDirection: "row" }]}>
+            <View style={[StyleSheet.absoluteFill, { direction: "ltr", flexDirection: "row" }]}>
               {[ar ? 1 : -1, ar ? -1 : 1].map((direction) => (
                 <Pressable
                   key={direction}
@@ -188,7 +211,11 @@ export function StoryViewer({
                         ? "القصة السابقة"
                         : i18nUi("القصة السابقة", "Previous story")
                   }
-                  onPress={() => step(direction)}
+                  onPressIn={() => { swiped.current = false; }}
+                  onPress={() => {
+                    if (!swiped.current) step(direction);
+                    swiped.current = false;
+                  }}
                   onLongPress={() => setHeld(true)}
                   onPressOut={() => setHeld(false)}
                   style={{ flex: direction === 1 ? 2 : 1 }}
@@ -213,7 +240,7 @@ export function StoryViewer({
             >
               <View
                 testID="story-progress"
-                style={{ flexDirection: ar ? "row-reverse" : "row", gap: 4 }}
+                style={{ direction: ar ? "rtl" : "ltr", flexDirection: "row", gap: 4 }}
               >
                 {stories.map((s, i) => (
                   <View
@@ -238,7 +265,8 @@ export function StoryViewer({
               </View>
               <View
                 style={{
-                  flexDirection: ar ? "row-reverse" : "row",
+                  direction: ar ? "rtl" : "ltr",
+                  flexDirection: "row",
                   alignItems: "center",
                   gap: 8,
                 }}
@@ -360,6 +388,7 @@ export function StoryViewer({
               kind="story"
               owner={owner}
               target={current.id}
+              storyOpen={viewersOpen}
               onOpenChange={setViewersOpen}
               buttonStyle={{
                 position: "absolute",

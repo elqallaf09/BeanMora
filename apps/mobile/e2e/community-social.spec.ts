@@ -264,7 +264,7 @@ test('a coffee story publishes immediately, opens fullscreen and can be reviewed
   await pickPhoto(page, () => composer.getByRole('button', { name: 'Photo', exact: true }).click());
   const send = composer.getByRole('button', { name: 'Publish story', exact: true }); await expect(send).toBeEnabled();
   await expect(composer.getByRole('checkbox')).toHaveCount(0);
-  await composer.getByRole('radio', { name: 'Equipment', exact: true }).click();
+  await expect(composer.getByRole('radiogroup', { name: 'Story topic' })).toHaveCount(0);
   await composer.getByLabel('Story caption', { exact: true }).fill('Freshly brewed coffee');
   // Text placed on the photo is stored as an overlay, not burned into the image.
   await composer.getByRole('button', { name: 'Add text', exact: true }).click();
@@ -272,7 +272,7 @@ test('a coffee story publishes immediately, opens fullscreen and can be reviewed
   await composer.getByTestId('story-text-panel').getByRole('button', { name: 'Done', exact: true }).click();
   await expect(composer.getByTestId('story-overlays')).toContainText('First cup');
   await send.click();
-  await expect.poll(() => f.stories[0]?.category).toBe('equipment');
+  await expect.poll(() => f.stories[0]?.category).toBe('coffee');
   expect(f.stories[0].overlays).toMatchObject({ v: 1, items: [{ kind: 'text', text: 'First cup', plate: true }] });
   await expect(composer).toHaveCount(0);
   await expect(stories).toContainText('published for 24 hours'); await expect(stories).not.toContainText('Pending'); expect(f.stories[0].status).toBe('approved');
@@ -511,7 +511,7 @@ test('all profile sections stay visible and the message entry is an icon above t
 });
 
 
-test('Arabic story actions fit a narrow phone, and a text story keeps its topic in both themes', async ({ page }, info) => {
+test('Arabic text stories publish with a visible caption on a short screen', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 844 });
   const f = await fixture(page); await login(page); await setLanguage(page, 'ar');
   await page.getByRole('button', { name: 'BeanMora', exact: true }).click();
@@ -531,11 +531,20 @@ test('Arabic story actions fit a narrow phone, and a text story keeps its topic 
   await editor.getByRole('button', { name: 'نص', exact: true }).click();
   await editor.getByLabel('نص القصة', { exact: true }).fill('قهوة الصباح');
   await editor.getByTestId('story-text-panel').getByRole('button', { name: 'تم', exact: true }).click();
-  await editor.getByRole('radio', { name: 'ركن القهوة', exact: true }).click();
-  await expect(editor.getByRole('radio', { name: 'ركن القهوة', exact: true })).toBeChecked();
+  await expect(editor.getByText('موضوع القصة', { exact: true })).toHaveCount(0);
+  await expect(editor.getByRole('radio')).toHaveCount(0);
+  const caption = editor.getByLabel('وصف القصة', { exact: true });
+  await caption.focus();
+  // Model the remaining viewport of a small phone while its keyboard is up.
+  await page.setViewportSize({ width: 320, height: 360 });
+  await expect(caption).toBeInViewport({ ratio: 1 });
+  await expect(caption).toBeFocused();
+  await caption.fill('أول فنجان اليوم\nقهوة عربية');
+  await page.setViewportSize({ width: 320, height: 844 });
   await editor.screenshot({ path: info.outputPath('story-editor-ar-light.png') });
   await editor.getByRole('button', { name: 'نشر القصة', exact: true }).click();
-  await expect.poll(() => f.stories[0]?.category).toBe('coffee_corner');
+  await expect.poll(() => f.stories[0]?.category).toBe('coffee');
+  expect(f.stories[0].caption).toBe('أول فنجان اليوم\nقهوة عربية');
   expect(f.stories[0]).toMatchObject({ media_type: 'image', overlays: { v: 1, bg: '#167B7F', items: [{ kind: 'text', text: 'قهوة الصباح' }] } });
   await expect(editor).toHaveCount(0);
   await page.getByRole('button', { name: 'الإعدادات', exact: true }).first().click();
