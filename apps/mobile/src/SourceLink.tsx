@@ -1,6 +1,7 @@
 import { useLabels } from './ui';
 import { useContext, useState } from 'react';
-import { Linking, View } from './native';
+import { View } from './native';
+import { useOpenRecipeLink } from './useOpenRecipeLink';
 import { safeUrl } from './guards';
 import { resolveContentMedia } from './core/content-media';
 import { supabase, catalogScope } from './client';
@@ -18,6 +19,7 @@ export function SourceLink({
   variant?: 'primary' | 'secondary';
 }) {
   const i18nUi = useLabels();
+  const openLink = useOpenRecipeLink();
   const ar = useContext(Language) === 'ar';
   const [failed, setFailed] = useState(false);
   return (
@@ -38,7 +40,7 @@ export function SourceLink({
               setFailed(true);
               return;
             }
-            void Linking.openURL(target).catch(() => setFailed(true));
+            await openLink(target);
           })().catch(() => setFailed(true));
         }}
       />

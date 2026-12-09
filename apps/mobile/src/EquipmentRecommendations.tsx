@@ -40,9 +40,12 @@ export function EquipmentRecommendations({
   }, [locale]);
   const pool = useMemo(() => {
     const groups = new Map<string, EquipmentItem[]>();
-    for (const item of rows.filter((item) => item.imageUrl)) {
+    for (const item of rows) {
+      if (!item.imageUrl) continue;
       const kind = equipmentKind(item);
-      groups.set(kind, [...(groups.get(kind) ?? []), item]);
+      const group = groups.get(kind);
+      if (group) group.push(item);
+      else groups.set(kind, [item]);
     }
     // Interleave categories to keep each set varied; only real catalog photos.
     const result: EquipmentItem[] = [];

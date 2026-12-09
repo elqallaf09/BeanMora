@@ -2453,7 +2453,10 @@
     "No coffee found with tasting note “{0}”.": "「{0}」の風味を持つコーヒーは見つかりませんでした。",
     "No coffee found for “{0}”.": "「{0}」に一致するコーヒーは見つかりませんでした。",
     "Search in recipes": "レシピを検索",
-    "jam": "ジャム"
+    "jam": "ジャム",
+    "Read bag details": "袋の情報を読み取る",
+    "Photograph the roast date and net weight. Review the values in My Bags before saving.": "焙煎日と内容量を撮影してください。保存する前に「マイバッグ」で値を確認してください。",
+    "Could not read the roast date or weight. Take a closer photo or enter them manually.": "焙煎日や内容量を読み取れませんでした。近くから撮影するか、手動で入力してください。"
   },
   "fr": {
     "Home": "Accueil",
@@ -4996,7 +4999,10 @@
     "No coffee found with tasting note “{0}”.": "Aucun café aux notes de « {0} ».",
     "No coffee found for “{0}”.": "Aucun café ne correspond à « {0} ».",
     "Search in recipes": "Rechercher dans les recettes",
-    "jam": "confiture"
+    "jam": "confiture",
+    "Read bag details": "Lire les informations du paquet",
+    "Photograph the roast date and net weight. Review the values in My Bags before saving.": "Photographiez la date de torréfaction et le poids net. Vérifiez les valeurs dans Mes cafés avant de les enregistrer.",
+    "Could not read the roast date or weight. Take a closer photo or enter them manually.": "Impossible de lire la date de torréfaction ou le poids. Photographiez l’étiquette de plus près ou saisissez ces valeurs."
   },
   "it": {
     "Home": "Home",
@@ -7539,7 +7545,10 @@
     "No coffee found with tasting note “{0}”.": "Nessun caffè con note di «{0}».",
     "No coffee found for “{0}”.": "Nessun caffè corrisponde a «{0}».",
     "Search in recipes": "Cerca nelle ricette",
-    "jam": "confettura"
+    "jam": "confettura",
+    "Read bag details": "Leggi i dati della confezione",
+    "Photograph the roast date and net weight. Review the values in My Bags before saving.": "Fotografa la data di tostatura e il peso netto. Controlla i valori nelle tue confezioni prima di salvare.",
+    "Could not read the roast date or weight. Take a closer photo or enter them manually.": "Impossibile leggere la data di tostatura o il peso. Scatta una foto più ravvicinata o inserisci i dati a mano."
   },
   "es": {
     "Home": "Inicio",
@@ -10082,7 +10091,10 @@
     "No coffee found with tasting note “{0}”.": "No encontramos café con notas de «{0}».",
     "No coffee found for “{0}”.": "No encontramos café que coincida con «{0}».",
     "Search in recipes": "Buscar en las recetas",
-    "jam": "mermelada"
+    "jam": "mermelada",
+    "Read bag details": "Leer los datos de la bolsa",
+    "Photograph the roast date and net weight. Review the values in My Bags before saving.": "Fotografía la fecha de tueste y el peso neto. Revisa los valores en Mis bolsas antes de guardarlos.",
+    "Could not read the roast date or weight. Take a closer photo or enter them manually.": "No se pudo leer la fecha de tueste ni el peso. Acerca la cámara o introduce los datos a mano."
   },
   "pt-BR": {
     "Home": "Início",
@@ -12625,7 +12637,10 @@
     "No coffee found with tasting note “{0}”.": "Nenhum café com notas de “{0}”.",
     "No coffee found for “{0}”.": "Nenhum café encontrado para “{0}”.",
     "Search in recipes": "Buscar nas receitas",
-    "jam": "geleia"
+    "jam": "geleia",
+    "Read bag details": "Ler os dados do pacote",
+    "Photograph the roast date and net weight. Review the values in My Bags before saving.": "Fotografe a data de torra e o peso líquido. Confira os valores em Meus pacotes antes de salvar.",
+    "Could not read the roast date or weight. Take a closer photo or enter them manually.": "Não foi possível ler a data de torra nem o peso. Fotografe mais de perto ou digite os valores."
   },
   "zh-CN": {
     "Home": "首页",
@@ -15421,6 +15436,9 @@
     "No coffee found with tasting note “{0}”.": "未找到带有“{0}”风味的咖啡。",
     "No coffee found for “{0}”.": "未找到与“{0}”匹配的咖啡。",
     "Search in recipes": "搜索配方",
-    "jam": "果酱"
+    "jam": "果酱",
+    "Read bag details": "读取咖啡袋信息",
+    "Photograph the roast date and net weight. Review the values in My Bags before saving.": "请拍摄烘焙日期和净重，保存前在“我的咖啡袋”中核对。",
+    "Could not read the roast date or weight. Take a closer photo or enter them manually.": "未能读取烘焙日期或净重。请靠近一些重新拍摄，或手动输入。"
   }
 }

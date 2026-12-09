@@ -552,6 +552,9 @@ function Shell() {
     if(kind==='recipe'){const item=mapRecipe(row as unknown as RecipeRow,locale);if(item)openRecipe(item);}else openCoffee(mapCoffee(row as unknown as CoffeeRow,kind,ar));
   }catch{setMessage(L('هذا المحتوى غير متاح للعرض الآن.', 'This content is not available now.'));}};
   const login = tab === 'account' && !userId && !detail;
+  const showBottomNavigation = configured && !login && !detail;
+  const shellEdges = login ? (['left', 'right', 'bottom'] as const)
+    : showBottomNavigation ? (['top', 'left', 'right'] as const) : undefined;
   const nav: { tab: Tab; icon: IconName; label: string }[] = [
     { tab: 'home', icon: 'home', label: L('الرئيسية', 'Home') },
     { tab: 'beans', icon: 'search', label: L('اكتشف', 'Discover') },
@@ -565,10 +568,11 @@ function Shell() {
   ];
   const columns = width >= 850 ? 4 : width >= 600 ? 3 : 2;
   const cardWidth = (Math.min(width, 1120) - 36 - (columns - 1) * 12) / columns;
-  const displayCoffee = coffees.filter(
-    (c) =>
-      (tab !== 'favorites' || savedIds.includes(c.beanId ?? c.id)),
-  );
+  const displayCoffee = useMemo(() => {
+    if (tab !== 'favorites') return coffees;
+    const saved = new Set(savedIds);
+    return coffees.filter((coffee) => saved.has(coffee.beanId ?? coffee.id));
+  }, [coffees, savedIds, tab]);
   const homeActive = tab === 'home' && !detail && !recording;
   const socialPage = ['account', 'community', 'members', 'memberProfile', 'messages'].includes(tab);
   const selectedNavTab = tab === 'home' || tab === 'brewFlow' || tab === 'account'
@@ -679,7 +683,7 @@ function Shell() {
     <Language.Provider value={locale}>
       <SafeAreaView
         style={[styles.fill, {direction:'ltr'}]}
-        edges={login ? ['left', 'right', 'bottom'] : undefined}
+        edges={shellEdges}
       >
         <StatusBar barStyle={login || theme.dark ? 'light-content' : 'dark-content'} />
         <SettingsScreen
@@ -765,6 +769,30 @@ function Shell() {
           </View>
         ) : null}
         {!homeActive && !['beans', 'favorites', 'recipes', 'search', 'assistant'].includes(tab) && !socialPage ? screenIntro : null}
+        {configured && tab === 'equipment' ? (
+          <View style={detail ? { display: 'none' } : { flex: 1 }}>
+            <ScreenTransition>
+              <ScreenBoundary locale={locale} home={() => navigate('home')}>
+                <KeyboardAvoidingView
+                  testID={detail ? undefined : 'screen-equipment'}
+                  style={{ flex: 1 }}
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                >
+                  <EquipmentDirectory
+                    key={equipmentCategory}
+                    category={equipmentCategory}
+                    visible={!detail}
+                    add={item => { setEquipmentToAdd(item); navigate('myEquipment'); }}
+                    userId={userId}
+                    login={() => requestLogin()}
+                    open={(item) => openDetail({ type: 'equipment', item })}
+                  />
+                </KeyboardAvoidingView>
+              </ScreenBoundary>
+            </ScreenTransition>
+          </View>
+        ) : null}
+        {tab !== 'equipment' || detail || !configured ? (
         <ScreenTransition
           key={
             recording ? 'record' : detail ? detail.type + detail.item.id : tab
@@ -859,15 +887,6 @@ function Shell() {
                 <ContributionForm key={(userId??'guest')+tab} kind={tab==='addBean'?'bean':'recipe'} userId={userId} login={()=>requestLogin()} done={()=>{setRevision(n=>n+1);navigate(tab==='addBean'?'bags':'myRecipes');}}/>
               ) : tab === 'myEquipment' ? (
                 <MyEquipment key={userId??'guest'} userId={userId} login={()=>requestLogin()} initialItem={equipmentToAdd} browse={()=>{setEquipmentCategory('all');navigate('equipment');}}/>
-              ) : tab === 'equipment' ? (
-                <EquipmentDirectory
-                  key={equipmentCategory}
-                  category={equipmentCategory}
-                  add={item => { setEquipmentToAdd(item); navigate('myEquipment'); }}
-                  userId={userId}
-                  login={() => requestLogin()}
-                  open={(item) => openDetail({ type: 'equipment', item })}
-                />
               ) : tab === 'roastLab' ? (
                 <RoastLab
                   key={
@@ -1020,6 +1039,9 @@ function Shell() {
                 <FlatList
                   key={tab + columns}
                   numColumns={columns}
+                  initialNumToRender={Platform.OS === 'android' ? 2 : undefined}
+                  maxToRenderPerBatch={Platform.OS === 'android' ? 2 : undefined}
+                  windowSize={Platform.OS === 'android' ? 5 : undefined}
                   data={displayCoffee.slice(0, visibleCount)}
                   keyExtractor={(item) => item.kind + item.id}
                   columnWrapperStyle={{ gap: 12 }}
@@ -1099,39 +1121,48 @@ function Shell() {
             </KeyboardAvoidingView>
           </ScreenBoundary>
         </ScreenTransition>
-        {!detail && !login && configured ? (
-          <View testID="bottom-navigation" style={s.nav}>
+        ) : null}
+        {showBottomNavigation ? (
+          <SafeAreaView testID="bottom-navigation" edges={['bottom']} style={s.nav}>
             <View style={s.navInner}>
-              {nav.map((item) => (
-                <Pressable
-                  key={item.tab}
-                  accessibilityRole="button"
-                  accessibilityLabel={item.label}
-                  accessibilityState={{ selected: selectedNavTab === item.tab }}
-                  onPress={() => { if (item.tab === 'community') setCommunityPost(null); navigate(item.tab); }}
-                  style={s.navItem}
-                >
-                  {item.tab==='community'?<Image source={require('./assets/brand/mark.png')} accessibilityLabel={L('شعار BeanMora','BeanMora logo')} resizeMode="contain" style={{height:25,width:25}}/>:<Icon
-                    name={item.icon}
-                    filled={selectedNavTab === item.tab}
-                    color={selectedNavTab === item.tab ? colors.brown : colors.muted}
-                    size={23}
-                  />}
-                  <Txt
-                    style={{
-                      fontSize: width < 360 ? 11 : 13,
-                      lineHeight: 20,
-                      fontWeight: selectedNavTab === item.tab ? '700' : '400',
-                      color: selectedNavTab === item.tab ? colors.brown : colors.muted,
-                      textAlign: 'center',
-                    }}
+              {nav.map((item) => {
+                const selected = selectedNavTab === item.tab;
+                const color = selected ? '#176B65' : '#6B5A4D';
+                return (
+                  <Pressable
+                    key={item.tab}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.label}
+                    accessibilityState={{ selected }}
+                    onPress={() => { if (item.tab === 'community') setCommunityPost(null); navigate(item.tab); }}
+                    style={s.navItem}
                   >
-                    {item.label}
-                  </Txt>
-                </Pressable>
-              ))}
+                    {item.tab === 'community' ? (
+                      <Image
+                        source={require('./assets/brand/mark.png')}
+                        accessibilityLabel={L('شعار BeanMora', 'BeanMora logo')}
+                        resizeMode="contain"
+                        style={{ height: 25, width: 25 }}
+                      />
+                    ) : (
+                      <Icon name={item.icon} filled={selected} color={color} size={23} />
+                    )}
+                    <Txt
+                      style={{
+                        fontSize: width < 360 ? 11 : 13,
+                        lineHeight: 20,
+                        fontWeight: selected ? '700' : '400',
+                        color,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {item.label}
+                    </Txt>
+                  </Pressable>
+                );
+              })}
             </View>
-          </View>
+          </SafeAreaView>
         ) : null}
         {emailConfirmation ? <EmailConfirmation key={emailConfirmation} url={emailConfirmation} locale={locale} close={() => { setEmailConfirmation(null); navigate('account'); }} /> : null}
         <Modal transparent visible={addMenu} animationType="fade" onRequestClose={() => setAddMenu(false)}>
@@ -1241,7 +1272,7 @@ const s = StyleSheet.create({
     flexShrink: 0,
     borderTopWidth: 1,
     borderColor: colors.line,
-    backgroundColor: colors.paper,
+    backgroundColor: '#F3E9DC',
   },
   navInner: {
     width: '100%',

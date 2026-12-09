@@ -19,6 +19,7 @@ import { AiLabelError, emptyLabelExtras, readLabelWithAi, withdrawAiLabelConsent
 import { recipeQuickFacts } from './recipeQuickFacts';
 import { RecipeServingBadge } from './RecipeServingBadge';
 import { CoffeeLabelCropper } from './CoffeeLabelCropper';
+import { inventoryLabelFields, readInventoryLabel, type InventoryLabel } from './inventoryLabel';
 import { RecipeVisual } from './RecipeVisual';
 
 export function ScanCoffeeButton({ openRecipe, coffees = [], method, model = 'all', serving = '', cup, onMatches, onInvent }: {
@@ -39,8 +40,21 @@ export function ScanCoffeeButton({ openRecipe, coffees = [], method, model = 'al
       onInvent={onInvent ? label => { setVisible(false); onInvent(label); } : undefined} /> : null}
   </>;
 }
-function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServing, cup, close, openRecipe, onMatches, onInvent }: {
-  coffees: CoffeeItem[]; method?: Method; model: XBloomModel; initialServing: LabelServing; cup?: 'Omni' | 'xPod'; close: () => void; openRecipe: (recipe: RecipeItem) => void;
+export function ScanBagDetailsButton({ onRead, disabled }: { onRead: (reading: InventoryLabel) => void; disabled: boolean }) {
+  const i18nUi = useLabels();
+  const [visible, setVisible] = useState(false);
+  return <>
+    <Action title={i18nUi('قراءة بيانات الكيس', 'Read bag details')} onPress={() => setVisible(true)} disabled={disabled} />
+    {visible && <CoffeeLabelScanner close={() => setVisible(false)} onInventory={reading => {
+      onRead(reading);
+      setVisible(false);
+    }} />}
+  </>;
+}
+
+function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all', initialServing = '', cup, close, openRecipe, onMatches, onInvent, onInventory }: {
+  coffees?: CoffeeItem[]; method?: Method; model?: XBloomModel; initialServing?: LabelServing; cup?: 'Omni' | 'xPod'; close: () => void; openRecipe?: (recipe: RecipeItem) => void;
+  onInventory?: (reading: InventoryLabel) => void;
   onMatches?: (recipes: RecipeItem[], coffeeName: string) => void;
   onInvent?: (label: CoffeeLabel) => void;
 }) {
@@ -79,14 +93,16 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
   const controller = useRef<AbortController | null>(null); const picking = useRef(false);
   useEffect(() => () => { mounted.current = false; reading.current = null; controller.current?.abort(); aiRequest.current?.abort(); }, []);
   const [roasters, setRoasters] = useState<RoasterName[]>([]);
+  const inventoryMode = !!onInventory;
   useEffect(() => {
+    if (inventoryMode) return;
     void (async () => {
       try {
         const { data } = await publicSupabase!.from('roasters').select('name_en,name_ar').eq('requires_review', false).limit(1000);
         if (mounted.current && data) setRoasters(data.map(row => ({ en: row.name_en ?? '', ar: row.name_ar ?? '' })));
       } catch { /* Suggestions are optional. */ }
     })();
-  }, []);
+  }, [inventoryMode]);
   const roasterSuggestions = extras.roaster ? roasterCandidates(extras.roaster, roasters)
     .filter(r => r.en.toLowerCase() !== extras.roaster.toLowerCase() && r.ar !== extras.roaster) : [];
   const roastAge = extras.roastDate ? roastAgeDays(extras.roastDate) : null;
@@ -135,6 +151,19 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
     try {
       const result = await readLabelWithAi({ ...(await aiOptions()), signal: request.signal }, image);
       if (!mounted.current || request.signal.aborted) return;
+      if (onInventory) {
+        const reading = inventoryLabelFields(
+          result.confidence.roastDate === 'low' ? '' : result.extras.roastDate,
+          result.confidence.weight === 'low' ? '' : result.extras.weight,
+        );
+        if (reading.roastDate === null && reading.weightGrams === null) {
+          setFallback(true);
+          startOcr(image);
+        } else {
+          onInventory(reading);
+        }
+        return;
+      }
       setLabel(result.label); setExtras(result.extras); setConfidence(result.confidence); setNeedsReview(true);
       setCandidates(coffeeLabelCandidates([result.label.name, result.extras.roaster].join('\n'), coffees));
       if (!hasCoffeeLabelFacts(result.label)) setOcrError(ar ? 'لم نجد بيانات مكتوبة على الكيس في هذه الصورة. صوّر الملصق من قرب أو اكتب البيانات.' : i18nUi('لم نجد بيانات مكتوبة على الكيس في هذه الصورة. صوّر الملصق من قرب أو اكتب البيانات.', 'No printed coffee details were found in this photo. Take a closer label photo or type the details.'));
@@ -154,6 +183,12 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
     if (event.type === 'error') { setOcrError(ar ? 'تعذّرت قراءة الصورة. أعد التصوير أو اكتب بيانات الكيس.' : i18nUi('تعذّرت قراءة الصورة. أعد التصوير أو اكتب بيانات الكيس.', 'Could not read the photo. Try again or enter the label details.')); return; }
     // A reading arrived, so an earlier smart-reading failure no longer applies.
     setOcrError(''); setFallback(false);
+    if (onInventory) {
+      const reading = readInventoryLabel(event.rawText || event.text);
+      if (reading.roastDate !== null || reading.weightGrams !== null) onInventory(reading);
+      else setOcrError(i18nUi('تعذّرت قراءة تاريخ التحميص والوزن. صوّر الملصق من قرب أو أدخلهما يدويًا.', 'Could not read the roast date or weight. Take a closer photo or enter them manually.'));
+      return;
+    }
     const parsed = readCoffeeLabel(event.text, event.titles);
     // Product names have no finite vocabulary to validate against. Do not turn
     // a weak reading of a logo/title into an asserted product identity.
@@ -229,11 +264,11 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
       style={{ flex: 1, backgroundColor: '#201A1570', justifyContent: width >= 700 ? 'center' : 'flex-end', alignItems: 'center', padding: width >= 700 ? 20 : 0 }}>
       <View testID="coffee-label-scanner" accessibilityViewIsModal style={{ width: '100%', maxWidth: 820, maxHeight: '94%', backgroundColor: colors.cream, borderRadius: 20, overflow: 'hidden' }}>
         <View style={{ padding: 14, gap: 10, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Txt heading style={{ fontSize: 18, lineHeight: 26, flex: 1 }}>{ar ? 'من كيس البن إلى الوصفة' : i18nUi('من كيس البن إلى الوصفة', 'From coffee bag to recipe')}</Txt>
+          <Txt heading style={{ fontSize: 18, lineHeight: 26, flex: 1 }}>{onInventory ? i18nUi('قراءة بيانات الكيس', 'Read bag details') : ar ? 'من كيس البن إلى الوصفة' : i18nUi('من كيس البن إلى الوصفة', 'From coffee bag to recipe')}</Txt>
           <Action compact title={ar ? 'إغلاق' : i18nUi('إغلاق', 'Close')} onPress={close} />
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 12, gap: 10 }}>
-          <Txt style={{ fontSize: 14, lineHeight: 22 }}>{ar ? 'صوّر الملصق بوضوح، وراجع البيانات ثم اختر أقرب وصفة لبنك.' : i18nUi('صوّر الملصق بوضوح، وراجع البيانات ثم اختر أقرب وصفة لبنك.', 'Take a clear label photo, review the details, then find the closest recipe for your coffee.')}</Txt>
+          <Txt style={{ fontSize: 14, lineHeight: 22 }}>{onInventory ? i18nUi('صوّر تاريخ التحميص والوزن الصافي. راجع القيم في «أكياسي» قبل الحفظ.', 'Photograph the roast date and net weight. Review the values in My Bags before saving.') : ar ? 'صوّر الملصق بوضوح، وراجع البيانات ثم اختر أقرب وصفة لبنك.' : i18nUi('صوّر الملصق بوضوح، وراجع البيانات ثم اختر أقرب وصفة لبنك.', 'Take a clear label photo, review the details, then find the closest recipe for your coffee.')}</Txt>
           <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{ar ? 'افرد الملصق، وقرّب الكتابة داخل الصورة، وتجنّب انعكاس الإضاءة.' : i18nUi('افرد الملصق، وقرّب الكتابة داخل الصورة، وتجنّب انعكاس الإضاءة.', 'Keep the label flat, fill the frame with text, and avoid glare.')}</Txt>
           {member && aiConsent === 'unknown' ? <View testID="coffee-label-consent" style={[styles.card, { padding: 12, gap: 8, marginBottom: 0 }]}>
             <Txt heading style={{ fontSize: 15 }}>{i18nUi('قراءة أدق للكيس؟', 'Read the bag more accurately?')}</Txt>
@@ -267,6 +302,7 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
           {aiBusy ? <View accessibilityLiveRegion="polite" style={{ gap: 8 }}><ActivityIndicator color={colors.teal} /><Txt>{ar ? 'جارٍ قراءة الكيس…' : i18nUi('جارٍ قراءة الكيس…', 'Reading the bag…')}</Txt>
             <Action compact title={ar ? 'إلغاء القراءة' : i18nUi('إلغاء القراءة', 'Cancel reading')} onPress={() => { aiRequest.current?.abort(); aiRequest.current = null; setAiBusy(false); setCropping(true); }} /></View> : null}
           {ocrError ? <Txt accessibilityRole="alert" style={styles.error}>{ocrError}</Txt> : null}
+          {!onInventory && <>
           {candidates.length ? <View style={[styles.card, { padding: 12, gap: 8 }]}><Txt heading>{ar ? 'بن محتمل في مكتبتنا — اختره إذا هو كيسك' : i18nUi('بن محتمل في مكتبتنا — اختره إذا هو كيسك', 'Possible catalog coffee — select it if it is your bag')}</Txt>
             {candidates.map(candidate => <Action key={candidate.kind + candidate.id} title={candidate.name} selected={coffee === candidate} onPress={() => {
               invalidate(); setCoffee(candidate); setNeedsReview(false); setOcrError(''); setConfidence({}); setLabel({ name: candidate.name, origin: candidate.origin || '', variety: candidate.variety || '', process: candidate.process || '', roast: candidate.roast || '', notes: candidate.flavors.join(', ') });
@@ -338,8 +374,9 @@ function CoffeeLabelScanner({ coffees, method: initialMethod, model, initialServ
                 <Txt style={{ fontSize: 14, lineHeight: 21, fontWeight: '700' }}>{f.value}</Txt>
               </View>)}
             </View>
-            <Action compact title={ar ? 'فتح الوصفة ومصدرها' : i18nUi('فتح الوصفة ومصدرها', 'Open recipe & source')} onPress={() => openRecipe(recipe)} />
+            <Action compact title={ar ? 'فتح الوصفة ومصدرها' : i18nUi('فتح الوصفة ومصدرها', 'Open recipe & source')} onPress={() => openRecipe?.(recipe)} />
           </View>)}
+          </>}
         </ScrollView>
         {job ? <CoffeeLabelReader key={job.id} job={job} event={event => receive(event, job.id)} /> : null}
       </View>

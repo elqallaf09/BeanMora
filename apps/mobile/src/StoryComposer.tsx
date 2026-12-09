@@ -3,11 +3,10 @@ import { randomUUID } from 'expo-crypto';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
-  ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, TextInput, View,
+  ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, TextInput, View,
 } from './native';
 import { Action, Field, Icon, Language, Txt, colors, styles, useLabels, type IconName } from './ui';
 import { supabase } from './client';
-import { StoryTopics } from './StoryTopics';
 import { chooseSocialMedia, MediaIcon } from './SocialMedia';
 import { chooseStoryPhotos } from './chooseStoryPhotos';
 import { StoryGallery, storyGalleryAvailable } from './StoryGallery';
@@ -16,7 +15,7 @@ import {
   MAX_STORY_ITEMS, MAX_STORY_TEXT, STORY_BACKGROUNDS, STORY_COLORS, solidPng, storyOverlaysPayload,
   type StoryItem, type StoryOverlays, type StorySticker, type StoryText,
 } from './storyOverlays';
-import { socialMediaType, submitCoffeeStory, type CoffeeStory, type SocialMedia } from './core/community-social';
+import { socialMediaType, submitCoffeeStory, type SocialMedia } from './core/community-social';
 import { normalizeSearch } from './core/deepSearch';
 
 export type StickerSource = { ref: StorySticker['ref']; id: string; label: string; note?: string };
@@ -81,13 +80,14 @@ export function StoryComposer({ owner, stickers, close, published }: {
   const [working, setWorking] = useState<'' | 'media' | 'publish'>('');
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
-  const [category, setCategory] = useState<CoffeeStory['category']>('coffee');
   const [caption, setCaption] = useState('');
   const [selected, setSelected] = useState(-1);
   const [panel, setPanel] = useState<'details' | 'text' | 'sticker'>('details');
   const [query, setQuery] = useState('');
   const [stickerKind, setStickerKind] = useState<StorySticker['ref']>('recipe');
   const [leaving, setLeaving] = useState(false);
+  const editingPanel = useRef<ScrollView>(null);
+  const showWritingField = () => editingPanel.current?.scrollTo({ y: 0, animated: false });
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
   const busy = working !== '';
@@ -154,7 +154,7 @@ export function StoryComposer({ owner, stickers, close, published }: {
     try {
       for (const d of drafts) {
         setProgress(done + 1);
-        await submitCoffeeStory(supabase, owner, d.media, category, done === 0 ? caption : '', d.silent, cleaned(d) as Record<string, unknown> | null);
+        await submitCoffeeStory(supabase, owner, d.media, 'coffee', done === 0 ? caption : '', d.silent, cleaned(d) as Record<string, unknown> | null);
         done += 1;
       }
       published(done);
@@ -238,8 +238,8 @@ export function StoryComposer({ owner, stickers, close, published }: {
   } else if (draft) {
     const text = item?.kind === 'text' ? item : undefined;
     body = (
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View testID="story-stage" style={{ flex: 1, minHeight: 200, backgroundColor: '#000000', overflow: 'hidden' }}>
+      <>
+        <View testID="story-stage" style={{ flex: 1, minHeight: 0, backgroundColor: '#000000', overflow: 'hidden' }}>
           <StagePreview draft={draft} />
           <StoryOverlayLayer overlays={draft.overlays} editable selected={selected}
             onSelect={(index) => { setSelected(index); setPanel(draft.overlays.items[index]?.kind === 'text' ? 'text' : 'details'); }}
@@ -262,10 +262,12 @@ export function StoryComposer({ owner, stickers, close, published }: {
             </View>
           ) : null}
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: '48%', backgroundColor: colors.paper }} contentContainerStyle={{ padding: 14, gap: 12 }}>
+        <ScrollView key={panel} ref={editingPanel} keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0, maxHeight: '68%', backgroundColor: colors.paper, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}
+          contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 12, gap: 10 }}>
           {panel === 'text' && text ? (
             <View testID="story-text-panel" style={{ gap: 12 }}>
-              <TextInput accessibilityLabel={L('نص القصة', 'Story text')} value={text.text} multiline autoFocus maxLength={MAX_STORY_TEXT} editable={!busy}
+              <TextInput accessibilityLabel={L('نص القصة', 'Story text')} value={text.text} multiline autoFocus onFocus={showWritingField} maxLength={MAX_STORY_TEXT} editable={!busy}
                 onChangeText={(value) => patchItem(selected, { text: value })} placeholder={L('اكتب هنا…', 'Type here…')} placeholderTextColor={colors.muted}
                 style={[styles.input, { minHeight: 64, textAlign: ar ? 'right' : 'left', textAlignVertical: 'top' }]} />
               <Swatches values={STORY_COLORS} value={text.color} label={L('لون النص', 'Text colour')} onChange={(color) => patchItem(selected, { color })} />
@@ -299,10 +301,9 @@ export function StoryComposer({ owner, stickers, close, published }: {
             </View>
           ) : (
             <View style={{ gap: 12 }}>
+              <Field label={L('وصف القصة', 'Story caption')} value={caption} onChangeText={setCaption} onFocus={showWritingField} multiline
+                maxLength={1000} editable={!busy} style={{ minHeight: 48, maxHeight: 88, textAlignVertical: 'top' }} />
               {item?.kind === 'sticker' ? <Action compact title={L('حذف الملصق المحدد', 'Delete the selected sticker')} onPress={() => removeItem(selected)} /> : null}
-              <Txt style={[styles.muted, { fontSize: 12 }]}>{L('اسحب النص أو الملصق لتحريكه. اضغط على النص لتعديله.', 'Drag text or a sticker to move it. Tap text to edit it.')}</Txt>
-              <StoryTopics value={category} onChange={setCategory} disabled={busy} />
-              <Field label={L('وصف القصة', 'Story caption')} value={caption} onChangeText={setCaption} maxLength={1000} editable={!busy} />
               <Txt style={[styles.muted, { fontSize: 13 }]}>{L('بنشر القصة، تؤكد حقك في مشاركة محتواها.', 'By publishing, you confirm you have permission to share this content.')}</Txt>
               {error ? <Txt accessibilityRole="alert" style={styles.error}>{error}</Txt> : null}
               {working === 'publish' ? <View accessibilityLiveRegion="polite" style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}><ActivityIndicator size="small" color={colors.teal} />
@@ -314,26 +315,30 @@ export function StoryComposer({ owner, stickers, close, published }: {
             </View>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </>
     );
   }
 
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={leave} statusBarTranslucent>
       <SafeAreaProvider>
-        <SafeAreaView testID="story-composer" accessibilityViewIsModal style={{ flex: 1, backgroundColor: '#0E0B09' }}>
-          <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}>{body}</View>
-          {leaving ? (
-            <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: '#000000B3', alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
-              <View testID="story-discard" style={[styles.card, { width: '100%', maxWidth: 420, padding: 18, gap: 12 }]}>
-                <Txt heading style={styles.subtitle}>{L('مسح مسودة القصة', 'Discard story draft')}</Txt>
-                <Txt>{L('مسح القصة التي لم تنشرها؟', 'Discard this unpublished story?')}</Txt>
-                <Action variant="primary" title={L('مسح والخروج', 'Discard and close')} onPress={close} />
-                <Action title={L('متابعة التعديل', 'Keep editing')} onPress={() => setLeaving(false)} />
+        <StatusBar barStyle="light-content" />
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          enabled={step === 'edit'} style={{ flex: 1, backgroundColor: '#0E0B09' }}>
+          <SafeAreaView testID="story-composer" accessibilityViewIsModal style={{ flex: 1, backgroundColor: '#0E0B09' }}>
+            <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }}>{body}</View>
+            {leaving ? (
+              <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: '#000000B3', alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
+                <View testID="story-discard" style={[styles.card, { width: '100%', maxWidth: 420, padding: 18, gap: 12 }]}>
+                  <Txt heading style={styles.subtitle}>{L('مسح مسودة القصة', 'Discard story draft')}</Txt>
+                  <Txt>{L('مسح القصة التي لم تنشرها؟', 'Discard this unpublished story?')}</Txt>
+                  <Action variant="primary" title={L('مسح والخروج', 'Discard and close')} onPress={close} />
+                  <Action title={L('متابعة التعديل', 'Keep editing')} onPress={() => setLeaving(false)} />
+                </View>
               </View>
-            </View>
-          ) : null}
-        </SafeAreaView>
+            ) : null}
+          </SafeAreaView>
+        </KeyboardAvoidingView>
       </SafeAreaProvider>
     </Modal>
   );

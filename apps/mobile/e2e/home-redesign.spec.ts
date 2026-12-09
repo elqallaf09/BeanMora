@@ -1,6 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { setLanguage } from './settings';
 
+test('bottom navigation paints the home indicator inset exactly once', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'This test uses Chromium safe-area emulation.');
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } });
+  await page.route('https://mobilefixture.supabase.co/**', route => route.fulfill({ json: [] }));
+  await page.goto('/');
+  const bottom = page.getByTestId('bottom-navigation');
+  await expect(bottom).toHaveCSS('padding-bottom', '34px');
+  await expect.poll(() => bottom.evaluate(bar => window.innerHeight - bar.getBoundingClientRect().bottom)).toBe(0);
+  await expect(bottom).toHaveCSS('background-color', 'rgb(243, 233, 220)');
+});
+
 for (const width of [320, 390, 834]) test(`calm home preserves branding, navigation and search at ${width}px`, async ({ page }, info) => {
   await page.setViewportSize({ width, height: width === 834 ? 600 : 844 });
   const errors: string[] = [];
@@ -16,6 +28,11 @@ for (const width of [320, 390, 834]) test(`calm home preserves branding, navigat
   await expect(page.getByTestId('home-categories').getByRole('button')).toHaveCount(4);
   await expect(page.getByTestId('home-library').getByRole('button')).toHaveCount(4);
   const bottom = page.getByTestId('bottom-navigation');
+  await expect(bottom).toHaveCSS('background-color', 'rgb(243, 233, 220)');
+  const homeLabel = bottom.getByText('الرئيسية', { exact: true });
+  const discoverLabel = bottom.getByText('اكتشف', { exact: true });
+  await expect(homeLabel).toHaveCSS('color', 'rgb(23, 107, 101)');
+  await expect(discoverLabel).toHaveCSS('color', 'rgb(107, 90, 77)');
   await expect(bottom.getByRole('button')).toHaveCount(5);
   expect(await bottom.getByRole('button').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label')))).toEqual(['الرئيسية', 'اكتشف', 'BeanMora', 'تحضير', 'حسابي']);
   const logo = bottom.getByRole('button', { name: 'BeanMora', exact: true });
@@ -26,6 +43,8 @@ for (const width of [320, 390, 834]) test(`calm home preserves branding, navigat
   // Decorative artwork must never intercept the real hero action.
   await page.getByTestId('home-hero').getByRole('button', { name: 'استكشف الآن', exact: true }).click();
   await expect(page.getByTestId('screen-beans')).toBeVisible();
+  await expect(homeLabel).toHaveCSS('color', 'rgb(107, 90, 77)');
+  await expect(discoverLabel).toHaveCSS('color', 'rgb(23, 107, 101)');
   await bottom.getByRole('button', { name: 'الرئيسية', exact: true }).click();
   await page.getByTestId('home-library').scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('home-library.png') });
@@ -48,6 +67,8 @@ for (const width of [320, 390, 834]) test(`calm home preserves branding, navigat
   await page.getByTestId('settings-screen').getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.locator('[aria-modal="true"]')).toHaveCount(0);
   await expect(page.getByTestId('home-hero')).toBeInViewport();
+  await expect(bottom).toHaveCSS('background-color', 'rgb(41, 34, 28)');
+  await expect(bottom.getByText('Home', { exact: true })).toHaveCSS('color', 'rgb(141, 211, 190)');
   await expect.poll(() => page.getByTestId('home-scroll').evaluate(node => {
     for (let current: Element | null = node; current; current = current.parentElement) if (Number(getComputedStyle(current).opacity) < 1) return false;
     return true;

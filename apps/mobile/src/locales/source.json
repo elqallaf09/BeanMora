@@ -2508,6 +2508,14 @@
     ]
   },
   {
+    "en": "Could not read the roast date or weight. Take a closer photo or enter them manually.",
+    "ar": "تعذّرت قراءة تاريخ التحميص والوزن. صوّر الملصق من قرب أو أدخلهما يدويًا.",
+    "files": [
+      "src/CoffeeLabelScanner.tsx",
+      "src/locales/reviewed.json"
+    ]
+  },
+  {
     "en": "jam",
     "ar": "مربى",
     "files": [
@@ -16220,6 +16228,14 @@
     ]
   },
   {
+    "en": "Photograph the roast date and net weight. Review the values in My Bags before saving.",
+    "ar": "صوّر تاريخ التحميص والوزن الصافي. راجع القيم في «أكياسي» قبل الحفظ.",
+    "files": [
+      "src/CoffeeLabelScanner.tsx",
+      "src/locales/reviewed.json"
+    ]
+  },
+  {
     "en": "Physical store",
     "ar": "لديها متجر فعلي",
     "files": [
@@ -17302,6 +17318,14 @@
     "files": [
       "src/AccountScreen.tsx",
       "src/localeText.ts"
+    ]
+  },
+  {
+    "en": "Read bag details",
+    "ar": "قراءة بيانات الكيس",
+    "files": [
+      "src/CoffeeLabelScanner.tsx",
+      "src/locales/reviewed.json"
     ]
   },
   {
