@@ -852,7 +852,6 @@ function Shell() {
                   openRecipe={openRecipe}
                   saveCoffee={(item) => void saveCoffee(item)}
                   saved={savedIds}
-                  loading={refreshing}
                 />
               ) : tab === 'assistant' ? (
                 <CoffeeAssistant key={userId ?? 'guest'} signedIn={!!userId} turns={assistantTurns} setTurns={setAssistantTurns} openItem={(kind,id) => void openMemberItem(kind,id)} />

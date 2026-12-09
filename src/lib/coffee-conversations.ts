@@ -8,6 +8,22 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 export const isConversationId = (value: unknown): value is string => typeof value === 'string' && uuid.test(value);
 
+type ConversationTurnConsent = { mode: string; consentGeneration?: string };
+
+/** A saved turn without its own matching receipt stays visible only to the member. */
+export function historyForConsent<T extends ConversationTurnConsent>(turns: T[], generation: string | null): T[] {
+  if (!isConversationId(generation)) return [];
+  return turns.filter(turn => turn.mode === 'ai' && turn.consentGeneration === generation).slice(-MAX_SAVED_TURNS);
+}
+
+/** Older clients use one receipt for the entire row. Only write it when it covers every AI turn. */
+export function sharedConsentGeneration(turns: ConversationTurnConsent[]): string | null {
+  const aiTurns = turns.filter(turn => turn.mode === 'ai');
+  const generation = aiTurns[0]?.consentGeneration;
+  if (!isConversationId(generation)) return null;
+  return aiTurns.every(turn => turn.consentGeneration === generation) ? generation : null;
+}
+
 /** The first question names the conversation in the list. */
 export function conversationTitle(question: string): string {
   const text = question.replace(/\s+/g, ' ').trim();

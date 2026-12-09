@@ -4,7 +4,7 @@ export const coffeeOrigins = [
   ['Colombia', 'Colombian', 'كولومبيا', 'كولومبي'],
   ['Ethiopia', 'Ethiopian', 'إثيوبيا', 'اثيوبيا', 'إثيوبي'],
   ['Indonesia', 'Indonesian', 'إندونيسيا', 'اندونيسيا'],
-  ['Kenya', 'Kenyan', 'كينيا'], ['Yemen', 'Yemeni', 'اليمن', 'يمن'],
+  ['Kenya', 'Kenyan', 'كينيا'], ['Yemen', 'Yemeni', 'اليمن', 'يمن', 'يمني', 'يمنية', 'اليمني', 'اليمنية'],
   ['Panama', 'بنما'], ['Guatemala', 'غواتيمالا'], ['Peru', 'بيرو'],
   ['Rwanda', 'رواندا'], ['Uganda', 'أوغندا'], ['India', 'الهند'],
   ['Mexico', 'المكسيك', 'مكسيك'], ['Ecuador', 'الإكوادور', 'اكوادور'],
