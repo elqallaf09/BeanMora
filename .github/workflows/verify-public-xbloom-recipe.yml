@@ -1,0 +1,37 @@
+name: Verify published xBloom recipe metadata
+on:
+  push:
+    branches: [validation/alcatel-xbloom-share-contract]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check publicly shared recipe against the tablet observation
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const response = await fetch('https://client-api.xbloom.com/RecipeDetail.html', {
+            method: 'POST', signal: AbortSignal.timeout(18000),
+            headers: {'Content-Type':'application/json', Origin:'https://share-h5.xbloom.com', Referer:'https://share-h5.xbloom.com/'},
+            body: JSON.stringify({tableIdOfRSA:'2jgBejVtsXBfuZTu3TqPOg==',interfaceVersion:19700101,skey:'testskey'})
+          });
+          assert.equal(response.status, 200);
+          const body = await response.json();
+          assert.equal(body.result, 'success');
+          assert.equal(body.recipeVo.theName, 'Proud Mary Auromar Geisha');
+          function inspect(value, path = 'detail') {
+            if (!value || typeof value !== 'object') return;
+            for (const [key, entry] of Object.entries(value)) {
+              const at = path + '.' + key;
+              if (String(entry) === '1606917' || String(entry) === '182197' || (typeof entry === 'string' && /^(us|eu|cn)$/i.test(entry))) console.log('Published route field', at, entry);
+              if (entry && typeof entry === 'object' && !Array.isArray(entry)) inspect(entry, at);
+            }
+          }
+          inspect(body);
+          console.log('Region fields', Object.keys(body).concat(Object.keys(body.recipeVo)).filter(k=>/region|area|country|district/i.test(k)));
+          const pours = body.recipeVo.pourList ?? JSON.parse(body.recipeVo.pourDataJSONStr);
+          console.log('Source pours', pours.map(p => [p.volume, p.temperature]));
+          assert.deepEqual(pours.map(p=>Number(p.volume)), [50,95,95]);
+          JS
