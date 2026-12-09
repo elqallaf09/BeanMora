@@ -11,7 +11,7 @@ mkdirSync(temp + '/core');
 prepareLocaleFixture(temp);
 for (const file of [
   'core/content-media.ts', 'core/equipment-facts.ts', 'catalog.ts', 'data.ts',
-  'guards.ts',
+  'guards.ts', 'reviewedXBloomTemperatures.ts', 'reviewedXBloomTemperatures.json',
   'sourceBrew.ts',
   'manualBrew.ts',
   'sensory.ts','core/flavor-vocabulary.ts',
@@ -26,6 +26,10 @@ for (const file of [
   'core/engine.ts',
 ]) {
   const source = readFileSync(new URL('src/' + file, root), 'utf8');
+  if (file.endsWith('.json')) {
+    writeFileSync(temp + '/' + file + '.mjs', 'export default ' + JSON.stringify(JSON.parse(source)) + ';');
+    continue;
+  }
   const code = ts
     .transpileModule(source, {
       compilerOptions: {
