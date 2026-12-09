@@ -69,7 +69,7 @@ test('buttons are teal; only an unselected choice stays outlined', async ({ page
   await detail.getByRole('button', { name: 'حوّلها لوصفة xBloom' }).click();
   const tealValue = await bg('حوّل الوصفة');
   expect(tealValue).not.toBe('rgba(0, 0, 0, 0)');
-  for (const name of ['Studio', 'دليل طريقة التحضير', 'حفظ الوصفة على الجهاز']) expect(await bg(name)).toBe(tealValue);
+  for (const name of ['Studio', 'حفظ الوصفة على الجهاز']) expect(await bg(name)).toBe(tealValue);
   // Tasting notes read in Arabic, including jam.
   await expect(detail.getByText('مربى', { exact: true })).toBeVisible();
   await expect(detail.getByText('Jam', { exact: true })).toHaveCount(0);

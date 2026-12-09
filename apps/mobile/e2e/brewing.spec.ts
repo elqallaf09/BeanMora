@@ -114,21 +114,20 @@ for (const guide of guideCases) test(`${guide.method}: Arabic guide, source unit
   await page.goto('/');
   await openRecipeLibrary(page, 'ar');
   await chooseMethod(page, 'ar', guide.label);
+  const popupPromise = page.waitForEvent('popup');
+  await page.getByRole('button', { name: /شاهد شرح التحضير على يوتيوب/ }).click();
+  const popup = await popupPromise;
+  await expect(popup).toHaveURL(`https://www.youtube.com/watch?v=${guide.video}`); await popup.close();
   const recipe = rows.find((r: any) => r.slug === guide.slug);
   await page.getByRole('button', { name: recipe.title_ar, exact: true }).click();
   await expect(page.getByText(guide.time, { exact: true }).first()).toBeVisible();
   await expect(page.getByTestId(`method-photo-${guide.method}`)).toBeVisible();
   if (guide.method === 'french_press') await expect(page.getByText('1000 ml', { exact: true })).toBeVisible();
-  if (guide.method === 'kalita_wave') await expect(page.getByText('الخطة مثال باستخدام حدود نطاق المصدر؛ اتبع النطاق والتدفق المذكورين.', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'دليل طريقة التحضير', exact: true }).click();
-  const popupPromise = page.waitForEvent('popup');
-  await page.getByRole('button', { name: /شاهد شرح التحضير على يوتيوب/ }).click();
-  const popup = await popupPromise;
-  await expect(popup).toHaveURL(`https://www.youtube.com/watch?v=${guide.video}`); await popup.close();
+  await expect(page.getByRole('button', { name: 'دليل طريقة التحضير', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 for (const width of [320, 390, 1536]) {
-  test(`Chemex ${width}: method guide, Arabic steps, gram targets and stopwatch`, async ({ page }) => {
+  test(`Chemex ${width}: method guide, Arabic steps, scaled water total and stopwatch`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     // Install before the app caches timer APIs for its press/animation handlers.
     await page.clock.install();
@@ -154,8 +153,7 @@ for (const width of [320, 390, 1536]) {
     await expect(page.getByText('عند 0:30 أضف 210 g؛ الميزان: 300 g.', { exact: true })).toBeVisible();
     await page.getByLabel('جرعة البن للحساب (g)').fill('20');
     await expect(page.getByText('إجمالي ماء التحضير: 320 g', { exact: true })).toBeVisible();
-    await expect(page.getByTestId('brew-pour-1').getByText('+40 g', { exact: true })).toBeVisible();
-    await expect(page.getByTestId('brew-pour-1').getByText('40 g', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('recipe-detail').getByText('خطة الصبات', { exact: true })).toHaveCount(0);
     await page.getByLabel('جرعة البن للحساب (g)').fill('80');
     await expect(page.getByRole('button', { name: 'ابدأ التحضير', exact: true })).toBeDisabled();
     await page.getByLabel('جرعة البن للحساب (g)').fill('20');

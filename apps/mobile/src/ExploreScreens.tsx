@@ -1664,12 +1664,6 @@ export function RoasterDetail({
             : i18nUi('لا توجد وصفات مرتبطة مسجلة حالياً.', 'No linked recipes are listed yet.')}
         </Txt>
       )}
-      {item.sourceUrl ? (
-        <SourceLink
-          title={ar ? 'مصدر معلومات المحمصة' : i18nUi('مصدر معلومات المحمصة', 'Roaster data source')}
-          url={item.sourceUrl}
-        />
-      ) : null}
       {item.verifiedAt ? (
         <Txt style={s.editorial}>
           {ar ? 'آخر تحقق: ' : i18nUi('آخر تحقق: ', 'Last checked: ')}

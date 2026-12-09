@@ -36,11 +36,11 @@ async function reply(route: Route, data: unknown[]) {
   });
 }
 
-async function openRecipe(page: Page, locale: 'ar' | 'en', width: number) {
+async function openRecipe(page: Page, locale: 'ar' | 'en', width: number, fixture: Record<string, unknown> = recipe) {
   await page.setViewportSize({ width, height: 900 });
   await page.route('https://mobilefixture.supabase.co/**', route => {
     const path = new URL(route.request().url()).pathname;
-    return reply(route, path.endsWith('/rpc/search_public_recipes') || path.endsWith('/recipes') ? [recipe] : []);
+    return reply(route, path.endsWith('/rpc/search_public_recipes') || path.endsWith('/recipes') ? [fixture] : []);
   });
   await page.goto('/');
   if (locale !== 'ar') await setLanguage(page, locale);
@@ -101,6 +101,41 @@ for (const locale of ['ar', 'en'] as const) {
       await expectNoOverflow(page);
     });
   }
+}
+
+for (const [locale, width] of [['ar', 320], ['ar', 430], ['en', 390]] as const) {
+  test(`iced recipe pairs temperature and ice and shares the displayed settings (${locale}, ${width}px)`, async ({ page }) => {
+    const source = 'https://example.com/soda-shop-swirl';
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', { value: async (payload: ShareData) => {
+        document.body.dataset.sharedSettings = payload.text;
+      } });
+    });
+    await openRecipe(page, locale, width, {
+      ...recipe, brew_method: 'xbloom', serving_style: 'iced', water_grams: null, total_time_seconds: null,
+      grinder_setting: '37', source_brew_parameters: { water_ml: 160, model: 'Studio', manual: { ice_grams: 150 },
+        pours: [{ volume: 60, temperature: 90, flow_rate: 3, pause_seconds: 0 }] },
+      sources: [{ source_name: 'Fixture', source_url: source, data_confidence: 'official' }],
+    });
+    const facts = page.getByTestId('recipe-source-facts');
+    const temp = await box(facts.getByTestId('recipe-fact-temp'));
+    const ice = await box(facts.getByTestId('recipe-fact-ice'));
+    const water = await box(facts.getByTestId('recipe-fact-drop'));
+    expect(Math.abs(temp.y - ice.y)).toBeLessThan(1);
+    expect(Math.abs(ice.width - water.width)).toBeLessThan(1);
+    expect(Math.abs(temp.width - ice.width)).toBeLessThan(1);
+    if (locale === 'ar') expect(temp.x).toBeGreaterThan(ice.x);
+    else expect(temp.x).toBeLessThan(ice.x);
+    await expect(page.getByTestId('recipe-fact-ice')).toHaveCount(1);
+    await expectNoOverflow(page);
+    await page.getByTestId('app-header').getByRole('button', { name: locale === 'ar' ? 'مشاركة' : 'Share', exact: true }).click();
+    const text = await page.locator('body').getAttribute('data-shared-settings');
+    for (const value of [locale === 'ar' ? recipe.title_ar : recipe.title, '20 g', '160 ml', '37', '90°C', '150 g', '60 ml', '3 ml/s', source]) {
+      expect(text).toContain(value);
+    }
+    expect(text).toContain(locale === 'ar' ? 'الثلج: 150 g' : 'Ice: 150 g');
+    expect(text).not.toContain('—');
+  });
 }
 
 test('resize preserves a running brew and saving still works', async ({ page }) => {

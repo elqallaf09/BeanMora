@@ -2,15 +2,14 @@ import { useLabels } from './ui';
 import { useContext } from 'react';
 import { View } from './native';
 import type { RecipeItem } from './data';
-import { manualRecipeFacts, roastAgeLabel } from './manualBrew';
+import { roastAgeLabel, type ManualRecipeFact } from './manualBrew';
 import { Language, Txt, colors, styles } from './ui';
 
 /** Extra source amounts, with separate ice, milk, and age-dependent espresso output. */
-export function ManualRecipeFacts({ recipe, compact = false }: { recipe: RecipeItem; compact?: boolean }) {
+export function ManualRecipeFacts({ recipe, facts, compact = false }: { recipe: RecipeItem; facts: ManualRecipeFact[]; compact?: boolean }) {
   const i18nUi = useLabels();
   const ar = useContext(Language) === 'ar';
   const manual = recipe.sourceBrew.manual;
-  const facts = manualRecipeFacts(recipe, ar);
   const ages = recipe.method === 'espresso' ? manual?.yield_by_roast_age : undefined;
   if (!facts.length && !ages?.length) return null;
   const scalarBasis = ar ? manual?.scalar_yield_basis_ar || manual?.scalar_yield_basis : manual?.scalar_yield_basis;
