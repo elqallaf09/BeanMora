@@ -30,7 +30,7 @@ export const labelInstructions = [
   '- roaster: the roasting company brand as printed. Logos are often stylised: use the most complete spelling found anywhere in the photo, including a shop or price sticker, and never drop a final letter.',
   '- origin: growing country in English (for example Ethiopia). If several countries are printed (a blend), list them separated by ", ". region: growing region/zone/farm area as printed.',
   '- variety, process, roast: as printed, translated to plain English terms when the print is in another language (for example washed, natural, honey, anaerobic; light, medium, dark). Keep unusual process names verbatim.',
-  '- roast_date: only an explicit roast date, formatted YYYY-MM-DD when day, month and year are all printed; otherwise as printed. Never use best-before or packing dates.',
+  '- roast_date: only an explicit roast date, formatted YYYY-MM-DD only when day, month and year are all printed and unambiguous. Otherwise return the printed text, including any short year. Never guess the order of a numeric day and month. Never use best-before or packing dates.',
   '- altitude: as printed, with its unit (for example 1900 masl). weight: net weight as printed (for example 250 g).',
   '- price: the retail price as printed on the bag or a price sticker, with its currency as printed (for example KWD 5.500). Empty when no price is printed.',
   '- notes: tasting/flavour notes as printed, one item each, in the language printed on the bag.',

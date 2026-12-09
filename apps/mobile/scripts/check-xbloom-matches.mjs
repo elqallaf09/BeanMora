@@ -31,7 +31,7 @@ const { loadXBloomMatches } = await import(pathToFileURL(temp+'/useXBloomMatches
 const { mapCoffee, mapRecipe } = await import(pathToFileURL(temp+'/data.mjs').href);
 const { parseGrinderContext, emptyGrinderContext } = await import(pathToFileURL(temp+'/core/grinder-context.mjs').href);
 const { parseOutcome } = await import(pathToFileURL(temp+'/core/outcome.mjs').href);
-const { readCoffeeLabel, hasCoffeeLabelFacts } = await import(pathToFileURL(temp+'/coffeeLabel.mjs').href);
+const { readCoffeeLabel, hasCoffeeLabelFacts, originFromCoffeeName } = await import(pathToFileURL(temp+'/coffeeLabel.mjs').href);
 const { coffeeLabelMatchParams, loadCoffeeLabelMatches } = await import(pathToFileURL(temp+'/coffeeLabelMatches.mjs').href);
 const { readCoffeeOcrEvent } = await import(pathToFileURL(temp+'/coffeeOcr.mjs').href);
 const BEAN = '22222222-2222-4222-8222-222222222222';
@@ -216,4 +216,12 @@ test('empty match data makes no detail request and lookup failures never become 
   assert.deepEqual(await loadXBloomMatches(db(async()=>{count++;return json([]);}),coffee,'all','en',new AbortController().signal),{matches:[],recipes:[]});
   assert.equal(count,1);
   await assert.rejects(loadXBloomMatches(db(async()=>new Response('{"message":"unavailable"}',{status:400})),coffee,'all','en',new AbortController().signal));
+});
+
+test('Yemeni bag and coffee names preserve a single origin without guessing from a roaster or blend', () => {
+  assert.equal(readCoffeeLabel('المنشأ: يمني حراز').origin, 'Yemen');
+  for (const name of ['يمني حراز', 'بن يمني حراز', 'Yemeni Haraz', 'Yemen – Haraz'])
+    assert.equal(originFromCoffeeName(name), 'Yemen');
+  for (const name of ['محمصة اليمن', 'Yemen Coffee Roasters', 'Yemen / Peru', 'جوز الهند', 'حراز'])
+    assert.equal(originFromCoffeeName(name), '');
 });

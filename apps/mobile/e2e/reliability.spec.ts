@@ -250,6 +250,50 @@ test('guest login returns to the chosen brew review without writing a result aut
   expect(writes).toBe(0);
 });
 
+test('scanner shows the printed short year in Arabic and suppresses stale freshness advice', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T12:00:00Z'));
+  let roastDate = '١ ديسمبر ٢٥';
+  await page.route('https://mobilefixture.supabase.co/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    const auth = authReply(route, path);
+    if (auth) return auth;
+    if (path.endsWith('/functions/v1/coffee-label-reader')) {
+      expect(route.request().headers()['x-label-consent']).toBe('openai-label-v1:allow');
+      return reply(route, { api: 1, reading: { fields: {
+        origin: { value: 'Yemen', confidence: 'high' }, roast_date: { value: roastDate, confidence: 'high' },
+      }, notes: { value: [], confidence: 'high' } } });
+    }
+    return reply(route, path.endsWith('/beans') ? [bean] : []);
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'حسابي', exact: true }).click();
+  await signIn(page);
+  await expect(page.getByTestId('account-screen')).toBeVisible();
+  await openRecipeLibrary(page, 'ar');
+  await page.getByRole('button', { name: 'صوّر البن واختر الوصفة', exact: true }).click();
+  const panel = page.getByTestId('coffee-label-scanner');
+  await panel.getByRole('button', { name: 'موافق، فعّلها', exact: true }).click();
+  const photo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6khAAAAAASUVORK5CYII=', 'base64');
+  async function readPhoto() {
+    const chooser = page.waitForEvent('filechooser');
+    await panel.getByRole('button', { name: 'اختيار صورة', exact: true }).click();
+    await (await chooser).setFiles({ name: 'label.png', mimeType: 'image/png', buffer: photo });
+  }
+  const summary = panel.getByTestId('coffee-label-summary');
+  await readPhoto();
+  await expect(summary).toContainText('قبل 365 يوم');
+  await expect(summary).not.toContainText('محمّص اليوم');
+  await expect(summary).not.toContainText('طازج جدًا');
+  roastDate = 'Nov 20 25';
+  await readPhoto();
+  await expect(summary).toContainText(roastDate);
+  await expect(summary).not.toContainText('قبل');
+  roastDate = 'Dec 1 26';
+  await readPhoto();
+  await expect(summary).toContainText('محمّص اليوم');
+  await expect(summary).toContainText('طازج جدًا');
+});
+
 test('bag serving filters find a recipe beyond page one and Arabic decimal weights stay exact', async ({ page }) => {
   const bag = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', legacy_bean_id: bean.id, roasted_product_id: null, preferred_recipe_id: null, remaining_weight_grams: 100, original_weight_grams: 250, opened_at: null, updated_at: '2026-10-06T00:00:00Z', created_at: '2026-10-06T00:00:00Z', brew_count: 0 };
   const calls: URL[] = []; const writes: any[] = [];
@@ -259,7 +303,14 @@ test('bag serving filters find a recipe beyond page one and Arabic decimal weigh
     const url = new URL(route.request().url()); const path = url.pathname;
     const auth = authReply(route, path); if (auth) return auth;
     if (path.endsWith('/user_bean_inventory')) {
-      if (route.request().method() === 'PATCH') { writes.push(route.request().postDataJSON()); return reply(route, []); }
+      if (route.request().method() === 'PATCH') {
+        expect(url.searchParams.get('id')).toBe('eq.' + bag.id);
+        expect(url.searchParams.get('user_id')).toBe('eq.' + user.id);
+        const patch = route.request().postDataJSON();
+        writes.push(patch);
+        Object.assign(bag, patch);
+        return reply(route, { id: bag.id });
+      }
       expect(url.searchParams.get('archived_at')).toBe('is.null');
       return reply(route, [bag]);
     }
@@ -284,6 +335,7 @@ test('bag serving filters find a recipe beyond page one and Arabic decimal weigh
   await page.getByRole('button', { name: 'الرئيسية', exact: true }).click();
   await page.getByRole('button', { name: /^أكياسي —/ }).click();
   await page.getByRole('button', { name: 'تعديل بيانات الكيس', exact: true }).click();
+  await page.getByLabel('تاريخ التحميص YYYY-MM-DD', { exact: true }).fill('2025-12-01');
   await page.getByLabel('وزن الكيس الأصلي (غرام)', { exact: true }).fill('٢٥٠٫٥');
   await page.getByLabel('الكمية المتبقية (غرام)', { exact: true }).fill('٣٠٠');
   await page.getByRole('button', { name: 'حفظ', exact: true }).click();
@@ -294,7 +346,94 @@ test('bag serving filters find a recipe beyond page one and Arabic decimal weigh
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0].original_weight_grams).toBe(250.5);
   expect(writes[0].remaining_weight_grams).toBe(18.5);
+  await expect(page.getByRole('button', { name: 'تعديل بيانات الكيس', exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /^أكياسي —/ }).click();
+  await page.getByRole('button', { name: 'تعديل بيانات الكيس', exact: true }).click();
+  await expect(page.getByLabel('تاريخ التحميص YYYY-MM-DD', { exact: true })).toHaveValue('2025-12-01');
+  await expect(page.getByLabel('وزن الكيس الأصلي (غرام)', { exact: true })).toHaveValue('250.5');
 });
+
+for (const reader of ['device', 'smart'] as const) {
+  test(`scanned bag details can be reviewed, saved and reopened using the ${reader} reader`, async ({ page }) => {
+    test.setTimeout(120000);
+    const bag = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', user_id: user.id,
+      legacy_bean_id: bean.id, roasted_product_id: null, original_weight_grams: 150,
+      remaining_weight_grams: 70, roast_date: '2024-09-10', opened_at: null,
+      updated_at: '2025-01-15T12:00:00Z', created_at: '2025-01-15T12:00:00Z', brew_count: 0 };
+    let writes = 0, remoteReads = 0;
+    await page.route('https://mobilefixture.supabase.co/**', route => {
+      const url = new URL(route.request().url());
+      const auth = authReply(route, url.pathname);
+      if (auth) return auth;
+      if (url.pathname.endsWith('/coffee-label-reader') && route.request().method() === 'POST') {
+        remoteReads++;
+        expect(reader).toBe('smart');
+        expect(route.request().headers()['x-label-consent']).toBe('openai-label-v1:allow');
+        return reply(route, { api: 1, reading: { fields: {
+          roast_date: { value: '03/04/25', confidence: 'high' }, weight: { value: '٠٫٢٥٠٥ كغ', confidence: 'high' },
+        }, notes: { value: [] } } });
+      }
+      if (url.pathname.endsWith('/user_bean_inventory')) {
+        expect(url.searchParams.get('user_id')).toBe('eq.' + user.id);
+        if (route.request().method() === 'PATCH') {
+          expect(url.searchParams.get('id')).toBe('eq.' + bag.id);
+          writes++;
+          Object.assign(bag, route.request().postDataJSON());
+          return reply(route, { id: bag.id });
+        }
+        return reply(route, [bag]);
+      }
+      return reply(route, url.pathname.endsWith('/beans') ? [bean] : []);
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'حسابي', exact: true }).click();
+    await signIn(page);
+    await expect(page.getByTestId('account-screen')).toBeVisible();
+    async function editBag() {
+      await page.getByRole('button', { name: 'الرئيسية', exact: true }).click();
+      await page.getByRole('button', { name: /^أكياسي —/ }).click();
+      await page.getByRole('button', { name: 'تعديل بيانات الكيس', exact: true }).click();
+    }
+    await editBag();
+    const scan = page.getByRole('button', { name: 'قراءة بيانات الكيس', exact: true });
+    const panel = page.getByTestId('coffee-label-scanner');
+    await scan.click();
+    await panel.getByRole('button', { name: 'إغلاق', exact: true }).click();
+    const weight = page.getByLabel('وزن الكيس الأصلي (غرام)', { exact: true });
+    const date = page.getByLabel('تاريخ التحميص YYYY-MM-DD', { exact: true });
+    await expect(weight).toHaveValue('150');
+    await scan.click();
+    await panel.getByRole('button', { name: reader === 'device' ? 'لا، على جهازي فقط' : 'موافق، فعّلها', exact: true }).click();
+    const image = await page.evaluate(() => {
+      const canvas = document.createElement('canvas'); canvas.width = 1300; canvas.height = 500;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 1300, 500); ctx.fillStyle = 'black'; ctx.font = '52px Arial';
+      ['Test Estate Coffee', 'Roast date: Nov 20 25', 'Net weight: 250.5 g'].forEach((line, i) => ctx.fillText(line, 60, 100 + 125 * i));
+      return canvas.toDataURL().split(',')[1];
+    });
+    const chooser = page.waitForEvent('filechooser');
+    await panel.getByRole('button', { name: 'اختيار صورة', exact: true }).click();
+    await (await chooser).setFiles({ name: 'inventory.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64') });
+    if (reader === 'device') await panel.getByRole('button', { name: 'قراءة الصورة كاملة', exact: true }).click();
+    await expect(panel).toHaveCount(0, { timeout: 90000 });
+    const expectedDate = reader === 'device' ? '2025-11-20' : '2024-09-10';
+    await expect(date).toHaveValue(expectedDate);
+    await expect(weight).toHaveValue('250.5');
+    await expect(page.getByLabel('الكمية المتبقية (غرام)', { exact: true })).toHaveValue('70');
+    expect(remoteReads).toBe(reader === 'device' ? 0 : 1);
+    expect(writes).toBe(0);
+    await weight.fill('٢٤٩٫٥');
+    await page.getByRole('button', { name: 'حفظ', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'تعديل بيانات الكيس', exact: true })).toBeVisible();
+    expect(writes).toBe(1);
+    await page.reload();
+    await editBag();
+    await expect(date).toHaveValue(expectedDate);
+    await expect(weight).toHaveValue('249.5');
+    await expect(page.getByLabel('الكمية المتبقية (غرام)', { exact: true })).toHaveValue('70');
+  });
+}
 
 test('device storage failure is visible and does not report a recipe as saved', async ({ page }) => {
   await page.addInitScript(() => {

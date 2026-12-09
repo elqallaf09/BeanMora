@@ -3283,5 +3283,8 @@
   "No coffee found with tasting note “{0}”.": "Nessun caffè con note di «{0}».",
   "No coffee found for “{0}”.": "Nessun caffè corrisponde a «{0}».",
   "Search in recipes": "Cerca nelle ricette",
-  "jam": "confettura"
+  "jam": "confettura",
+  "Read bag details": "Leggi i dati della confezione",
+  "Photograph the roast date and net weight. Review the values in My Bags before saving.": "Fotografa la data di tostatura e il peso netto. Controlla i valori nelle tue confezioni prima di salvare.",
+  "Could not read the roast date or weight. Take a closer photo or enter them manually.": "Impossibile leggere la data di tostatura o il peso. Scatta una foto più ravvicinata o inserisci i dati a mano."
 }
