@@ -38,6 +38,24 @@ class RecipeLinksModule : Module() {
       }
     }
 
+    AsyncFunction("openPublishedRecipe") { tableId: String, creatorId: String ->
+      val positiveId = Regex("[1-9][0-9]{0,15}")
+      require(positiveId.matches(tableId) && positiveId.matches(creatorId))
+      val uri = Uri.Builder().scheme("xcoffee").authority("xcoffeetest.chisalsoft.co")
+        .path("/recipe").appendQueryParameter("tableId", tableId)
+        .appendQueryParameter("memberId", creatorId).appendQueryParameter("region", "us").build()
+      val intent = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+        .setPackage(XBLOOM_PACKAGE)
+      try {
+        appContext.throwingActivity.startActivity(intent)
+        true
+      } catch (_: ActivityNotFoundException) {
+        false
+      } catch (_: SecurityException) {
+        false
+      }
+    }
+
     AsyncFunction("copyAndOpen") { url: String ->
       recipeUri(url)
       val activity = appContext.throwingActivity

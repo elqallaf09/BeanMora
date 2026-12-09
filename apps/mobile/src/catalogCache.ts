@@ -1,3 +1,4 @@
+import { withReviewedXBloomTemperatures } from './reviewedXBloomTemperatures';
 import type { Bundle, CoffeeItem, RecipeItem } from './data';
 import { emptyProfile, isMethod } from './core/engine';
 import type { Locale } from './localeText';
@@ -115,7 +116,7 @@ export function decodeCatalog(value: string | null, project: string, locale: Loc
       || !Array.isArray(c.data?.coffees) || !c.data.coffees.every(validCoffee)
       || !Array.isArray(c.data?.recipes) || !c.data.recipes.every(validRecipe)
       || !Number.isFinite(c.data.recipeTotal) || c.data.recipeTotal < 0) return null;
-    return { savedAt: c.savedAt, data: { coffees: c.data.coffees, recipes: c.data.recipes,
+    return { savedAt: c.savedAt, data: { coffees: c.data.coffees, recipes: c.data.recipes.map(withReviewedXBloomTemperatures),
       recipeTotal: c.data.recipeTotal, limited: c.data.limited === true, warnings: false,
       profile: emptyProfile(), savedBeanIds: [] } };
   } catch { return null; }

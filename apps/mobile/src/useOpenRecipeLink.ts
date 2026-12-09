@@ -1,10 +1,11 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Alert, Linking, Platform, Share } from './native';
 import { useLabels } from './ui';
-import { isXBloomRecipeUrl } from './xbloomRecipeUrl';
+import { isXBloomRecipeUrl, resolveXBloomRecipe } from './xbloomRecipeUrl';
 
 type RecipeLinks = {
   openRecipe(url: string): Promise<'opened' | 'paste' | 'unavailable'>;
+  openPublishedRecipe?(tableId: string, creatorId: string): Promise<boolean>;
   copyAndOpen(url: string): Promise<void>;
 };
 
@@ -18,6 +19,10 @@ export function useOpenRecipeLink() {
     const links = requireOptionalNativeModule<RecipeLinks>('BeanMoraRecipeLinks');
     const result = links ? await links.openRecipe(url) : 'unavailable';
     if (result === 'opened') return;
+    if (result === 'paste' && links?.openPublishedRecipe) {
+      const recipe = await resolveXBloomRecipe(url);
+      if (recipe && await links.openPublishedRecipe(recipe.tableId, recipe.creatorId).catch(() => false)) return;
+    }
 
     const showError = () => Alert.alert(L('تعذّر فتح رابط الوصفة.', 'Could not open the recipe link.'));
     const canPaste = result === 'paste' && links !== null;
