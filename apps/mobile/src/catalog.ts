@@ -241,6 +241,11 @@ export function loadEquipment(
   cache.set(locale, { at: Date.now(), request });
   return request;
 }
+const genericEquipmentDescriptions = new Set([
+  'Coffee equipment. Check the manufacturer instructions for operation, capacity and compatibility.',
+  'أداة لتحضير القهوة. راجع تعليمات المصنع للتشغيل والسعة والتوافق.',
+]);
+
 async function readEquipment(
   db: SupabaseClient,
   locale: Locale = 'en',
@@ -271,11 +276,15 @@ async function readEquipment(
     } | null;
     const photos = reviewedEquipmentGallery(row.specifications ?? {}, locale);
     const cover = licensedCatalogImage(row.image_url, row.image_usage_status, row.image_permission_ref);
+    const modelDescription = (value: string) =>
+      row.category === 'grinder' && genericEquipmentDescriptions.has(value.trim()) ? '' : value;
+    const descriptionAr = modelDescription(translated && c.description_ar || '');
+    const descriptionEn = modelDescription(translated && c.description_en || row.description || row.notes || '');
     return {
       id: row.id,
       localeContent: {
-        ar: { name: translated && c.name_ar ? c.name_ar : catalogName(row.name, 'ar'), description: translated && c.description_ar ? c.description_ar : '' },
-        en: { name: row.name, description: translated && c.description_en ? c.description_en : row.description || row.notes || '' },
+        ar: { name: translated && c.name_ar ? c.name_ar : catalogName(row.name, 'ar'), description: descriptionAr },
+        en: { name: row.name, description: descriptionEn },
       },
       name:
         locale === 'ar' && translated && c.name_ar
@@ -284,14 +293,7 @@ async function readEquipment(
       originalName: row.name,
       brand: brand?.name ?? '',
       category: row.category,
-      description:
-        locale === 'ar'
-          ? translated && c.description_ar
-            ? c.description_ar
-            : ''
-          : translated && c.description_en
-            ? c.description_en
-            : row.description || row.notes || '',
+      description: locale === 'ar' ? descriptionAr : descriptionEn,
       specifications:
         row.specifications &&
         typeof row.specifications === 'object' &&
