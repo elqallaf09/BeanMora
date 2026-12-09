@@ -1,5 +1,6 @@
 import { openCoffeeShortcut } from './navigation';
 import { setLanguage } from './settings';
+import { METHODS, METHOD_NAMES } from '../src/core/engine';
 import { test, expect, type Page, type Route } from "@playwright/test";
 
 const user = {
@@ -72,6 +73,37 @@ function authentication(path: string) {
       ? user
       : null;
 }
+for (const [label, expectedMethod] of [["V60", "v60"], ["ترشيح يدوي", "pour_over"]] as const) {
+  test(`Arabic recipe form saves ${label} with its own brew method`, async ({ page }) => {
+    const savedMethods: string[] = [];
+    await page.route("https://mobilefixture.supabase.co/**", async route => {
+      const path = new URL(route.request().url()).pathname;
+      const auth = authentication(path);
+      if (auth) return reply(route, auth);
+      if (path.endsWith("/rpc/submit_member_recipe")) {
+        const { p_id, p_payload } = route.request().postDataJSON();
+        savedMethods.push(p_payload.method);
+        return reply(route, p_id);
+      }
+      return reply(route, []);
+    });
+    await signedIn(page);
+    await more(page, "Add recipe");
+    await setLanguage(page, "ar");
+
+    const choices = page.getByTestId("contribution-method-choices");
+    await expect(choices.getByRole("button")).toHaveText(METHODS.map(method => METHOD_NAMES.ar[method]));
+    await choices.getByRole("button", { name: label, exact: true }).click();
+    await page.getByLabel("اسم الوصفة", { exact: true }).fill("وصفة تجريبية");
+    await page.getByLabel("جرعة البن (غرام)", { exact: true }).fill("١٥");
+    await page.getByLabel("كمية الماء أو المشروب (غرام)", { exact: true }).fill("٢٥٠");
+    await page.getByLabel("خطوات التحضير — كل خطوة في سطر", { exact: true }).fill("أضف الماء بالتدريج");
+    await page.getByRole("button", { name: "حفظ", exact: true }).click();
+    await expect(page.getByRole("alert")).toContainText("تم حفظ الوصفة");
+    expect(savedMethods).toEqual([expectedMethod]);
+  });
+}
+
 for (const kind of ["recipe", "bean"] as const)
   test(`member ${kind}: validated photo and complete details, failed save retries the same submission`, async ({
     page,

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { METHODS, METHOD_NAMES } from "./recommendations/engine";
 
 export type ContributionKind = "recipe" | "bean";
 export type ContributionField = {
@@ -8,7 +9,7 @@ export type ContributionField = {
   required?: boolean;
   numeric?: boolean;
   multiline?: boolean;
-  choices?: readonly (readonly [string, string, string])[];
+  choices?: readonly (readonly [value: string, ar: string, en: string, ja?: string])[];
 };
 export const contributionFields: Record<ContributionKind, ContributionField[]> =
   {
@@ -19,15 +20,12 @@ export const contributionFields: Record<ContributionKind, ContributionField[]> =
         ar: "طريقة التحضير",
         en: "Brew method",
         required: true,
-        choices: [
-          ["v60", "ترشيح يدوي", "V60"],
-          ["espresso", "إسبريسو", "Espresso"],
-          ["xbloom", "إكس بلوم", "xBloom"],
-          ["aeropress", "إيروبرس", "AeroPress"],
-          ["french_press", "فرنش برس", "French press"],
-          ["cold_brew", "تحضير بارد", "Cold brew"],
-          ["moka_pot", "موكا بوت", "Moka pot"],
-        ],
+        choices: METHODS.map(method => [
+          method,
+          METHOD_NAMES.ar[method],
+          METHOD_NAMES.en[method],
+          METHOD_NAMES.ja[method],
+        ] as const),
       },
       { key: "roaster_name", ar: "المحمصة", en: "Roaster" },
       { key: "coffee_name", ar: "اسم البن", en: "Coffee name" },

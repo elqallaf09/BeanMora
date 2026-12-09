@@ -1,4 +1,4 @@
-import type { Caveat, Reason, Method } from './core/engine';
+import { METHOD_NAMES, type Caveat, type Reason, type Method } from './core/engine';
 import type { Outcome, SaveError } from './core/outcome';
 import { localizedRecords, type Locale } from './localeText';
 export type { Locale } from './localeText';
@@ -85,11 +85,7 @@ const ja: Record<keyof typeof en, string> = {
   setup: '接続設定が利用できません', setupNote: '接続設定が含まれていません。BeanMoraを最新バージョンに更新して、もう一度開いてください。',
 };
 export const copy = localizedRecords({ en, ar, ja });
-export const methods: Record<Locale, Record<Method, string>> = localizedRecords({
-  ja: { v60: 'V60', espresso: 'エスプレッソ', xbloom: 'xBloom', aeropress: 'エアロプレス', chemex: 'ケメックス', french_press: 'フレンチプレス', cold_brew: 'コールドブリュー', moka_pot: 'モカポット', origami: 'ORIGAMI', kalita_wave: 'カリタウェーブ', april: 'April', orea: 'OREA', switch: 'ハリオスイッチ', pour_over: 'ハンドドリップ', auto_drip: '自動ドリップ' },
-  en: { v60: 'V60', espresso: 'Espresso', xbloom: 'xBloom', aeropress: 'AeroPress', chemex: 'Chemex', french_press: 'French press', cold_brew: 'Cold brew', moka_pot: 'Moka pot', origami: 'Origami', kalita_wave: 'Kalita Wave', april: 'April', orea: 'OREA', switch: 'Hario Switch', pour_over: 'Pour over', auto_drip: 'Auto drip' },
-  ar: { v60: 'V60', espresso: 'إسبريسو', xbloom: 'xBloom', aeropress: 'إيروبرس', chemex: 'كيمكس', french_press: 'فرنش برس', cold_brew: 'كولد برو', moka_pot: 'موكا بوت', origami: 'أوريغامي', kalita_wave: 'كاليتا ويف', april: 'إبريل', orea: 'OREA', switch: 'هاريو سويتش', pour_over: 'ترشيح يدوي', auto_drip: 'تقطير آلي' },
-});
+export const methods: Record<Locale, Record<Method, string>> = localizedRecords(METHOD_NAMES);
 export const reasons: Record<Locale, Record<Reason, string>> = localizedRecords({
   ja: { method: '好みの抽出方法', gearMethod: 'お持ちの器具に合う', flavor: '好みの風味に合う', roast: '好みの焙煎度', inventory: '在庫にあるコーヒー', exactEquipment: '記録した器具が一致', beginner: '初心者向け', ownSuccess: '前回気に入ったレシピ', community: 'コミュニティの好評価' },
   en: { method: 'Preferred brew method', gearMethod: 'Fits your brewing gear', flavor: 'Matches your flavor preferences', roast: 'Preferred roast family', inventory: 'Coffee in your inventory', exactEquipment: 'Recorded equipment matches', beginner: 'Beginner-friendly label', ownSuccess: 'You last enjoyed this recipe', community: 'Positive community evidence' },
