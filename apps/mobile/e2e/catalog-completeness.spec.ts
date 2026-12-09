@@ -313,3 +313,49 @@ test('a roaster opens its full illustrated coffee list even when the global prev
   await list.getByRole('button', { name: 'العوام', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'العوام', exact: true })).toBeVisible();
 });
+
+
+for (const logoState of ['available', 'broken', 'absent'] as const) {
+  test(`roaster cards show only their own logo when it is ${logoState}`, async ({ page }) => {
+    const id = '99999999-9999-4999-8999-999999999999';
+    const logoUrl = 'https://image-fixture.test/kiffa-logo.png';
+    const roaster = {
+      id, slug: 'kiffa', name_ar: 'كفّة', name_en: 'Kiffa', country: 'SA', requires_review: false,
+      logo_url: logoState === 'absent' ? null : logoUrl,
+      logo_usage_status: 'rights_confirmed', logo_permission_ref: 'fixture-only',
+    };
+    const coffee = { ...bean, name_ar: 'العوام', roaster_id: id, roaster };
+    if (logoState !== 'absent') {
+      await page.route(logoUrl, route => logoState === 'broken' ? route.abort() : route.fulfill({
+        contentType: 'image/png',
+        body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/iXkAAAAASUVORK5CYII=', 'base64'),
+      }));
+    }
+    await page.route('https://mobilefixture.supabase.co/**', route => {
+      const { pathname } = new URL(route.request().url());
+      const rows = pathname.endsWith('/roasters') ? [roaster] : pathname.endsWith('/beans') ? [coffee] : [];
+      return route.fulfill({ json: rows });
+    });
+
+    await page.goto('/');
+    await page.getByTestId('library-navigation').getByRole('button', { name: 'المحامص', exact: true }).click();
+    const card = page.getByTestId('roasters-scroll').getByRole('button', { name: 'كفّة', exact: true });
+    await expect(card.getByText('العوام', { exact: true })).toBeVisible();
+    await expect(card.getByTestId('coffee-fallback-art')).toHaveCount(0);
+    await expect(card.getByText('صورة توضيحية · BeanMora', { exact: true })).toHaveCount(0);
+    if (logoState === 'available') {
+      await expect(card.getByTestId('roaster-logo')).toHaveCount(1);
+      await expect(card.getByLabel('شعار كفّة')).toBeVisible();
+    } else {
+      await expect(card.getByTestId('roaster-logo')).toHaveCount(0);
+    }
+
+    await card.click();
+    const list = page.getByTestId('roaster-coffees');
+    await expect(list.getByRole('button', { name: 'العوام', exact: true })).toBeVisible();
+    if (logoState !== 'absent') {
+      await expect(list.getByTestId('coffee-fallback-art')).toHaveCount(0);
+      await expect(list.getByTestId('roaster-logo')).toHaveCount(logoState === 'available' ? 1 : 0);
+    }
+  });
+}

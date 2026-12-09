@@ -165,6 +165,7 @@ export function CoffeeCard({
   const ar = locale === 'ar';
   const L = useLabels();
   const motion = usePressMotion();
+  const hasPhoto = Boolean(item.imageUrl || item.images.length);
   return (
     <Animated.View style={[s.coffeeCard, { width }, motion.style]}>
       <Pressable
@@ -177,7 +178,7 @@ export function CoffeeCard({
       >
         <View
           style={{
-            height: item.imageUrl || item.images.length
+            height: hasPhoto
               ? Math.max(120, Math.min(185, width * 0.8))
               : 86,
             overflow: 'hidden',
@@ -188,13 +189,16 @@ export function CoffeeCard({
             uri={item.imageUrl}
             uris={item.images}
             kind={item.imageKind}
-            logo={item.logoUrl}
-            logoName={item.roaster ?? ''}
+            fallback={item.logoUrl ? (
+              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                <RoasterLogo uri={item.logoUrl} name={item.roaster ?? ''} size={54} />
+              </View>
+            ) : undefined}
           />
         </View>
         <View style={s.coffeeCopy}>
           <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
-            <RoasterLogo uri={item.logoUrl} name={item.roaster ?? ''} size={22} />
+            {hasPhoto ? <RoasterLogo uri={item.logoUrl} name={item.roaster ?? ''} size={22} /> : null}
             <Txt numberOfLines={1} style={[s.coffeeFlavors, { flex: 1 }]}>
               {item.roaster}
             </Txt>

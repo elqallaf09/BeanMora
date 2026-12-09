@@ -1479,17 +1479,7 @@ export function RoasterDirectory({
           style={styles.card}
         >
           <View style={s.cardTop}>
-            <View style={{ width: 74, height: 74 }}>
-              {/* With a logo: our illustration carries the roaster's mark.
-                  Without one: the roaster's first coffee photo, as before. */}
-              <CoffeePhoto
-                uri={r.logoUrl ? undefined : grouped.get(r.id)?.[0]?.imageUrl}
-                seed={r.id}
-                logo={r.logoUrl}
-                logoName={r.name}
-                logoSize={46}
-              />
-            </View>
+            <RoasterLogo uri={r.logoUrl} name={r.name} size={74} />
             <View style={{ flex: 1 }}>
               <Txt style={s.cardName}>{r.name}</Txt>
               <Txt style={styles.muted}>{countryLabel(r.country, locale)}</Txt>
@@ -1503,9 +1493,11 @@ export function RoasterDirectory({
             <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8 }}>
               {grouped.get(r.id)!.slice(0, 3).map(coffee => (
                 <View key={coffee.kind + coffee.id} style={{ flex: 1, maxWidth: 140, gap: 4 }}>
-                  <View style={{ height: 80, borderRadius: 10, overflow: 'hidden' }}>
-                    <CoffeePhoto uri={coffee.imageUrl} uris={coffee.images} kind={coffee.imageKind} />
-                  </View>
+                  {coffee.imageUrl || coffee.images.length > 0 ? (
+                    <View style={{ height: 80, borderRadius: 10, overflow: 'hidden' }}>
+                      <CoffeePhoto uri={coffee.imageUrl} uris={coffee.images} kind={coffee.imageKind} fallback={false} />
+                    </View>
+                  ) : null}
                   <Txt numberOfLines={2} style={{ fontSize: 12 }}>{coffee.name}</Txt>
                 </View>
               ))}
@@ -1568,7 +1560,7 @@ export function RoasterDetail({
   return (
     <ScrollView testID="roaster-profile" contentContainerStyle={[coffeeStyles.page, { maxWidth: 780 }]}>
       <View style={s.roasterHero}>
-        {item.logoUrl ? <RoasterLogo uri={item.logoUrl} name={item.name} size={64} /> : <Icon name="bean" size={42} color="#FFF" />}
+        <RoasterLogo uri={item.logoUrl} name={item.name} size={64} />
         <Txt heading style={[styles.title, { color: '#FFF' }]}>
           {item.name}
         </Txt>
