@@ -12,16 +12,13 @@ import { coffeeStyles } from "./CoffeeScreens";
 import { SourceLink } from "./SourceLink";
 import { GuidedBrew } from "./GuidedBrew";
 import { RecipeVisual } from "./RecipeVisual";
+import { recipeOverview, preferredRecipeSource, type RecipeOverviewFact } from "./recipeOverview";
 import { ManualRecipeFacts } from "./ManualRecipeFacts";
 import { XBloomConversion } from "./XBloomConversion";
 import { convertibleToXBloom } from "./xbloomGenerator";
 import {
-  doseLabel,
   recipeTitle,
   shortRecipeTitle,
-  timeLabel,
-  waterLabel,
-  temperatureLabel,
 } from "./manualBrew";
 import { FlavorNotes } from "./SensoryProfile";
 import {
@@ -31,7 +28,6 @@ import {
   Txt,
   colors,
   styles,
-  type IconName,
 } from "./ui";
 
 export function RecipeDetail({
@@ -64,73 +60,13 @@ export function RecipeDetail({
     Math.abs(recipe.pours.reduce((sum, pour) => sum + pour.grams, 0) - recipe.water) > 0.1
   );
   const discovery = recipe.discovery;
-  const grindTranslations: Record<string, string> = {
-    "Medium-coarse": "متوسط خشن",
-    "Medium-fine": "متوسط ناعم",
-    "Like kosher salt": "مثل الملح الخشن",
-  };
-  // Some sources publish "not stated"; that is no grind setting at all.
-  const statedGrind = recipe.grindSetting && !/^(not (stated|given|specified)|n\/a|unknown|none)\b/i.test(recipe.grindSetting.trim()) ? recipe.grindSetting : null;
-  const grind =
-    (ar ? manual?.grind_ar : undefined) ||
-    (ar && statedGrind
-      ? grindTranslations[statedGrind]
-      : undefined) ||
-    statedGrind;
-  const values = (
-    [
-      {
-        icon: recipe.method,
-        value: methods[locale][recipe.method],
-        label: ar ? "طريقة التحضير" : i18nUi("طريقة التحضير", "Brew method"),
-      },
-      {
-        icon: "bean",
-        value:
-          doseLabel(recipe) === "—" && recipe.method === "moka_pot"
-            ? ar
-              ? "سلة ممتلئة بلا كبس"
-              : i18nUi("سلة ممتلئة بلا كبس", "Full, loose basket")
-            : doseLabel(recipe),
-        label: t.dose,
-      },
-      {
-        icon: "drop",
-        value: i18nUi(waterLabel(recipe,true),waterLabel(recipe,false)),
-        label:
-          recipe.method === "espresso"
-            ? ar
-              ? "ناتج الإسبريسو"
-              : i18nUi("ناتج الإسبريسو", "Espresso yield")
-            : ar
-              ? "ماء التحضير"
-              : i18nUi("ماء التحضير", "Brew water"),
-      },
-      {
-        icon: "gear",
-        value: grind || "—",
-        label: ar ? "إعداد الطحنة" : i18nUi("إعداد الطحنة", "Grind setting"),
-      },
-      {
-        icon: "temp",
-        value: i18nUi(temperatureLabel(recipe,true),temperatureLabel(recipe,false)),
-        label: ar ? "حرارة الماء" : i18nUi("حرارة الماء", "Water temperature"),
-      },
-      {
-        icon: "clock",
-        value:
-          i18nUi(timeLabel(recipe,true),timeLabel(recipe,false)) === "—" && recipe.method === "moka_pot"
-            ? ar
-              ? "حسب انتهاء التدفق"
-              : i18nUi("حسب انتهاء التدفق", "Until flow ends")
-            : i18nUi(timeLabel(recipe,true),timeLabel(recipe,false)),
-        label: ar ? "الوقت الإرشادي" : i18nUi("الوقت الإرشادي", "Guide time"),
-      },
-    ] satisfies { icon: IconName; value: string; label: string }[]
-  ).filter((f) => f.value !== "—");
-  const primary =
-    recipe.sources.find((s) => isXBloomRecipeUrl(s.url)) ??
-    recipe.sources[0];
+  const { facts, extraFacts } = recipeOverview(recipe, locale);
+  const hasTemperatureAndIce = facts.some(f => f.icon === 'temp') && facts.some(f => f.icon === 'ice');
+  const isTemperatureOrIce = (fact: RecipeOverviewFact) => fact.icon === 'temp' || fact.icon === 'ice';
+  const rows = hasTemperatureAndIce
+    ? [facts.filter(f => !isTemperatureOrIce(f)), facts.filter(isTemperatureOrIce)]
+    : [facts];
+  const primary = preferredRecipeSource(recipe);
   return (
     <ScrollView
       testID="recipe-detail"
@@ -245,51 +181,49 @@ export function RecipeDetail({
               ) : null}
             </View>
           ) : null}
-          <View
-            testID="recipe-source-facts"
-            style={{
-              flexDirection: ar ? "row-reverse" : "row",
-              flexWrap: "wrap",
-              gap: 8,
-            }}
-          >
-            {values.map((n) => (
-              <View
-                key={n.icon}
-                style={[
-                  styles.card,
-                  {
-                    flexBasis: width >= 600 ? "30%" : "46%",
-                    flexGrow: 1,
-                    minWidth: 116,
-                    marginBottom: 0,
-                    padding: desktop ? 10 : 12,
-                    gap: 5,
-                  },
-                ]}
-              >
-                <View style={[styles.row, ar && { flexDirection: "row-reverse" }]}>
-                  <Icon name={n.icon} size={16} />
-                  <Txt style={{ fontSize: 11, color: colors.muted }}>{n.label}</Txt>
-                </View>
-                <Txt
-                  style={{
-                    fontSize: 17,
-                    lineHeight: 25,
-                    fontWeight: "700",
-                    writingDirection: /^\d/.test(n.value)
-                      ? "ltr"
-                      : ar
-                        ? "rtl"
-                        : "ltr",
-                  }}
-                >
-                  {n.value}
-                </Txt>
+          <View testID="recipe-source-facts" style={{ gap: 8 }}>
+            {rows.map(row => (
+              <View key={row[0].icon} style={{ flexDirection: ar ? "row-reverse" : "row", flexWrap: "wrap", gap: 8 }}>
+                {row.map(n => (
+                  <View
+                    key={n.icon}
+                    testID={`recipe-fact-${n.icon}`}
+                    style={[
+                      styles.card,
+                      {
+                        flexBasis: width >= 600 ? "30%" : "46%",
+                        flexGrow: 1,
+                        minWidth: 116,
+                        marginBottom: 0,
+                        padding: desktop ? 10 : 12,
+                        gap: 5,
+                      },
+                    ]}
+                  >
+                    <View style={[styles.row, ar && { flexDirection: "row-reverse" }]}>
+                      <Icon name={n.icon} size={16} />
+                      <Txt style={{ fontSize: 11, color: colors.muted }}>{n.label}</Txt>
+                    </View>
+                    <Txt
+                      style={{
+                        fontSize: 17,
+                        lineHeight: 25,
+                        fontWeight: "700",
+                        writingDirection: /^\d/.test(n.value)
+                          ? "ltr"
+                          : ar
+                            ? "rtl"
+                            : "ltr",
+                      }}
+                    >
+                      {n.value}
+                    </Txt>
+                  </View>
+                ))}
               </View>
             ))}
           </View>
-          <ManualRecipeFacts recipe={recipe} compact={desktop} />
+          <ManualRecipeFacts recipe={recipe} facts={extraFacts} compact={desktop} />
           {waterMismatch ? (
             <Txt style={styles.warning}>
               {i18nUi("مجموع الصبات يختلف عن إجمالي المصدر؛ راجع الرابط قبل التحضير.", "Pour amounts differ from the source total. Check the source before brewing.")}

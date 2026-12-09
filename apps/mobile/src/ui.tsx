@@ -184,6 +184,7 @@ export type IconName =
   | 'auto_drip'
   | 'globe'
   | 'drop'
+  | 'ice'
   | 'temp'
   | 'clock'
   | 'play'
@@ -217,6 +218,7 @@ export function Icon({
   const { dark } = useTheme();
   color = themeColor(color, dark) as string;
   const body: Record<IconName, ReactNode> = {
+    ice: <Path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10" />,
     capsule: <><Ellipse cx="12" cy="5" rx="9" ry="2.5" /><Path d="M4 6l3 14q5 3 10 0l3-14M8 9l1.5 9M16 9l-1.5 9" /></>,
     roaster: <><Rect x="3" y="8" width="18" height="13" rx="3" /><Circle cx="12" cy="14" r="4" /><Path d="M8 5V2m4 3V1m4 4V2M5 21v2m14-2v2" /></>,
     close: <Path d="m6 6 12 12M18 6 6 18" />,

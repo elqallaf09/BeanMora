@@ -42,6 +42,7 @@ import { flavorTranslations } from './src/core/flavor-vocabulary';
 import { flavorDisplay } from './src/sensory';
 import { catalogName, processLabel } from './src/localizedContent';
 import { safeUrl } from './src/guards';
+import { recipeShareMessage } from './src/recipeOverview';
 import { SearchScreen } from './src/SearchScreen';
 import { ScanCoffeeButton } from './src/CoffeeLabelScanner';
 import type { RecipeCatalogState } from './src/RecipeCatalog';
@@ -757,7 +758,7 @@ function Shell() {
                     void Share.share(
                       detail.type === 'coffee'
                         ? coffeeShareContent(detail.item, locale)
-                        : { message: detail.type === 'recipe' ? detail.item.title : detail.item.name },
+                        : { message: detail.type === 'recipe' ? recipeShareMessage(detail.item, locale) : detail.item.name },
                     ).catch(() => setMessage(t.sourceError))
                   }
                 />
