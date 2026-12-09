@@ -26,7 +26,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import type { Session } from '@supabase/supabase-js';
 import { configured, publicSupabase, supabase } from './src/client';
-import { mapCoffee, mapRecipe, RECIPE_FIELDS, type CoffeeRow, type RecipeRow, type CoffeeItem, type RecipeItem } from './src/data';
+import { coffeeFields, mapCoffee, mapRecipe, RECIPE_FIELDS, type CoffeeRow, type RecipeRow, type CoffeeItem, type RecipeItem } from './src/data';
 import { MemberDirectory, MemberProfile } from './src/MemberProfile';
 import {loadEquipment, loadRoasters} from './src/catalog';
 import {
@@ -40,6 +40,8 @@ import { indexedCoffeeSearchDocument } from './src/searchIndex';
 import { SearchScopePicker, type SearchScope } from './src/SearchScopePicker';
 import { flavorTranslations } from './src/core/flavor-vocabulary';
 import { flavorDisplay } from './src/sensory';
+import { catalogName, processLabel } from './src/localizedContent';
+import { safeUrl } from './src/guards';
 import { SearchScreen } from './src/SearchScreen';
 import { ScanCoffeeButton } from './src/CoffeeLabelScanner';
 import type { RecipeCatalogState } from './src/RecipeCatalog';
@@ -131,6 +133,17 @@ type Detail =
   | { type: 'equipment'; item: EquipmentItem }
   | { type: 'roaster'; item: RoasterItem };
 
+function coffeeShareContent(coffee: CoffeeItem, locale: Locale) {
+  const title = [coffee.name, coffee.roaster].filter(Boolean).join(' · ');
+  const originAndProcess = [catalogName(coffee.origin, locale), processLabel(coffee.process, locale)]
+    .filter(Boolean).join(' · ');
+  const notes = coffee.flavors.map(note => flavorDisplay(note, locale)).join(locale === 'ar' ? '، ' : ', ');
+  const url = safeUrl(coffee.sourceUrl) ?? safeUrl(coffee.roasterSite);
+  const message = [title, originAndProcess, notes].filter(Boolean).join('\n');
+  if (!url) return { title, message };
+  return Platform.OS === 'android' ? { title, message: message + '\n' + url } : { title, message, url };
+}
+
 function Shell() {
   const theme = useTheme();
   const [assistantConversation, setAssistantConversation] = useState<{ owner: string | null; turns: AssistantTurn[] }>({ owner: null, turns: [] });
@@ -206,9 +219,9 @@ function Shell() {
     record: boolean;
   } | null>(null);
   const [visibleCount, setVisibleCount] = useState(30);
-  const [saved, setSaved] = useState<{
+  const [savedChanges, setSavedChanges] = useState<{
     owner: string;
-    ids: string[];
+    values: Record<string, boolean>;
   } | null>(null);
   const savePending = useRef(new Set<string>());
   const identity = useRef(userId);
@@ -281,11 +294,30 @@ function Shell() {
     if (userId && loginReturn.current) restoreLogin(true);
   }, [userId]);
   useEffect(() => {
-    if (data && userId) setSaved({ owner: userId, ids: data.savedBeanIds });
-    else setSaved(null);
-  }, [data, userId]);
-  useEffect(() => setAssistantConversation({ owner: userId, turns: [] }), [userId]);
-  const savedIds = saved?.owner === userId ? saved.ids : [];
+    setSavedChanges(null);
+    setAssistantConversation({ owner: userId, turns: [] });
+  }, [userId]);
+  useEffect(() => {
+    if (!data || refreshing || data.stale || data.failures?.personal) return;
+    setSavedChanges(current => {
+      if (!current || current.owner !== userId) return current;
+      const changes = Object.entries(current.values);
+      const pending = changes.filter(([id, value]) => data.savedBeanIds.includes(id) !== value);
+      if (pending.length === changes.length) return current;
+      return pending.length ? { owner: current.owner, values: Object.fromEntries(pending) } : null;
+    });
+  }, [data, refreshing, userId]);
+  const savedIds = useMemo(() => {
+    const ids = new Set(data?.savedBeanIds);
+    if (savedChanges && savedChanges.owner === userId) {
+      for (const [id, value] of Object.entries(savedChanges.values)) {
+        if (value) ids.add(id);
+        else ids.delete(id);
+      }
+    }
+    return Array.from(ids);
+  }, [data?.savedBeanIds, savedChanges, userId]);
+  const detailCoffeeSaved = detail?.type === 'coffee' && savedIds.includes(detail.item.beanId ?? detail.item.id);
   function navigate(next: Tab, recipeMethod?: Method) {
     Keyboard.dismiss();
     if (next !== 'account') loginReturn.current = null;
@@ -431,22 +463,13 @@ function Shell() {
             .from('bean_saves')
             .upsert(
               { user_id: owner, bean_id: beanId },
-              { onConflict: 'bean_id,user_id' },
+              { onConflict: 'bean_id,user_id', ignoreDuplicates: true },
             );
       if (result.error) throw result.error;
       if (identity.current === owner)
-        setSaved((current) => ({
+        setSavedChanges(current => ({
           owner,
-          ids: exists
-            ? (current?.owner === owner ? current.ids : []).filter(
-                (id) => id !== beanId,
-              )
-            : Array.from(
-                new Set([
-                  ...(current?.owner === owner ? current.ids : []),
-                  beanId,
-                ]),
-              ),
+          values: { ...(current?.owner === owner ? current.values : {}), [beanId]: !exists },
         }));
     } catch {
       if (identity.current === owner)
@@ -548,7 +571,7 @@ function Shell() {
   const manageMember=(kind:'bags'|'equipment'|'recipes')=>{if(kind==='equipment')setEquipmentToAdd(null);navigate(kind==='bags'?'bags':kind==='equipment'?'myEquipment':'addRecipe');};
   const openMemberItem=async(kind:'recipe'|'bean'|'product'|'equipment',id:string)=>{if(!supabase)return;const owner=identity.current;try{
     if(kind==='equipment'){const item=(await loadEquipment(supabase,locale)).find(e=>e.id===id);if(item&&owner===identity.current)setDetail({type:'equipment',item});return;}
-    const table=kind==='recipe'?'recipes':kind==='bean'?'beans':'roasted_products';const {data:row,error}=await supabase.from(table).select(kind==='recipe'?RECIPE_FIELDS:'*').eq('id',id).single();if(error||!row)throw error;if(owner!==identity.current)return;
+    const table=kind==='recipe'?'recipes':kind==='bean'?'beans':'roasted_products';const {data:row,error}=await supabase.from(table).select(kind==='recipe'?RECIPE_FIELDS:coffeeFields(kind)).eq('id',id).single();if(error||!row)throw error;if(owner!==identity.current)return;
     if(kind==='recipe'){const item=mapRecipe(row as unknown as RecipeRow,locale);if(item)openRecipe(item);}else openCoffee(mapCoffee(row as unknown as CoffeeRow,kind,ar));
   }catch{setMessage(L('هذا المحتوى غير متاح للعرض الآن.', 'This content is not available now.'));}};
   const login = tab === 'account' && !userId && !detail;
@@ -696,7 +719,7 @@ function Shell() {
             setSettingsOpen(false);
             loginReturn.current = null;
             setSession(null);
-            setSaved(null);
+            setSavedChanges(null);
             setNotifications(null);
             setRevision((value) => value + 1);
             navigate('home');
@@ -721,7 +744,9 @@ function Shell() {
                 {detail.type === 'coffee' ? (
                   <IconButton
                     name="heart"
-                    label={L('المفضلة', 'Favorites')}
+                    selected={detailCoffeeSaved}
+                    color={detailCoffeeSaved ? colors.teal : undefined}
+                    label={(detailCoffeeSaved ? L('إزالة من المفضلة: ', 'Unsave: ') : L('حفظ في المفضلة: ', 'Save: ')) + detail.item.name}
                     onPress={() => void saveCoffee(detail.item as CoffeeItem)}
                   />
                 ) : null}
@@ -729,12 +754,11 @@ function Shell() {
                   name="share"
                   label={L('مشاركة', 'Share')}
                   onPress={() =>
-                    void Share.share({
-                      message:
-                        detail.type === 'recipe'
-                          ? detail.item.title
-                          : detail.item.name,
-                    }).catch(() => setMessage(t.sourceError))
+                    void Share.share(
+                      detail.type === 'coffee'
+                        ? coffeeShareContent(detail.item, locale)
+                        : { message: detail.type === 'recipe' ? detail.item.title : detail.item.name },
+                    ).catch(() => setMessage(t.sourceError))
                   }
                 />
               </>

@@ -69,6 +69,8 @@ async function fixture(route: Route) {
               {
                 id: "roaster",
                 slug: "rawi",
+                website_url: "https://example.com/rawi",
+                source_url: "https://example.com/rawi",
                 name_ar: "محمصة راوي",
                 name_en: "Rawi Coffee",
                 country: "Kuwait",
@@ -174,4 +176,127 @@ test("compact navigation and capsule systems fit 320px; guest contributions requ
   await expect(
     page.getByRole("button", { name: "حفظ", exact: true }),
   ).toHaveCount(0);
+});
+
+test('coffee detail shares its source and tasting notes and keeps grind settings on screen', async ({ page }) => {
+  const source = 'https://lacabra.com/products/kii';
+  const coffee = {
+    ...bean, name_ar: 'كي', name_en: 'Kii', source_url: source, origin_country: 'Kenya',
+    process: 'washed', suitable_for_xbloom: true,
+    roaster: { name_ar: 'لا كابرا', name_en: 'La Cabra', website_url: 'https://lacabra.com/' },
+    flavors: ['Redcurrant', 'Black tea', 'Molasses'].map(flavor => ({ flavor })),
+  };
+  const machineRecipes = ['Studio', 'Original'].map((model, index) => ({
+    ...recipe, id: index ? '98989898-9898-4989-8989-989898989898' : recipe.id,
+    bean_id: coffee.id, title: 'Kii ' + model, title_ar: 'كي ' + model,
+    brew_method: 'xbloom', grinder_setting: index ? '27' : '67',
+    recipe_type: 'official_manufacturer', source_brew_parameters: { model },
+    sources: [{ source_url: 'https://example.com/recipe', source_name: model, data_confidence: 'official' }],
+  }));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: async (data: ShareData) => {
+      document.body.dataset.sharedCoffee = JSON.stringify(data);
+    } });
+  });
+  await page.route('https://mobilefixture.supabase.co/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/beans')) return route.fulfill({ json: [coffee] });
+    if (path.endsWith('/recipes') || path.endsWith('/rpc/recipes_for_coffee')) {
+      return route.fulfill({ json: machineRecipes });
+    }
+    return fixture(route);
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'البن والإيحاءات', exact: true }).click();
+  await page.getByRole('button', { name: 'كي', exact: true }).click();
+  await expect(page.getByText('إيحاءات المحمصة', { exact: true }).first()).toBeVisible();
+  await page.getByTestId('app-header').getByRole('button', { name: 'مشاركة', exact: true }).click();
+  const shared = JSON.parse((await page.locator('body').getAttribute('data-shared-coffee'))!);
+  expect(shared.url).toBe(source);
+  for (const word of ['كي', 'لا كابرا', 'كينيا', 'مغسول', 'كشمش أحمر', 'شاي أسود', 'دبس']) expect(shared.text).toContain(word);
+  const footer = page.getByTestId('coffee-detail-sources');
+  await expect(footer.getByRole('button')).toHaveCount(1);
+  await page.evaluate(() => { window.open = (url) => {
+    document.body.dataset.openedLink = String(url);
+    return null;
+  }; });
+  await footer.getByRole('button', { name: 'موقع المحمصة' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-opened-link', 'https://lacabra.com/');
+  const grind = page.getByTestId('coffee-grinder-settings');
+  await grind.getByRole('button', { name: 'درجات الطحن لهذا البن' }).click();
+  await expect(grind).toContainText('67');
+  await expect(grind).toContainText('27');
+  await expect(grind.getByRole('button')).toHaveCount(1);
+  await page.getByRole('button', { name: /^جهاز xBloom/ }).click();
+  await page.getByRole('button', { name: 'ستوديو', exact: true }).click();
+  await expect(grind).toContainText('67');
+  await expect(grind).not.toContainText('27');
+});
+
+test('roaster details link to the roaster website once', async ({ page }) => {
+  await page.route('https://mobilefixture.supabase.co/**', fixture);
+  await page.goto('/');
+  await page.getByTestId('library-navigation').getByRole('button', { name: 'المحامص', exact: true }).click();
+  await page.getByRole('button', { name: 'محمصة راوي', exact: true }).click();
+  const website = page.getByRole('button', { name: 'موقع المحمصة', exact: true });
+  await expect(website).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'مصدر معلومات المحمصة', exact: true })).toHaveCount(0);
+  await page.evaluate(() => {
+    window.open = url => { document.body.dataset.roasterWebsite = String(url); return null; };
+  });
+  await website.click();
+  await expect(page.locator('body')).toHaveAttribute('data-roaster-website', 'https://example.com/rawi');
+});
+
+test('the coffee header saves, restores and removes a member favorite', async ({ page }) => {
+  const user = { id: '33333333-3333-4333-8333-333333333333', aud: 'authenticated', role: 'authenticated',
+    email: 'fixture@example.test', app_metadata: { provider: 'email', providers: ['email'] },
+    user_metadata: {}, identities: [], created_at: '2026-09-01T00:00:00Z', is_anonymous: false };
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const token = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ sub: user.id, role: user.role,
+    exp: Math.floor(Date.now() / 1000) + 3600 }), 'fixture_signature'].join('.');
+  let saved = false;
+  const writes: string[] = [];
+  await page.route('https://mobilefixture.supabase.co/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/token')) return route.fulfill({ json: { access_token: token,
+      token_type: 'bearer', expires_in: 3600, refresh_token: 'isolated_refresh_fixture', user } });
+    if (url.pathname.endsWith('/user')) return route.fulfill({ json: user });
+    if (!url.pathname.endsWith('/bean_saves')) return fixture(route);
+    const method = route.request().method();
+    if (method === 'POST') {
+      expect(route.request().postDataJSON()).toMatchObject({ user_id: user.id, bean_id: bean.id });
+      saved = true;
+      writes.push(method);
+    } else if (method === 'DELETE') {
+      expect(url.searchParams.get('bean_id')).toBe('eq.' + bean.id);
+      expect(url.searchParams.get('user_id')).toBe('eq.' + user.id);
+      saved = false;
+      writes.push(method);
+    }
+    return route.fulfill({ json: saved ? [{ bean_id: bean.id }] : [] });
+  });
+  await page.goto('/');
+  await setLanguage(page, 'en');
+  await page.getByRole('button', { name: 'Account', exact: true }).click();
+  await page.getByLabel('Email', { exact: true }).fill(user.email);
+  await page.getByLabel('Password', { exact: true }).fill('isolated-fixture-password');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByTestId('account-screen')).toBeVisible();
+  const openBean = async () => {
+    await page.getByTestId('bottom-navigation').getByRole('button', { name: 'Home', exact: true }).click();
+    await page.getByRole('button', { name: 'Coffee & taste', exact: true }).click();
+    await page.getByRole('button', { name: 'Test coffee', exact: true }).click();
+  };
+  const header = page.getByTestId('app-header');
+  const save = header.getByRole('button', { name: 'Save: Test coffee', exact: true });
+  const unsave = header.getByRole('button', { name: 'Unsave: Test coffee', exact: true });
+  await openBean();
+  await save.click();
+  await expect(unsave).toBeVisible();
+  await page.reload();
+  await openBean();
+  await unsave.click();
+  await expect(save).toBeVisible();
+  expect(writes).toEqual(['POST', 'DELETE']);
 });
