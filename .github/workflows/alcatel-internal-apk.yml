@@ -28,11 +28,21 @@ jobs:
           EXPO_NO_TELEMETRY: '1'
         run: |
           test -n "$EXPO_TOKEN" || { echo "::error::The Expo build credential is unavailable."; exit 1; }
-          node --input-type=commonjs -e "const fs=require('node:fs');const p=JSON.parse(fs.readFileSync('eas.json'));p.build['tablet-test']={extends:'navigation-test',environment:'production',autoIncrement:false};fs.writeFileSync('eas.json',JSON.stringify(p,null,2));"
+          node --input-type=commonjs <<'JS'
+          const fs = require('node:fs');
+          const eas = JSON.parse(fs.readFileSync('eas.json'));
+          eas.cli.appVersionSource = 'local';
+          eas.build['tablet-test'] = { extends: 'navigation-test', environment: 'production', autoIncrement: false };
+          fs.writeFileSync('eas.json', JSON.stringify(eas, null, 2));
+          const app = JSON.parse(fs.readFileSync('app.json'));
+          app.expo.android.versionCode = 63;
+          fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
+          JS
           npx --yes eas-cli@latest build -p android --profile tablet-test --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
           node --input-type=commonjs -e "const fs=require('node:fs');const raw=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/build.json'));const b=Array.isArray(raw)?raw[0]:raw;if (b.status!=='FINISHED'||!b.artifacts?.buildUrl) process.exit(1);fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'[Signed tablet APK]('+b.artifacts.buildUrl+')');"
           node --input-type=commonjs -e "const fs=require('node:fs');const raw=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/build.json'));const b=Array.isArray(raw)?raw[0]:raw;console.log('Expo build ID: '+b.id);fs.writeFileSync(process.env.RUNNER_TEMP+'/apk-url',b.artifacts.buildUrl);"
           curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 --output "$RUNNER_TEMP/BeanMora-tablet.apk" "$(cat "$RUNNER_TEMP/apk-url")"
+          sha256sum "$RUNNER_TEMP/BeanMora-tablet.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: BeanMora-tablet-APK

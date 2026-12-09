@@ -1,3 +1,4 @@
+import { withReviewedXBloomTemperatures } from './reviewedXBloomTemperatures';
 import { cleanCatalogName, sourceRoasterName } from './localizedContent';
 import { contentLocale, type Locale } from './localeText';
 import { catalogName, localizeStep } from './localizedContent';
@@ -421,7 +422,7 @@ export function mapRecipe(
     const content = (r: RecipeItem) => ({ title: r.title, notes: r.notes, author: r.author, steps: r.steps, discovery: r.discovery });
     result.localeContent = locale === 'ar' ? { ar: content(result), en: content(other) } : { ar: content(other), en: content(result) };
   }
-  return result;
+  return withReviewedXBloomTemperatures(result);
 }
 type PublicReads = {
   revision: number;

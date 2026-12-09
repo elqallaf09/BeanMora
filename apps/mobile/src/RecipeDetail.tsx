@@ -1,3 +1,4 @@
+import { withReviewedXBloomTemperatures } from './reviewedXBloomTemperatures';
 import { isXBloomRecipeUrl } from './xbloomRecipeUrl';
 import { useLabels } from './ui';
 import { CatalogComments } from "./CatalogComments";
@@ -38,7 +39,7 @@ import {
 } from "./ui";
 
 export function RecipeDetail({
-  recipe,
+  recipe: storedRecipe,
   record,
   saved = false,
   toggleSaved,
@@ -54,6 +55,7 @@ export function RecipeDetail({
   saveError?: boolean;
   accountSaved?: boolean;
 }) {
+  const recipe = withReviewedXBloomTemperatures(storedRecipe);
   const i18nUi = useLabels();
   const locale = useContext(Language);
   const ar = locale === "ar";
