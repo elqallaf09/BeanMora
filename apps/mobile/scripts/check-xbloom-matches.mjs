@@ -1,3 +1,4 @@
+import { prepareReviewedXBloomFixture } from './reviewed-xbloom-fixture.mjs';
 import {prepareLocaleFixture,withLocaleRequire} from './locale-test-fixture.mjs';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,6 +12,7 @@ const require = createRequire(import.meta.url);
 const temp = mkdtempSync(tmpdir() + '/beanmora-xbloom-matches-');
 mkdirSync(temp + '/core');
 prepareLocaleFixture(temp);
+prepareReviewedXBloomFixture(temp);
 after(() => rmSync(temp, { recursive: true, force: true }));
 writeFileSync(temp + '/client.mjs', 'export const publicSupabase = null;\n');
 for (const file of ['xbloomMatching.ts','useXBloomMatches.ts','data.ts','guards.ts','sourceBrew.ts','manualBrew.ts',

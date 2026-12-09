@@ -1,3 +1,4 @@
+import { prepareReviewedXBloomFixture } from './reviewed-xbloom-fixture.mjs';
 import {prepareLocaleFixture,withLocaleRequire} from './locale-test-fixture.mjs';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,6 +19,7 @@ const require = createRequire(import.meta.url);
 const temp = mkdtempSync(tmpdir() + '/beanmora-coffee-recipes-');
 mkdirSync(temp + '/core');
 prepareLocaleFixture(temp);
+prepareReviewedXBloomFixture(temp);
 after(() => rmSync(temp, { recursive: true, force: true }));
 // Import pure query/merge helpers without loading native modules or production configuration.
 writeFileSync(temp + '/client.mjs', 'export const supabase = null; export const publicSupabase = null;\n');
