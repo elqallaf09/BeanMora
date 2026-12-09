@@ -27,6 +27,7 @@ export function CatalogPhoto({
             alt ?? (ar ? "صورة الأداة من مصدرها" : i18nUi("صورة الأداة من مصدرها", "Equipment photo from its source"))
           }
           source={{ uri }}
+          resizeMethod="resize"
           resizeMode="contain"
           style={s.image}
           onError={() => setFailed(true)}

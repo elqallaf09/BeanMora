@@ -1,3 +1,4 @@
+import { prepareReviewedXBloomFixture } from './reviewed-xbloom-fixture.mjs';
 import {prepareLocaleFixture,withLocaleRequire} from './locale-test-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,6 +10,7 @@ const root = new URL('../', import.meta.url);
 const temp = mkdtempSync(tmpdir() + '/beanmora-data-');
 mkdirSync(temp + '/core');
 prepareLocaleFixture(temp);
+prepareReviewedXBloomFixture(temp);
 for (const file of [
   'core/content-media.ts', 'core/equipment-facts.ts', 'catalog.ts', 'data.ts',
   'guards.ts',

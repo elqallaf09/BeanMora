@@ -29,6 +29,17 @@ def https(value):
 def reviewed_rows():
     base = ROOT / 'supabase/research'
     recipes = json.loads((base / 'xbloom/collective-facts.json').read_text())
+    review = json.loads((ROOT / 'apps/mobile/src/reviewedXBloomTemperatures.json').read_text())
+    for row in recipes:
+        if row.get('external_id') != review['collectiveId'] or row.get('share_url') != review['shareUrl']:
+            continue
+        pours = row['pours']
+        if (row['checked_at'] <= review['checkedAt']
+                and [p.get('volume') for p in pours] == review['volumesMl']
+                and all(p.get('temperature') == review['previousC'] for p in pours)):
+            for pour in pours:
+                pour['temperature'] = review['celsius']
+            row['checked_at'] = review['checkedAt']
     for source in json.loads((base / 'xbloom/shared-links.json').read_text()):
         if not source.get('pours'):
             continue

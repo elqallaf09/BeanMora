@@ -565,10 +565,11 @@ function Shell() {
   ];
   const columns = width >= 850 ? 4 : width >= 600 ? 3 : 2;
   const cardWidth = (Math.min(width, 1120) - 36 - (columns - 1) * 12) / columns;
-  const displayCoffee = coffees.filter(
-    (c) =>
-      (tab !== 'favorites' || savedIds.includes(c.beanId ?? c.id)),
-  );
+  const displayCoffee = useMemo(() => {
+    if (tab !== 'favorites') return coffees;
+    const saved = new Set(savedIds);
+    return coffees.filter((coffee) => saved.has(coffee.beanId ?? coffee.id));
+  }, [coffees, savedIds, tab]);
   const homeActive = tab === 'home' && !detail && !recording;
   const socialPage = ['account', 'community', 'members', 'memberProfile', 'messages'].includes(tab);
   const selectedNavTab = tab === 'home' || tab === 'brewFlow' || tab === 'account'
@@ -1020,6 +1021,9 @@ function Shell() {
                 <FlatList
                   key={tab + columns}
                   numColumns={columns}
+                  initialNumToRender={Platform.OS === 'android' ? 2 : undefined}
+                  maxToRenderPerBatch={Platform.OS === 'android' ? 2 : undefined}
+                  windowSize={Platform.OS === 'android' ? 5 : undefined}
                   data={displayCoffee.slice(0, visibleCount)}
                   keyExtractor={(item) => item.kind + item.id}
                   columnWrapperStyle={{ gap: 12 }}

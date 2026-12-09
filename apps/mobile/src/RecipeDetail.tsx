@@ -1,3 +1,5 @@
+import { withReviewedXBloomTemperatures } from './reviewedXBloomTemperatures';
+import { isXBloomRecipeUrl } from './xbloomRecipeUrl';
 import { useLabels } from './ui';
 import { CatalogComments } from "./CatalogComments";
 import { XBloomMatchNotice } from './XBloomMatchNotice';
@@ -37,7 +39,7 @@ import {
 } from "./ui";
 
 export function RecipeDetail({
-  recipe,
+  recipe: storedRecipe,
   record,
   saved = false,
   toggleSaved,
@@ -53,6 +55,7 @@ export function RecipeDetail({
   saveError?: boolean;
   accountSaved?: boolean;
 }) {
+  const recipe = withReviewedXBloomTemperatures(storedRecipe);
   const i18nUi = useLabels();
   const locale = useContext(Language);
   const ar = locale === "ar";
@@ -141,7 +144,7 @@ export function RecipeDetail({
     ],
   ].filter((entry): entry is [string, string] => Boolean(entry[1]));
   const primary =
-    recipe.sources.find((s) => s.url.includes("share-h5.xbloom.com")) ??
+    recipe.sources.find((s) => isXBloomRecipeUrl(s.url)) ??
     recipe.sources[0];
   return (
     <ScrollView
@@ -348,7 +351,7 @@ export function RecipeDetail({
           <SourceLink
             variant="primary"
             title={
-              primary.url.includes("share-h5.xbloom.com") && !recipe.sourceBrew.adapted
+              isXBloomRecipeUrl(primary.url) && !recipe.sourceBrew.adapted
                 ? ar
                   ? "فتح الوصفة في xBloom"
                   : i18nUi("فتح الوصفة في xBloom", "Open recipe in xBloom")
@@ -403,7 +406,7 @@ export function RecipeDetail({
             <View key={source.url} style={{ gap: 2 }}>
               <SourceLink
                 title={
-                  source.url.includes("share-h5.xbloom.com")
+                  isXBloomRecipeUrl(source.url)
                     ? ar
                       ? "الوصفة في xBloom"
                       : i18nUi("الوصفة في xBloom", "Recipe in xBloom")
