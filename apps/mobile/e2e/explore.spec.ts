@@ -411,7 +411,7 @@ for (const width of [320, 768]) {
     }
 
     await expect(
-      page.getByText('Model photo unavailable', { exact: true }),
+      page.getByTestId('equipment-gallery').getByText('Model photo unavailable', { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByText('No published opinions yet. Share the first experience.', {
