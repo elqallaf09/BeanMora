@@ -443,23 +443,49 @@ export function invalidatePublicCatalog(db: SupabaseClient) {
   publicCatalogReads.delete(db);
 }
 // Public rows only: language and account changes reuse the same in-flight reads.
-function startPublicReads(db: SupabaseClient, method?: Method) {
+function publicCoffeeQueries(db: SupabaseClient) {
   const fields =
     'id,slug,roaster_id,name_ar,name_en,requires_review,roast_level,last_verified_at,suitable_for_v60,suitable_for_espresso,suitable_for_xbloom,source_url,image_url,image_source_url,image_usage_status,image_permission_ref,image_kind,sensory_profile,roaster:roasters(name_ar,name_en,logo_url,logo_usage_status,logo_permission_ref,country)';
-  let beans = db
+  const beans = db
     .from('beans')
     .select(
       `${fields},source_name,roaster_website_url,origin_region,farm,altitude_meters,bag_weight_grams,roast_date,is_published,origin_country,process,varietal,description_ar,description_en,flavors:bean_flavor_notes(flavor),images:bean_images(url,position,image_usage_status,image_permission_ref)`,
     )
     .eq('requires_review', false)
     .eq('is_published', true);
-  let products = db
+  const products = db
     .from('roasted_products')
     .select(
       `${fields},legacy_bean_id,status,short_description,flavor_notes_on_bag,lot:coffee_lots(origin_country,process,varietal),images:product_images(image_source_url,position,image_usage_status)`,
     )
     .eq('requires_review', false)
     .in('status', ['available', 'low_stock']);
+  return { beans, products };
+}
+
+export function uniqueRoasterCoffees(items: CoffeeItem[]): CoffeeItem[] {
+  const linked = new Set(items.filter(item => item.kind === 'product' && item.beanId).map(item => item.beanId));
+  return items.filter(item => item.kind !== 'bean' || !linked.has(item.id));
+}
+
+export async function loadRoasterCoffees(db: SupabaseClient, roasterId: string, ar: boolean, signal: AbortSignal) {
+  async function pages(kind: CoffeeItem['kind']) {
+    const items: CoffeeItem[] = [];
+    const size = 100;
+    for (let offset = 0; ; offset += size) {
+      const query = publicCoffeeQueries(db)[kind === 'bean' ? 'beans' : 'products'];
+      const { data, error } = await query.eq('roaster_id', roasterId).order('id').range(offset, offset + size - 1).abortSignal(signal);
+      if (error) throw error;
+      for (const row of data ?? []) items.push(mapCoffee(row as unknown as CoffeeRow, kind, ar));
+      if (!data || data.length < size) return items;
+    }
+  }
+  const [beanItems, productItems] = await Promise.all([pages('bean'), pages('product')]);
+  return uniqueRoasterCoffees([...productItems, ...beanItems]).sort((a, b) => a.name.localeCompare(b.name, ar ? 'ar' : 'en'));
+}
+
+function startPublicReads(db: SupabaseClient, method?: Method) {
+  let { beans, products } = publicCoffeeQueries(db);
   let recipes = db
     .from('recipes')
     .select(RECIPE_FIELDS, { count: 'exact' })

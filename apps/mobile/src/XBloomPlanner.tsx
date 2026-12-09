@@ -4,7 +4,8 @@ import { Action, Field, Icon, Language, Txt, colors, styles, useLabels } from '.
 import { SelectionMenu } from './SelectionMenu';
 import { Disclosure } from './Disclosure';
 import { ScanCoffeeButton } from './CoffeeLabelScanner';
-import type { CoffeeLabel } from './coffeeLabel';
+import { originFromCoffeeName, singleCoffeeOrigin, type CoffeeLabel } from './coffeeLabel';
+import { coffeeOrigins } from './core/coffee-label-vocabulary';
 import { normalizeSearch as searchKey } from './core/deepSearch';
 import { publicSupabase, supabase, catalogScope } from './client';
 import { shareToXBloom, XBloomShareError } from './xbloomShare';
@@ -32,9 +33,8 @@ const WATER_ML: Record<Model, Record<Serving, number[]>> = {
   Original: { hot: [240, 270, 300, 350], cold_or_iced: [150, 180, 200, 240] },
 };
 const defaultWater = (serving: Serving) => serving === 'hot' ? 240 : 150;
-// Origins with enough published xBloom recipes to narrow a general recipe.
-const ORIGINS: [string, string][] = [['Ethiopia', 'إثيوبيا'], ['Colombia', 'كولومبيا'], ['Kenya', 'كينيا'], ['Panama', 'بنما'], ['Costa Rica', 'كوستاريكا'],
-  ['Brazil', 'البرازيل'], ['Guatemala', 'غواتيمالا'], ['Honduras', 'هندوراس'], ['Ecuador', 'الإكوادور'], ['Peru', 'بيرو'], ['Indonesia', 'إندونيسيا']];
+// The picker and bag scanner use the same growing countries regardless of recipe count.
+const ORIGINS = coffeeOrigins.map(([country, ...aliases]) => [country, aliases.find(alias => /\p{Script=Arabic}/u.test(alias)) ?? country] as const);
 const MIN_NARROW_POOL = 3;
 type Basis = { origin: string; note: string };
 
@@ -77,7 +77,9 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
   const [taste, setTaste] = useState<XBloomTaste>(''); const [note, setNote] = useState(''); const [otherNote, setOtherNote] = useState('');
   const [custom, setCustom] = useState(false); const [ice, setIce] = useState<IceLevel>('regular');
   const [sheet, setSheet] = useState<SheetId>(''); const [made, setMade] = useState({ note: '', rule: '' });
-  const [origin, setOrigin] = useState(''); const [used, setUsed] = useState<Basis>({ origin: '', note: '' });
+  const [selectedOrigin, setOrigin] = useState<string | null>(null);
+  const origin = selectedOrigin ?? originFromCoffeeName(p.coffee);
+  const [used, setUsed] = useState<Basis>({ origin: '', note: '' });
   const [rows, setRows] = useState<RecipeItem[]>([]); const [busy, setBusy] = useState(false);
   const [total, setTotal] = useState<number | null>(null); const [page, setPage] = useState(0);
   const [searched, setSearched] = useState(false); const [error, setError] = useState('');
@@ -109,8 +111,7 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
     const first = label.notes.split(/[,،\n]/).map(part => part.trim()).filter(Boolean)[0] ?? '';
     const key = searchKey(first);
     const known = NOTES.find(([id, arabic]) => searchKey(id) === key || searchKey(arabic) === key)?.[0] ?? '';
-    const country = searchKey(label.origin);
-    const from = ORIGINS.find(([id, arabic]) => country.includes(searchKey(id)) || country.includes(searchKey(arabic)))?.[0] ?? '';
+    const from = label.origin.trim() ? singleCoffeeOrigin(label.origin) : originFromCoffeeName(label.name);
     const prefs = { ...preferences, coffee: label.name.slice(0, 160) };
     setP(prefs); setNote(known); setOtherNote(known ? '' : first.slice(0, 60)); setOrigin(from);
     void make(prefs, { origin: from, note: (known || first).slice(0, 60) });
@@ -152,7 +153,7 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
     pending.current?.abort(); const controller = new AbortController(); pending.current = controller;
     setBusy(true); setError(''); if (nextPage === 0) { setRows([]); setSearched(false); setTotal(null); }
     try {
-      const { matched, count } = await load(p.coffee, p.flavor, nextPage, 12, controller.signal, { origin: '', note: wantedNote });
+      const { matched, count } = await load(p.coffee, p.flavor, nextPage, 12, controller.signal, { origin, note: wantedNote });
       if (controller.signal.aborted) return;
       setRows(previous => nextPage === 0 ? matched : [...new Map([...previous, ...matched].map(r => [r.id, r])).values()]);
       setPage(nextPage); setTotal(count); setSearched(true);
@@ -172,9 +173,18 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
     setBusy(true); setError(''); setGenerated(null); setRows([]); setSearched(false); setTotal(null); setUsed({ origin: '', note: '' }); setMade({ note: '', rule: '' });
     const usable = (items: RecipeItem[]) => items.filter(r => !!r.sourceBrew.pours?.length);
     try {
-      const named = prefs.coffee.trim() ? (await load(prefs.coffee, prefs.flavor, 0, 12, controller.signal, undefined, prefs)).matched : [];
+      const named = prefs.coffee.trim() ? (await load(prefs.coffee, prefs.flavor, 0, 12, controller.signal, { origin: fromOrigin, note: '' }, prefs)).matched : [];
       if (controller.signal.aborted) return;
       if (usable(named).length) { generate(named, prefs.coffee, {}, prefs); return; }
+      if (fromOrigin && askedNote) {
+        const together = (await load('', '', 0, 30, controller.signal, { origin: fromOrigin, note: askedNote }, prefs)).matched;
+        if (controller.signal.aborted) return;
+        if (usable(together).length >= MIN_NARROW_POOL) {
+          setUsed({ origin: fromOrigin, note: askedNote });
+          generate(together, prefs.coffee, { general: true }, prefs);
+          return;
+        }
+      }
       const notePool = askedNote ? (await load('', '', 0, 30, controller.signal, { origin: '', note: askedNote }, prefs)).matched : [];
       if (controller.signal.aborted) return;
       if (usable(notePool).length >= MIN_NARROW_POOL) { setUsed({ origin: '', note: askedNote }); generate(notePool, prefs.coffee, { general: true }, prefs); return; }
@@ -204,7 +214,7 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
     if (seed.notes || seed.origin) {
       inventFromBag({ name: seed.coffee, origin: seed.origin ?? '', notes: seed.notes?.join(', ') ?? '' }, next);
     } else {
-      setP(next); void make(next);
+      setP(next); setOrigin(null); void make(next, { origin: originFromCoffeeName(next.coffee), note: wantedNote });
     }
     // Only a new hand-over should trigger this, not every preference change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -278,8 +288,8 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
     </Sheet>
     <Sheet title={L('منشأ البن', 'Coffee origin')} visible={sheet === 'origin'} close={closeSheet}>
       <View style={chips}>
-        <Action compact title={L('لا أعرف / غير ذلك', 'Not sure / other')} selected={!origin} onPress={() => { setOrigin(''); setGenerated(null); }} />
-        {ORIGINS.map(([id, arabic]) => <Action key={id} compact title={L(arabic, id)} selected={origin === id} onPress={() => { setOrigin(id); setGenerated(null); }} />)}
+        <Action compact title={L('لا أعرف / غير ذلك', 'Not sure / other')} selected={!origin} onPress={() => { reset(); setOrigin(''); }} />
+        {ORIGINS.map(([id, arabic]) => <Action key={id} compact title={L(arabic, id)} selected={origin === id} onPress={() => { reset(); setOrigin(id); }} />)}
       </View>
     </Sheet>
     <Action variant="primary" disabled={busy} title={L('حضّر الوصفة', 'Generate my recipe')} onPress={() => void make()} />
@@ -385,7 +395,7 @@ export function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm,
       {g.basis === 'general' && !g.invented ? <Txt style={small}>{
         basis ? L(`لم نجد وصفات لهذا البن بالاسم، فبنيناها من وصفات منشورة فيها: ${basis}.`, `No recipes matched this coffee by name, so it is built from published recipes with: ${basis}.`)
         : L('وصفة عامة للجهاز نفسه والقمع ونوع التحضير. اختر إيحاء أو منشأ أو صوّر الكيس لوصفة أقرب.', 'A general recipe for this machine, dripper and serving. Pick a note or origin, or scan the bag, for a closer one.')}</Txt> : null}
-      {g.basis === 'general' && missed ? <Txt style={[small, { color: colors.muted }]}>{L(`وصفات «${missed}» المنشورة لهذه الإعدادات أقل من ثلاث، لذا لم نعتمد عليها وحدها.`, `Fewer than three published recipes for “${missed}” with these settings, so they were not used alone.`)}</Txt> : null}
+      {g.basis === 'general' && missed ? <Txt style={[small, { color: colors.muted }]}>{L(`لم تتوفر وصفات كافية تجمع «${missed}» مع اختياراتك. استخدمنا وصفات أوسع كأساس.`, `Too few published recipes combined “${missed}” with your choices. We used a broader set as the base.`)}</Txt> : null}
       {g.convertedFrom ? <Txt style={small}>{L('أرقام الطحنة تختلف بين المطاحن، لذا يُؤخذ رقم الطحنة هنا من وصفات xBloom وليس من الوصفة اليدوية.', 'Grind numbers differ between grinders, so the grind here comes from xBloom recipes, not the hand recipe.')}</Txt>
       : <Txt style={small}>{`${tag('published')}: `}{g.basis === 'general' ? L(`النسبة والطحنة والحرارة هي الوسيط في ${g.sourceIds.length} وصفة منشورة لنفس الجهاز والقمع.`, `Ratio, grind and temperature are the median of ${g.sourceIds.length} published recipes for the same machine and dripper.`) : L(`النسبة والطحنة والحرارة من أقرب ${g.sourceIds.length} وصفات لنفس الجهاز والقمع.`, `Ratio, grind and temperature come from the ${g.sourceIds.length} closest recipes for the same machine and dripper.`)}</Txt>}
       {g.tasteShift.grind || g.tasteShift.temperature ? <Txt style={small}>{`${tag('preference')}: `}{L('عدّلنا الطحنة أو الحرارة درجة بسيطة حسب المذاق الذي اخترته.', 'Grind or temperature moved one small step for the taste you chose.')}</Txt> : null}

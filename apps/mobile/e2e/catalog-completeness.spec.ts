@@ -265,3 +265,51 @@ test('a scanned bag with no published recipe nearby still gets a recipe from its
   await expect(planner.getByRole('button', { name: 'الإيحاء: فراولة', exact: true })).toBeVisible();
   await expect(planner.getByLabel('اسم البن أو المحمصة (اختياري)', { exact: true })).toHaveValue('بن تجربة');
 });
+
+test('Yemen is suggested for Yemeni Haraz, can be overridden, and reaches recipe generation', async ({ page }) => {
+  const origins: (string | null)[] = [];
+  await page.route('https://mobilefixture.supabase.co/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/rpc/search_public_recipes')) {
+      const params = route.request().postDataJSON();
+      if (params.p_model) origins.push(params.p_coffee_origin);
+    }
+    return route.fulfill({ contentType: 'application/json', body: '[]' });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'xBloom', exact: true }).first().click();
+  const planner = page.getByTestId('xbloom-planner'), sheet = page.getByTestId('xbloom-sheet');
+  await planner.getByLabel('اسم البن أو المحمصة (اختياري)', { exact: true }).fill('يمني حراز');
+  await planner.getByRole('button', { name: 'المنشأ: اليمن', exact: true }).click();
+  await expect(sheet.getByRole('button', { name: 'اليمن', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', { name: 'لا أعرف / غير ذلك', exact: true }).click();
+  await sheet.getByRole('button', { name: 'تم', exact: true }).click();
+  await planner.getByRole('button', { name: 'المنشأ: لا أعرف', exact: true }).click();
+  await sheet.getByRole('button', { name: 'اليمن', exact: true }).click();
+  await sheet.getByRole('button', { name: 'تم', exact: true }).click();
+  await planner.getByRole('button', { name: 'حضّر الوصفة', exact: true }).click();
+  await expect.poll(() => origins).toContain('Yemen');
+});
+
+test('a roaster opens its full illustrated coffee list even when the global preview omits its beans', async ({ page }) => {
+  const id = '99999999-9999-4999-8999-999999999999';
+  const roaster = { id, slug: 'kiffa', name_ar: 'كفّة', name_en: 'Kiffa', country: 'SA', requires_review: false };
+  const bag = { ...bean, name_ar: 'العوام', name_en: 'Al-Awam', roaster_id: id, roaster, origin_country: 'Yemen', is_published: true,
+    image_url: 'https://image-fixture.test/awam.png', image_usage_status: 'rights_confirmed', image_permission_ref: 'fixture-only' };
+  await page.route(bag.image_url, route => route.fulfill({ contentType: 'image/png',
+    body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/iXkAAAAASUVORK5CYII=', 'base64') }));
+  await page.route('https://mobilefixture.supabase.co/**', route => {
+    const url = new URL(route.request().url());
+    const rows = url.pathname.endsWith('/roasters') ? [roaster] :
+      url.pathname.endsWith('/beans') && url.searchParams.get('roaster_id') === 'eq.' + id ? [bag] : [];
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(rows) });
+  });
+  await page.goto('/');
+  await page.getByTestId('library-navigation').getByRole('button', { name: 'المحامص', exact: true }).click();
+  await page.getByRole('button', { name: 'كفّة', exact: true }).click();
+  const list = page.getByTestId('roaster-coffees');
+  await expect(list.getByTestId('coffee-product-photo')).toBeVisible();
+  await expect(list.getByTestId('coffee-photo-unavailable')).toHaveCount(0);
+  await list.getByRole('button', { name: 'العوام', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'العوام', exact: true })).toBeVisible();
+});

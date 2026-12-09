@@ -38,6 +38,8 @@ import { searchEquipment } from './equipmentSearch';
 import { RoasterLogo } from './RoasterLogo';
 import {
   mapRecipe,
+  loadRoasterCoffees,
+  uniqueRoasterCoffees,
   RECIPE_FIELDS,
   type CoffeeItem,
   type RecipeItem,
@@ -1396,6 +1398,18 @@ export function RoasterDirectory({
       active = false;
     };
   }, [locale, revision]);
+  const grouped = useMemo(() => {
+    const result = new Map<string, CoffeeItem[]>();
+    for (const coffee of uniqueRoasterCoffees(coffees)) {
+      if (!coffee.roasterId) continue;
+      const items = result.get(coffee.roasterId) ?? [];
+      items.push(coffee);
+      result.set(coffee.roasterId, items);
+    }
+    return result;
+  }, [coffees]);
+  const [shown, setShown] = useState(12);
+  useEffect(() => setShown(12), [country, search]);
   const visible = rows.filter(
     (r) =>
       (country === 'all' || country === r.country) &&
@@ -1405,9 +1419,7 @@ export function RoasterDirectory({
           r.name,
           r.description,
           countryLabel(r.country, locale),
-          ...coffees
-            .filter((c) => c.roasterId === r.id)
-            .map(coffeeSearchDocument),
+          ...(grouped.get(r.id) ?? []).map(coffeeSearchDocument),
         ].join(' '),
         search,
       ),
@@ -1458,7 +1470,7 @@ export function RoasterDirectory({
         </View>
       )}
       <SelectionMenu label={ar ? 'الدولة' : i18nUi('الدولة', 'Country')} items={['all', ...new Set(rows.map(r => r.country).filter(Boolean))].map(id => ({ id, name: id === 'all' ? ar ? 'كل الدول' : i18nUi('كل الدول', 'All countries') : countryLabel(id, locale) }))} value={country} onChange={setCountry} />
-      {visible.map((r) => (
+      {visible.slice(0, shown).map((r) => (
         <Pressable
           key={r.id}
           accessibilityRole="button"
@@ -1471,7 +1483,7 @@ export function RoasterDirectory({
               {/* With a logo: our illustration carries the roaster's mark.
                   Without one: the roaster's first coffee photo, as before. */}
               <CoffeePhoto
-                uri={r.logoUrl ? undefined : coffees.find((c) => c.roasterId === r.id)?.imageUrl}
+                uri={r.logoUrl ? undefined : grouped.get(r.id)?.[0]?.imageUrl}
                 seed={r.id}
                 logo={r.logoUrl}
                 logoName={r.name}
@@ -1487,11 +1499,22 @@ export function RoasterDirectory({
           <Txt numberOfLines={2} style={styles.muted}>
             {r.description}
           </Txt>
-          <Txt style={s.linkText}>
-            {ar ? 'عن المحمصة · الحبوب · الوصفات' : i18nUi('عن المحمصة · الحبوب · الوصفات', 'About · Coffees · Recipes')}
-          </Txt>
+          {(grouped.get(r.id) ?? []).length > 0 ? (
+            <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8 }}>
+              {grouped.get(r.id)!.slice(0, 3).map(coffee => (
+                <View key={coffee.kind + coffee.id} style={{ flex: 1, maxWidth: 140, gap: 4 }}>
+                  <View style={{ height: 80, borderRadius: 10, overflow: 'hidden' }}>
+                    <CoffeePhoto uri={coffee.imageUrl} uris={coffee.images} kind={coffee.imageKind} />
+                  </View>
+                  <Txt numberOfLines={2} style={{ fontSize: 12 }}>{coffee.name}</Txt>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          <Txt style={s.linkText}>{i18nUi('حبوب المحمصة', 'Roaster coffees')}  {ar ? '←' : '→'}</Txt>
         </Pressable>
       ))}
+      {visible.length > shown ? <Action title={i18nUi('عرض المزيد', 'Show more')} onPress={() => setShown(value => value + 12)} /> : null}
       {!visible.length || error ? (
         <Empty
           busy={busy}
@@ -1510,7 +1533,6 @@ export function RoasterDetail({
   openRecipe,
   saveCoffee,
   saved,
-  loading,
 }: {
   item: RoasterItem;
   coffees: CoffeeItem[];
@@ -1519,20 +1541,32 @@ export function RoasterDetail({
   openRecipe: (r: RecipeItem) => void;
   saveCoffee: (c: CoffeeItem) => void;
   saved: string[];
-  loading: boolean;
 }) {
   const i18nUi = useLabels();
   const locale = useContext(Language);
   const ar = locale === 'ar';
   const { width } = useWindowDimensions();
-  const items = coffees.filter((c) => c.roasterId === item.id);
+  const [catalog, setCatalog] = useState<CoffeeItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [shown, setShown] = useState(18);
+  useEffect(() => {
+    const controller = new AbortController();
+    setCatalog(null); setFailed(false); setShown(18);
+    if (!publicSupabase) { setFailed(true); return; }
+    void loadRoasterCoffees(publicSupabase, item.id, ar, controller.signal)
+      .then(items => { if (!controller.signal.aborted) setCatalog(items); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [item.id, ar, revision]);
+  const items = catalog ?? uniqueRoasterCoffees(coffees.filter(c => c.roasterId === item.id));
   const related = recipes.filter((r) =>
-    items.some((c) => r.beanId === (c.beanId ?? c.id) || r.productId === c.id),
+    items.some((c) => (!!r.beanId && r.beanId === c.beanId) || (c.kind === 'product' && r.productId === c.id)),
   );
   const cols = width >= 600 ? 3 : 2;
   const cardWidth = (Math.min(width, 780) - 36 - (cols - 1) * 12) / cols;
   return (
-    <ScrollView contentContainerStyle={[coffeeStyles.page, { maxWidth: 780 }]}>
+    <ScrollView testID="roaster-profile" contentContainerStyle={[coffeeStyles.page, { maxWidth: 780 }]}>
       <View style={s.roasterHero}>
         {item.logoUrl ? <RoasterLogo uri={item.logoUrl} name={item.name} size={64} /> : <Icon name="bean" size={42} color="#FFF" />}
         <Txt heading style={[styles.title, { color: '#FFF' }]}>
@@ -1542,6 +1576,21 @@ export function RoasterDetail({
           {countryLabel(item.country, locale)}
         </Txt>
       </View>
+      <SectionTitle title={i18nUi('حبوب المحمصة', 'Roaster coffees') + (catalog ? ' · ' + catalog.length.toLocaleString(locale) : '')} />
+      {!catalog && !failed ? <ActivityIndicator color={colors.teal} /> : null}
+      {failed ? <Empty error busy={false} retry={() => setRevision(value => value + 1)} /> : null}
+      {items.length ? (
+        <View testID="roaster-coffees" style={[s.grid, { flexDirection: ar ? 'row-reverse' : 'row' }]}>
+          {items.slice(0, shown).map(coffee => (
+            <View key={coffee.kind + coffee.id} style={{ width: cardWidth, gap: 4 }}>
+              <CoffeeCard item={coffee} width={cardWidth} open={() => openCoffee(coffee)}
+                save={() => saveCoffee(coffee)} saved={saved.includes(coffee.beanId ?? coffee.id)} />
+              {!coffee.imageUrl && coffee.sourceUrl ? <SourceLink compact title={i18nUi('صفحة المنتج', 'Product page')} url={coffee.sourceUrl} /> : null}
+            </View>
+          ))}
+        </View>
+      ) : catalog ? <Txt style={styles.muted}>{i18nUi('لم تُضف حبوب منشورة لهذه المحمصة بعد.', 'No published coffees are listed for this roaster yet.')}</Txt> : null}
+      {items.length > shown ? <Action title={i18nUi('عرض المزيد', 'Show more')} onPress={() => setShown(value => value + 18)} /> : null}
       {item.description ? <Txt>{item.description}</Txt> : null}
       <View style={styles.detailMetaRow}>
         {item.verified ? (
@@ -1586,29 +1635,6 @@ export function RoasterDetail({
             ) : null}
           </View>
         ))}
-      <SectionTitle title={ar ? 'حبوب المحمصة' : i18nUi('حبوب المحمصة', 'Roaster coffees')} />
-      {loading ? (
-        <ActivityIndicator color={colors.brown} />
-      ) : items.length ? (
-        <View style={s.grid}>
-          {items.map((c) => (
-            <CoffeeCard
-              key={c.kind + c.id}
-              item={c}
-              width={cardWidth}
-              open={() => openCoffee(c)}
-              save={() => saveCoffee(c)}
-              saved={saved.includes(c.beanId ?? c.id)}
-            />
-          ))}
-        </View>
-      ) : (
-        <Txt style={styles.muted}>
-          {ar
-            ? 'لم تُضف حبوب منشورة لهذه المحمصة بعد.'
-            : i18nUi('لم تُضف حبوب منشورة لهذه المحمصة بعد.', 'No published coffees are listed for this roaster yet.')}
-        </Txt>
-      )}
       <SectionTitle
         title={ar ? 'وصفات مرتبطة بحبوبها' : i18nUi('وصفات مرتبطة بحبوبها', 'Linked coffee recipes')}
       />

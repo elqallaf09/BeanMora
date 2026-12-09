@@ -20,6 +20,20 @@ const headings = {
 } as const;
 const heading = new RegExp(`^(?:${Object.values(headings).join('|')})(?:\\s*[:：|–-]|$)`, 'iu');
 const packaging = /roast(?:ed|ery|ing|ers?)|address|street|specialty|speciality|net weight|produced|packed|factory|since|www\.|https?:|@|محمصة|محمصه|العنوان|هاتف|تحميص|قهوة مختصة|تاريخ|الوزن|إنتاج|انتاج|مصنع/iu;
+export function singleCoffeeOrigin(text: string): string {
+  const origins = found(text, coffeeOrigins);
+  return origins.length === 1 ? origins[0] : '';
+}
+
+// The field also accepts a roaster name. Suggest a country only when the
+// coffee name starts with a literal origin, such as “يمني حراز”.
+export function originFromCoffeeName(name: string): string {
+  if (packaging.test(name) || /blend|خلطة|مزيج/iu.test(name)) return '';
+  const title = normalized(name).replace(/^(?:بن |البن |قهوه |coffee )/u, '');
+  const origin = singleCoffeeOrigin(title);
+  const aliases = coffeeOrigins.find(([country]) => country === origin);
+  return aliases?.some(alias => (title + ' ').startsWith(normalized(alias) + ' ')) ? origin : '';
+}
 const cleanOcrLine = (value: string) => value.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '').replace(/\s+/g, ' ').trim()
   .replace(/^(مزيج|خلطة)(?=ال\p{Script=Arabic})/u, '$1 ');
 function recoverFlavorToken(token: string): string | null {
@@ -91,7 +105,7 @@ export function readCoffeeLabel(text: string, titles: readonly string[] = []): C
   // Coconut (جوز الهند) is a taste, not evidence that the beans grew in India.
   const originText = originLine || lines.filter(l => !packaging.test(l) && l !== explicitNotes && !noteLines.includes(l) && !standaloneFlavor(l)
     && !/notes|إيحاءات|ايحاءات|نكهات/iu.test(l)).join(' ');
-  const origins = found(originText, coffeeOrigins);
+  const origin = singleCoffeeOrigin(originText);
   // Branded fermentation is a literal label value, never equated with honey
   // processing or anaerobic processing without those words on the package.
   const fermentation = lines.map(l => l.match(/\b(?:[a-z]+(?:\s+[a-z]+){0,3}\s+)?fermentation\b/iu)?.[0]
@@ -123,7 +137,7 @@ export function readCoffeeLabel(text: string, titles: readonly string[] = []): C
   const name = explicitName ? (plausibleCoffeeName(explicitName) ? explicitName : '') : title || prominentTitle || '';
   // Keep an explicitly labeled process even when it is absent from the small
   // normalization vocabulary (e.g. carbonic infusion). Do not invent an equivalent.
-  return { name: name.slice(0, 160), origin: origins.length === 1 ? origins[0] : '', variety: varieties.join(', '),
+  return { name: name.slice(0, 160), origin, variety: varieties.join(', '),
     process: processes.length ? processes.join(', ') : (literalProcess || fermentation).slice(0, 160),
     roast: roasts.length === 1 ? roasts[0] : '', notes: notes.slice(0, 1000) };
 }
