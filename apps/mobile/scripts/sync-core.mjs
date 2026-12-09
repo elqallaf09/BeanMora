@@ -42,7 +42,9 @@ for (const [source, destination] of pairs) {
   const sourceUrl = new URL(source, import.meta.url);
   const targetUrl = new URL(destination, import.meta.url);
   const raw = readFileSync(sourceUrl, 'utf8');
-  const adapted = /deepSearch\.ts$/.test(source) ? raw.replace('../catalog-names', './catalog-names') : /grinder-context\.ts$/.test(source) ? raw.replace('./brewing/outcome', './outcome') : raw;
+  const adapted = source.endsWith('/member-contributions.ts')
+    ? raw.replace('./recommendations/engine', './engine')
+    : /deepSearch\.ts$/.test(source) ? raw.replace('../catalog-names', './catalog-names') : /grinder-context\.ts$/.test(source) ? raw.replace('./brewing/outcome', './outcome') : raw;
   const content = /(?:coffee-assistant|coffee-knowledge|coffee-lesson-content|coffee-practical-guidance|espresso-control-advice)\.ts$/.test(source) ? adapted.replace(/(['"])\.\/search\/(deepSearch|flavor-vocabulary)\1/g, '$1./$2$1') : adapted;
   if (process.argv.includes('--check')) {
     if (readFileSync(targetUrl, 'utf8') !== content) throw new Error('Shared core drift: run npm run sync:core in apps/mobile');

@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  contributionFields,
   contributionImage,
   contributionPayload,
   requireMember,
@@ -8,6 +9,8 @@ import {
   uploadContributionImage,
 } from "../member-contributions";
 import { archiveOwnedItem } from "../owned-inventory";
+import { METHODS } from "../recommendations/engine";
+
 const recipe = {
   name: "My recipe",
   method: "v60",
@@ -16,6 +19,17 @@ const recipe = {
   steps: "Bloom coffee\nPour remaining water",
   visibility: "private",
 };
+it("offers the catalog methods in order and preserves each code in the recipe payload", () => {
+  const choices = contributionFields.recipe.find(field => field.key === "method")!.choices!;
+  expect(choices.map(([code]) => code)).toEqual(METHODS);
+  expect(choices.find(([code]) => code === "v60")?.[1]).toBe("V60");
+  expect(choices.find(([code]) => code === "pour_over")?.[1]).toBe("ترشيح يدوي");
+  for (const method of METHODS) {
+    expect(contributionPayload("recipe", { ...recipe, method }, "ar").method).toBe(method);
+  }
+  expect(() => contributionPayload("recipe", { ...recipe, method: "unknown" }, "ar")).toThrow();
+});
+
 it("normalizes Arabic measurements while retaining explicit privacy and ordered steps", () => {
   const p = contributionPayload("recipe", recipe, "ar");
   expect(p.dose).toBe("15");

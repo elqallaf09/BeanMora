@@ -171,6 +171,7 @@ export function ContributionForm({
           <Txt>{(i18nUi(f.ar,f.en)) + (f.required ? " *" : "")}</Txt>
           {f.choices ? (
             <View
+              testID={`contribution-${f.key}-choices`}
               style={{
                 flexDirection: ar ? "row-reverse" : "row",
                 flexWrap: "wrap",
@@ -181,7 +182,7 @@ export function ContributionForm({
                 <Action
                   compact
                   key={c[0]}
-                  title={i18nUi(c[1],c[2])}
+                  title={i18nUi(c[1], c[2], c[3])}
                   selected={(values[f.key] ?? "") === c[0]}
                   disabled={busy || locked}
                   onPress={() => { if (f.key === 'method' && c[0] !== values.method) setXBloomDraft(null); setValues((v) => ({ ...v, [f.key]: c[0] })); }}

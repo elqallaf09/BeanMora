@@ -1,6 +1,11 @@
 /** Explainable rules, not a trained model or a probability of liking coffee. */
 export const METHODS = ["v60", "espresso", "xbloom", "aeropress", "chemex", "french_press", "cold_brew", "moka_pot", "origami", "kalita_wave", "april", "orea", "switch", "pour_over", "auto_drip"] as const;
 export type Method = (typeof METHODS)[number];
+export const METHOD_NAMES = {
+  ja: { v60: 'V60', espresso: 'エスプレッソ', xbloom: 'xBloom', aeropress: 'エアロプレス', chemex: 'ケメックス', french_press: 'フレンチプレス', cold_brew: 'コールドブリュー', moka_pot: 'モカポット', origami: 'ORIGAMI', kalita_wave: 'カリタウェーブ', april: 'April', orea: 'OREA', switch: 'ハリオスイッチ', pour_over: 'ハンドドリップ', auto_drip: '自動ドリップ' },
+  en: { v60: 'V60', espresso: 'Espresso', xbloom: 'xBloom', aeropress: 'AeroPress', chemex: 'Chemex', french_press: 'French press', cold_brew: 'Cold brew', moka_pot: 'Moka pot', origami: 'Origami', kalita_wave: 'Kalita Wave', april: 'April', orea: 'OREA', switch: 'Hario Switch', pour_over: 'Pour over', auto_drip: 'Auto drip' },
+  ar: { v60: 'V60', espresso: 'إسبريسو', xbloom: 'xBloom', aeropress: 'إيروبرس', chemex: 'كيمكس', french_press: 'فرنش برس', cold_brew: 'كولد برو', moka_pot: 'موكا بوت', origami: 'أوريغامي', kalita_wave: 'كاليتا ويف', april: 'إبريل', orea: 'OREA', switch: 'هاريو سويتش', pour_over: 'ترشيح يدوي', auto_drip: 'تقطير آلي' },
+} satisfies Record<"ar" | "en" | "ja", Record<Method, string>>;
 export const FLAVORS = ["chocolate", "nutty", "fruity", "citrus", "floral", "caramel", "spice"] as const;
 export type Flavor = (typeof FLAVORS)[number];
 export const ROASTS = ["light", "medium", "dark"] as const;
