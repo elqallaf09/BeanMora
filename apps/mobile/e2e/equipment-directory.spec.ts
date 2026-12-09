@@ -173,3 +173,42 @@ for (const width of [390, 1024])
     });
     expect(errors).toEqual([]);
   });
+
+test('grinders show model facts and care without brewer recipes or preparation guides', async ({ page }) => {
+  const genericAr = 'أداة لتحضير القهوة. راجع تعليمات المصنع للتشغيل والسعة والتوافق.';
+  const genericEn = 'Coffee equipment. Check the manufacturer instructions for operation, capacity and compatibility.';
+  const grinder = {
+    ...models[0], name: '1Zpresso J-Max', category: 'grinder', suitable_brew_methods: ['espresso', 'v60'],
+    specifications: { catalog: { schema_version: 1, name_ar: 'ون زبريسو J-Max',
+      description_ar: genericAr, description_en: genericEn, facts: { operation: ['يدوي', 'Manual'] } } },
+  };
+  const brewer = { ...models[1], suitable_brew_methods: ['espresso'] };
+  const recipeReads: string[] = [];
+  await page.route('https://mobilefixture.supabase.co/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/recipes') && url.searchParams.get('brew_method')?.startsWith('in.'))
+      recipeReads.push(url.searchParams.get('brew_method')!);
+    return route.fulfill({ json: url.pathname.endsWith('/equipment_models') ? [grinder, brewer] : [] });
+  });
+  await page.goto('/');
+  await setLanguage(page, 'en');
+  await page.getByRole('button', { name: 'Equipment', exact: true }).click();
+  const before = recipeReads.length;
+  await page.getByRole('button', { name: grinder.name, exact: true }).click();
+  const detail = page.getByTestId('equipment-detail-scroll');
+  await expect(detail.getByText('Manual', { exact: true })).toBeVisible();
+  await expect(detail.getByText(genericEn, { exact: true })).toHaveCount(0);
+  await expect(detail.getByTestId('equipment-brew-guides')).toHaveCount(0);
+  await expect(detail.getByText('Recipes for this brew method', { exact: true })).toHaveCount(0);
+  expect(recipeReads).toHaveLength(before);
+  await setLanguage(page, 'ar');
+  await expect(detail.getByText('يدوي', { exact: true })).toBeVisible();
+  await expect(detail.getByText(genericAr, { exact: true })).toHaveCount(0);
+  await expect(detail.getByText('الاستخدام والعناية', { exact: true })).toBeVisible();
+  await expect(detail.getByText('وصفات مناسبة لطريقة الأداة', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'رجوع', exact: true }).click();
+  await page.getByRole('button', { name: brewer.specifications.catalog.name_ar, exact: true }).click();
+  await expect(detail.getByTestId('equipment-brew-guides')).toContainText('إسبريسو');
+  await expect(detail.getByText('وصفات مناسبة لطريقة الأداة', { exact: true })).toBeVisible();
+  await expect.poll(() => recipeReads).toContain('in.(espresso)');
+});

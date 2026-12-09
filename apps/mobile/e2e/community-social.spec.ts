@@ -91,6 +91,8 @@ async function fixture(page: Page, { reviewer = false, expiresSoon = false } = {
         reports.push(value);
         return lostReportResponse ? reply(r, { message: 'response lost after commit' }, 503) : reply(r, { id: value.id }, 201);
       }
+      if (url.searchParams.get('target_type') === 'eq.story' && url.searchParams.get('status') === 'eq.open')
+        return reply(r, reports.filter(x => x.target_type === 'story' && x.status === 'open'));
       return reply(r, reports.filter(x => 'eq.' + x.id === url.searchParams.get('id') && 'eq.' + x.reporter_id === url.searchParams.get('reporter_id')));
     }
     if (p.endsWith('/comments') && method === 'GET') return reply(r, [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', post_id: ownPost, user_id: other, body: 'A test coffee comment', created_at: date() }]);
@@ -116,7 +118,11 @@ async function fixture(page: Page, { reviewer = false, expiresSoon = false } = {
       if (method === 'POST') { const row = { ...body(), status: 'approved', created_at: date(), expires_at: tomorrow(), review_reason: null, reviewed_at: null }; stories.push(row); return reply(r, { id: row.id }, 201); }
       if (method === 'DELETE') { const id = url.searchParams.get('id')?.replace(/^eq\./, ''); const at = stories.findIndex(s => s.id === id); if (at >= 0) stories.splice(at, 1); return reply(r, { id }); }
       let rows = stories;
-      if (url.searchParams.has('user_id')) rows = rows.filter(s => 'eq.' + s.user_id === url.searchParams.get('user_id'));
+      const author = url.searchParams.get('user_id');
+      if (author?.startsWith('eq.')) rows = rows.filter(s => s.user_id === author.slice(3));
+      if (author?.startsWith('neq.')) rows = rows.filter(s => s.user_id !== author.slice(4));
+      const ids = url.searchParams.get('id');
+      if (ids?.startsWith('in.(')) rows = rows.filter(s => ids.slice(4, -1).split(',').includes(s.id));
       if (url.searchParams.get('status')?.startsWith('eq.')) rows = rows.filter(s => 'eq.' + s.status === url.searchParams.get('status'));
       if (url.searchParams.get('reviewed_at') === 'is.null') rows = rows.filter(s => !s.reviewed_at);
       return reply(r, rows);
@@ -255,7 +261,7 @@ test('settings persist Everyone, accepted Followers or Off and never expose mode
   await settings.getByRole('button', { name: 'Everyone', exact: true }).click(); await expect.poll(f.audience).toBe('everyone');
 });
 
-test('a coffee story publishes immediately, opens fullscreen and can be reviewed after publication', async ({ page }, info) => {
+test('a coffee story publishes immediately and its reviewer author cannot review it', async ({ page }, info) => {
   const f = await fixture(page, { reviewer: true }); await login(page); await page.getByRole('button', { name: 'BeanMora', exact: true }).click();
   const stories = page.getByTestId('coffee-stories'); await stories.getByRole('button', { name: 'Add my story', exact: true }).click();
   // The composer is a full-screen step: choose first, then edit and publish.
@@ -280,15 +286,53 @@ test('a coffee story publishes immediately, opens fullscreen and can be reviewed
   await expect(page.getByTestId('story-viewer').getByRole('img', { name: 'Freshly brewed coffee', exact: true })).toBeVisible();
   await expect(page.getByTestId('story-viewer').getByTestId('story-overlays')).toContainText('First cup');
   await page.getByRole('button', { name: 'Close story', exact: true }).click();
-  await page.getByRole('button', { name: 'Settings', exact: true }).first().click(); await page.getByRole('button', { name: 'Review coffee stories', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Reject: off-topic', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: 'Approve story', exact: true }).click();
-  await expect(page.getByText('All stories have been reviewed.', { exact: true })).toBeVisible(); expect(f.stories[0].status).toBe('approved');
+  f.reports.push({ target_type: 'story', target_id: f.stories[0].id, status: 'open' });
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Review coffee stories', exact: true }).click();
+  await expect(page.getByTestId('settings-social').getByText('No results', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('story-review-' + f.stories[0].id)).toHaveCount(0);
+  expect(f.stories[0].reviewed_at).toBeNull();
+  expect(f.reports[0].status).toBe('open');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('button', { name: 'Account', exact: true }).click(); await page.getByRole('button', { name: 'BeanMora', exact: true }).click();
   await stories.getByRole('button', { name: 'Story by Coffee Owner', exact: true }).click(); await expect(page.getByTestId('story-viewer').getByRole('img', { name: 'Freshly brewed coffee', exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('coffee-story-light-phone.png'), animations: 'disabled' });
   await page.getByRole('button', { name: 'Delete story', exact: true }).click(); await page.getByRole('button', { name: 'Confirm delete story', exact: true }).click(); await expect.poll(() => f.stories.length).toBe(0);
+});
+
+test('reviewer enters a reason only when rejecting another author’s selected story', async ({ page }) => {
+  const f = await fixture(page, { reviewer: true });
+  for (const id of [ownPost, legacyPost, privatePost]) {
+    const author = id === ownPost ? uid : other;
+    f.stories.push({ id, user_id: author, media_type: 'image', media_path: author + '/' + id + '.png',
+      status: 'approved', caption: id, created_at: date(), expires_at: tomorrow(), reviewed_at: null });
+  }
+  await login(page);
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Review coffee stories', exact: true }).click();
+  const first = page.getByTestId('story-review-' + legacyPost);
+  const second = page.getByTestId('story-review-' + privatePost);
+  const reason = 'Reason for confirmed violation';
+  await expect(first).toBeVisible();
+  await expect(second).toBeVisible();
+  await expect(page.getByTestId('story-review-' + ownPost)).toHaveCount(0);
+  await expect(page.getByLabel(reason, { exact: true })).toHaveCount(0);
+  await first.getByRole('button', { name: 'Reject: off-topic', exact: true }).click();
+  await expect(first.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
+  await first.getByLabel(reason, { exact: true }).fill('Draft for first story');
+  await second.getByRole('button', { name: 'Reject: off-topic', exact: true }).click();
+  await expect(second.getByLabel(reason, { exact: true })).toHaveValue('');
+  await second.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByLabel(reason, { exact: true })).toHaveCount(0);
+  await first.getByRole('button', { name: 'Approve story', exact: true }).click();
+  await expect(first).toHaveCount(0);
+  expect(f.stories[1].review_reason).toBe('');
+  await second.getByRole('button', { name: 'Reject: off-topic', exact: true }).click();
+  await second.getByLabel(reason, { exact: true }).fill('Synthetic off-topic story');
+  await second.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(second).toHaveCount(0);
+  expect(f.stories[2]).toMatchObject({ status: 'rejected', review_reason: 'Synthetic off-topic story' });
+  expect(f.stories[0].reviewed_at).toBeNull();
 });
 
 test('fullscreen story video autoplays, pauses, resumes and advances when the clip ends', async ({ page }) => {
