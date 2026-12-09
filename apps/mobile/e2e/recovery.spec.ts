@@ -263,16 +263,12 @@ for (const width of [320, 768, 1536])
     expect(await detail.evaluate((el) => el.scrollHeight)).toBeLessThan(
       width < 600 ? 1850 : 1450,
     );
-    await page
-      .getByRole('button', { name: 'عن الوصفة وإعدادات المصدر', exact: true })
-      .click();
-    await expect(
-      detail.getByText('الجهاز في المصدر: الأصلي', { exact: true }),
-    ).toBeVisible();
-    await expect(detail.getByText(/الاهتزاز بعد الصبة: متوقف/)).toHaveCount(2);
-    await expect(page.getByTestId('recipe-original-title')).toContainText(
-      recipe.title,
-    );
+    for (const name of ['عن الوصفة وإعدادات المصدر', 'دليل طريقة التحضير']) {
+      await expect(detail.getByRole('button', { name, exact: true })).toHaveCount(0);
+    }
+    for (const name of ['فتح الوصفة في xBloom', 'التعليقات', 'سجّل نتيجة تحضيري']) {
+      await expect(detail.getByRole('button', { name, exact: true })).toBeVisible();
+    }
     await noPageOverflow(page);
     expect(errors).toEqual([]);
   });

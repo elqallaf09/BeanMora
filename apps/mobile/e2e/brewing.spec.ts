@@ -114,17 +114,17 @@ for (const guide of guideCases) test(`${guide.method}: Arabic guide, source unit
   await page.goto('/');
   await openRecipeLibrary(page, 'ar');
   await chooseMethod(page, 'ar', guide.label);
+  const popupPromise = page.waitForEvent('popup');
+  await page.getByRole('button', { name: /شاهد شرح التحضير على يوتيوب/ }).click();
+  const popup = await popupPromise;
+  await expect(popup).toHaveURL(`https://www.youtube.com/watch?v=${guide.video}`); await popup.close();
   const recipe = rows.find((r: any) => r.slug === guide.slug);
   await page.getByRole('button', { name: recipe.title_ar, exact: true }).click();
   await expect(page.getByText(guide.time, { exact: true }).first()).toBeVisible();
   await expect(page.getByTestId(`method-photo-${guide.method}`)).toBeVisible();
   if (guide.method === 'french_press') await expect(page.getByText('1000 ml', { exact: true })).toBeVisible();
   if (guide.method === 'kalita_wave') await expect(page.getByText('الخطة مثال باستخدام حدود نطاق المصدر؛ اتبع النطاق والتدفق المذكورين.', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'دليل طريقة التحضير', exact: true }).click();
-  const popupPromise = page.waitForEvent('popup');
-  await page.getByRole('button', { name: /شاهد شرح التحضير على يوتيوب/ }).click();
-  const popup = await popupPromise;
-  await expect(popup).toHaveURL(`https://www.youtube.com/watch?v=${guide.video}`); await popup.close();
+  await expect(page.getByRole('button', { name: 'دليل طريقة التحضير', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 for (const width of [320, 390, 1536]) {

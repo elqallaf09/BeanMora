@@ -120,12 +120,8 @@ test("switching language preserves each selected detail and translates in place"
   await expect(
     page.getByRole("heading", { name: "Test recipe", exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Recipe and source details", exact: true })
-    .click();
-  await expect(
-    page.getByText("English recipe notes", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Recipe and source details", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Brew method guide", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await page.getByRole("button", { name: "Equipment", exact: true }).click();
   await page

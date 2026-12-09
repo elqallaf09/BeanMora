@@ -4,96 +4,14 @@ import { View, useWindowDimensions } from './native';
 import type { RecipeItem } from './data';
 import { Language, Txt, colors, styles } from './ui';
 import { sourceTemperature } from './sourceBrew';
-import { modelLabel } from './localizedContent';
 
-export function SourceBrewDetails({
-  recipe,
-  settingsOnly = false,
-}: {
-  recipe: RecipeItem;
-  settingsOnly?: boolean;
-}) {
+export function SourceBrewDetails({ recipe }: { recipe: RecipeItem }) {
   const i18nUi = useLabels();
   const locale = useContext(Language);
   const ar = locale === 'ar';
   const { width } = useWindowDimensions();
   const source = recipe.sourceBrew;
   if (!source.pours?.length) return null;
-  if (settingsOnly)
-    return (
-      <View style={{ gap: 7 }}>
-        {source.ratio ? (
-          <Txt>
-            {ar ? 'نسبة البن إلى الماء: ' : i18nUi('نسبة البن إلى الماء: ', 'Coffee-to-water ratio: ')}1:
-            {source.ratio}
-          </Txt>
-        ) : null}
-        {source.rpm != null ? (
-          <Txt>
-            {ar ? 'سرعة الطحن: ' : i18nUi('سرعة الطحن: ', 'Grinder speed: ')}
-            {source.rpm} {ar ? 'دورة/دقيقة' : i18nUi('دورة/دقيقة', 'RPM')}
-          </Txt>
-        ) : null}
-        {source.cup_type ? (
-          <Txt>
-            {ar ? 'وعاء التحضير: ' : i18nUi('وعاء التحضير: ', 'Brewing vessel: ')}
-            {source.cup_type === 'OMNI'
-              ? ar
-                ? 'قطّارة أومني'
-                : i18nUi('قطّارة أومني', 'OMNI dripper')
-              : source.cup_type}
-          </Txt>
-        ) : null}
-        {source.model ? (
-          <Txt>
-            {ar ? 'الجهاز في المصدر: ' : i18nUi('الجهاز في المصدر: ', 'Source machine: ')}
-            {modelLabel(source.model, locale)}
-          </Txt>
-        ) : null}
-        {source.pours.map((pour, index) => (
-          <View key={index} style={{ gap: 3 }}>
-            <Txt style={{ fontWeight: '700', fontSize: 13 }}>
-              {(ar ? 'إعدادات الصبة ' : i18nUi('إعدادات الصبة ', 'Pour settings ')) + (index + 1)}
-            </Txt>
-            <Txt style={{ fontSize: 12 }}>
-              {[
-                pour.pattern_code != null
-                  ? (ar ? 'رمز نمط المصدر: ' : i18nUi('رمز نمط المصدر: ', 'Source pattern code: ')) +
-                    pour.pattern_code
-                  : null,
-                pour.vibration_before === 0 || pour.vibration_before === 1
-                  ? (ar ? 'الاهتزاز قبل الصبة: ' : i18nUi('الاهتزاز قبل الصبة: ', 'Vibration before: ')) +
-                    (pour.vibration_before === 1
-                      ? ar
-                        ? 'مفعّل'
-                        : i18nUi('مفعّل', 'On')
-                      : ar
-                        ? 'متوقف'
-                        : i18nUi('متوقف', 'Off'))
-                  : null,
-                pour.vibration_after === 0 || pour.vibration_after === 1
-                  ? (ar ? 'الاهتزاز بعد الصبة: ' : i18nUi('الاهتزاز بعد الصبة: ', 'Vibration after: ')) +
-                    (pour.vibration_after === 1
-                      ? ar
-                        ? 'مفعّل'
-                        : i18nUi('مفعّل', 'On')
-                      : ar
-                        ? 'متوقف'
-                        : i18nUi('متوقف', 'Off'))
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </Txt>
-          </View>
-        ))}
-        <Txt style={styles.muted}>
-          {ar
-            ? 'الماء منشور بالملليلتر؛ افتح المصدر لنمط حركة الصب وإعدادات جهازك.'
-            : i18nUi('الماء منشور بالملليلتر؛ افتح المصدر لنمط حركة الصب وإعدادات جهازك.', 'Water is published in milliliters; open the source for pouring patterns and machine settings.')}
-        </Txt>
-      </View>
-    );
   return (
     <View testID="source-pour-plan" style={{ gap: 8 }}>
       <Txt heading style={styles.subtitle}>

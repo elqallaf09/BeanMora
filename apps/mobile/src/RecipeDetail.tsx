@@ -12,10 +12,8 @@ import { coffeeStyles } from "./CoffeeScreens";
 import { SourceLink } from "./SourceLink";
 import { GuidedBrew } from "./GuidedBrew";
 import { RecipeVisual } from "./RecipeVisual";
-import { MethodGuide } from "./MethodGuide";
 import { SourceBrewDetails } from "./SourceBrewDetails";
 import { ManualRecipeFacts } from "./ManualRecipeFacts";
-import { Disclosure } from "./Disclosure";
 import { XBloomConversion } from "./XBloomConversion";
 import { convertibleToXBloom } from "./xbloomGenerator";
 import {
@@ -27,7 +25,6 @@ import {
   temperatureLabel,
 } from "./manualBrew";
 import { FlavorNotes } from "./SensoryProfile";
-import { catalogName } from "./localizedContent";
 import {
   Action,
   Icon,
@@ -129,20 +126,6 @@ export function RecipeDetail({
       },
     ] satisfies { icon: IconName; value: string; label: string }[]
   ).filter((f) => f.value !== "—");
-  const provenance = [
-    [ar ? "صاحب الوصفة" : i18nUi("صاحب الوصفة", "Recipe by"), discovery?.creatorName || recipe.author],
-    [ar ? "بلد صاحب الوصفة" : i18nUi("بلد صاحب الوصفة", "Creator country"), catalogName(discovery?.creatorCountry,locale)],
-    [ar ? "منشأ الوصفة" : i18nUi("منشأ الوصفة", "Recipe origin"), catalogName(discovery?.recipeCountry,locale)],
-    [ar ? "البن" : i18nUi("البن", "Coffee"), discovery?.coffeeName],
-    [ar ? "المحمصة" : i18nUi("المحمصة", "Roaster"), discovery?.roasterName],
-    [ar ? "منشأ البن" : i18nUi("منشأ البن", "Coffee origin"), catalogName(discovery?.coffeeOrigin,locale)],
-    [
-      ar ? "نوع البن" : i18nUi("نوع البن", "Coffee type"),
-      discovery?.coffeeType
-        ? catalogName(discovery.coffeeType.replaceAll("_", " "), locale)
-        : null,
-    ],
-  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
   const primary =
     recipe.sources.find((s) => isXBloomRecipeUrl(s.url)) ??
     recipe.sources[0];
@@ -362,72 +345,6 @@ export function RecipeDetail({
             url={primary.url}
           />
         ) : null}
-        <Disclosure
-          primary
-          title={ar ? "عن الوصفة وإعدادات المصدر" : i18nUi("عن الوصفة وإعدادات المصدر", "Recipe and source details")}
-          subtitle={
-            ar
-              ? "الناشر، البن، ملاحظات التحضير والروابط"
-              : i18nUi("الناشر، البن، ملاحظات التحضير والروابط", "Publisher, coffee, brewing notes and links")
-          }
-          testID="recipe-source-disclosure"
-        >
-          <View style={[s.provenance, desktop && s.desktopProvenance, desktop && ar && s.reverseRow]}>
-            {provenance.map(([label, value]) => (
-              <View key={label} style={[{ gap: 2 }, desktop && s.provenanceFact]}>
-                <Txt style={{ fontSize: 11, color: colors.muted }}>{label}</Txt>
-                <Txt style={{ fontSize: 14, fontWeight: "700" }}>{value}</Txt>
-              </View>
-            ))}
-          </View>
-          <SourceBrewDetails recipe={recipe} settingsOnly />
-          {recipe.notes ? <Txt>{recipe.notes}</Txt> : null}
-          {shortRecipeTitle(recipe.title, recipe.author) !== recipe.title ? (
-            <View testID="recipe-full-title">
-              <Txt style={styles.muted}>{ar ? "اسم الوصفة كامل" : i18nUi("اسم الوصفة كامل", "Full recipe name")}</Txt>
-              <Txt>{recipe.title}</Txt>
-            </View>
-          ) : null}
-          {recipe.originalTitle && recipe.originalTitle !== recipe.title ? (
-            <View testID="recipe-original-title">
-              <Txt style={styles.muted}>
-                {ar ? "عنوان المصدر الأصلي" : i18nUi("عنوان المصدر الأصلي", "Original source title")}
-              </Txt>
-              <Txt>{recipe.originalTitle}</Txt>
-            </View>
-          ) : null}
-          {recipe.videoUrl ? (
-            <SourceLink
-              title={ar ? "شاهد فيديو الوصفة" : i18nUi("شاهد فيديو الوصفة", "Watch recipe video")}
-              url={recipe.videoUrl}
-            />
-          ) : null}
-          {recipe.sources.map((source) => (
-            <View key={source.url} style={{ gap: 2 }}>
-              <SourceLink
-                title={
-                  isXBloomRecipeUrl(source.url)
-                    ? ar
-                      ? "الوصفة في xBloom"
-                      : i18nUi("الوصفة في xBloom", "Recipe in xBloom")
-                    : catalogName(source.name, locale)
-                }
-                url={source.url}
-              />
-              {source.verifiedAt ? (
-                <Txt style={styles.muted}>
-                  {ar ? "آخر تحقق: " : i18nUi("آخر تحقق: ", "Last checked: ")}
-                  {new Date(source.verifiedAt).toLocaleDateString(
-                    locale + "-u-nu-latn",
-                  )}
-                </Txt>
-              ) : null}
-            </View>
-          ))}
-        </Disclosure>
-        <Disclosure title={ar ? "دليل طريقة التحضير" : i18nUi("دليل طريقة التحضير", "Brew method guide")}>
-          <MethodGuide method={recipe.method} showPhoto={false} />
-        </Disclosure>
         <CatalogComments key={recipe.id} kind="recipe" id={recipe.id} />
         <Action title={t.record} onPress={() => record()} selected />
       </View>
@@ -450,7 +367,4 @@ const s = StyleSheet.create({
   identity: { gap: 3, minWidth: 0 },
   desktopIdentity: { flex: 1, gap: 8 },
   shrink: { flexShrink: 1 },
-  provenance: { gap: 12 },
-  desktopProvenance: { flexDirection: "row", flexWrap: "wrap" },
-  provenanceFact: { flexBasis: "30%", flexGrow: 1, minWidth: 160 },
 });
