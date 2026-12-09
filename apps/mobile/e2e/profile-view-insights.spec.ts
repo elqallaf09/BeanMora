@@ -110,6 +110,11 @@ test('only owners see viewer names; photo and video playback record once without
   await page.getByRole('button',{name:'Story by Coffee Owner',exact:true}).click();
   await page.getByTestId('story-view-count').click();
   await expect(page.getByTestId('view-insights-panel').getByText('@visitor',{exact:true})).toBeVisible();
+  const sheet = page.getByTestId('view-insights-panel');
+  const panel = await sheet.boundingBox(), viewport = page.viewportSize()!;
+  expect(panel!.y).toBeGreaterThan(0);
+  expect(Math.abs(panel!.y + panel!.height - viewport.height)).toBeLessThan(2);
+  await expect(page.getByRole('button', {name:'Next story',exact:true})).toHaveCount(0);
   await page.screenshot({path:info.outputPath('story-owner-viewers.png')});
   expect(f.views).not.toContain(ownStory);
   await page.getByRole('button',{name:'Close viewers',exact:true}).click();
@@ -125,4 +130,38 @@ test('only owners see viewer names; photo and video playback record once without
   await expect.poll(()=>f.visits).toEqual([friendId]);
   await expect(page.getByTestId('profile-visitors')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'followers · Private',exact:true})).toBeDisabled();
+});
+
+test('Arabic story viewers open with a swipe, refresh an empty list and dismiss independently', async ({page}, info) => {
+  const f = await fixture(page);
+  await login(page, true);
+  await page.getByRole('button', {name:'BeanMora', exact:true}).click();
+  await page.route('**/rest/v1/coffee_story_views?**', r => r.fulfill({
+    status: 200, json: [], headers: { 'content-range': '*/0', 'access-control-expose-headers': 'content-range' },
+  }));
+  await page.getByRole('button', {name:'قصة Coffee Owner', exact:true}).click();
+  const viewer = page.getByTestId('story-viewer');
+  const sheet = viewer.getByTestId('view-insights-panel');
+  const bounds = (await viewer.boundingBox())!;
+  const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+  await page.mouse.move(x, y + 80);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 60, {steps: 12});
+  await page.mouse.up();
+  await expect(sheet.getByText('لا توجد مشاهدات مسجلة حتى الآن.')).toBeVisible();
+  const heading = (await sheet.getByRole('heading').boundingBox())!;
+  const dismiss = (await sheet.getByRole('button', {name:'إغلاق المشاهدين', exact:true}).boundingBox())!;
+  expect(heading.x).toBeGreaterThan(dismiss.x + dismiss.width);
+  await viewer.screenshot({path:info.outputPath('story-viewers-empty-ar.png')});
+  await page.unroute('**/rest/v1/coffee_story_views?**');
+  await sheet.getByRole('button', {name:'تحديث المشاهدين',exact:true}).click();
+  await expect(sheet.getByText('@visitor', {exact:true})).toBeVisible();
+  const handle = (await sheet.getByTestId('story-viewers-handle').boundingBox())!;
+  await page.mouse.move(x, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, handle.y + 100, {steps: 10});
+  await page.mouse.up();
+  await expect(sheet).toHaveCount(0);
+  await expect(viewer).toBeVisible();
+  expect(f.views).not.toContain(ownStory);
 });
