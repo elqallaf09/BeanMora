@@ -15,7 +15,7 @@ prepareLocaleFixture(temp);
 prepareReviewedXBloomFixture(temp);
 after(() => rmSync(temp, { recursive: true, force: true }));
 writeFileSync(temp + '/client.mjs', 'export const publicSupabase = null;\n');
-for (const file of ['xbloomMatching.ts','useXBloomMatches.ts','data.ts','guards.ts','sourceBrew.ts','manualBrew.ts',
+for (const file of ['xbloomMatching.ts','useXBloomMatches.ts','data.ts','grindText.ts','guards.ts','sourceBrew.ts','manualBrew.ts',
   'sensory.ts','localizedContent.ts','foreignTitles.ts','copy.ts','localeText.ts','japaneseLabels.ts','recipeDiscovery.ts',
   'core/engine.ts','core/content-media.ts','core/flavor-vocabulary.ts','core/catalog-names.ts','core/catalog-foreign-titles.ts',
   'core/outcome.ts','core/grinder-context.ts','coffeeLabel.ts','coffeeLabelMatches.ts','coffeeOcr.ts',

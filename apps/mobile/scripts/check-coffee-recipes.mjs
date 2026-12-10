@@ -25,7 +25,7 @@ after(() => rmSync(temp, { recursive: true, force: true }));
 writeFileSync(temp + '/client.mjs', 'export const supabase = null; export const publicSupabase = null;\n');
 for (const file of [
   'useCoffeeRecipes.ts',
-  'core/content-media.ts', 'data.ts',
+  'core/content-media.ts', 'data.ts', 'grindText.ts',
   'guards.ts',
   'sourceBrew.ts',
   'manualBrew.ts',

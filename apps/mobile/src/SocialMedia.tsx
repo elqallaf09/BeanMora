@@ -1,5 +1,5 @@
 import { useLabels } from './ui';
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { randomUUID } from 'expo-crypto';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -49,7 +49,13 @@ function Video({ url, label }: { url: string; label: string }) {
   const player = useVideoPlayer(url);
   const ar = useContext(Language) === 'ar';
   const [failed, setFailed] = useState(false);
-  useEffect(() => { const listener = player.addListener('statusChange', event => setFailed(event.status === 'error')); return () => listener.remove(); }, [player]);
+  // One quiet retry before telling the member: a dropped connection while the
+  // video starts is common on mobile data.
+  const retried = useRef(false);
+  useEffect(() => { const listener = player.addListener('statusChange', event => {
+    if (event.status === 'error' && !retried.current) { retried.current = true; void player.replaceAsync(url).catch(() => setFailed(true)); return; }
+    setFailed(event.status === 'error');
+  }); return () => listener.remove(); }, [player, url]);
   return <View accessibilityLabel={label} style={{ gap: 6 }}><VideoView accessibilityLabel={label} player={player} nativeControls contentFit="contain" style={{ width: '100%', height: 260, borderRadius: 14 }} />{failed ? <Txt accessibilityRole="alert" style={styles.error}>{ar ? 'تعذّر تشغيل الفيديو على هذا الجهاز.' : i18nUi('تعذّر تشغيل الفيديو على هذا الجهاز.', 'This video could not be played on this device.')}</Txt> : null}</View>;
 }
 export function MediaIcon({ type, camera, color }: { type: 'image' | 'video'; camera: boolean; color: string }) {

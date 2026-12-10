@@ -8,10 +8,11 @@ import { emptyRecipeFilters, recipeCatalogPage, RECIPE_DISCOVERY_FIELDS } from '
 import { compatibleXBloom, type XBloomPreferences } from './xbloomDraft';
 import { convertToXBloom, XBloomGeneratorError, type GeneratedXBloom } from './xbloomGenerator';
 import { GeneratedCard } from './XBloomPlanner';
+import { SourceLink } from './SourceLink';
 
 type Model = XBloomPreferences['model']; type Cup = XBloomPreferences['cup'];
 /** A hand pour-over recipe, turned into an xBloom recipe on its own page. */
-export function XBloomConversion({ recipe, openRecipe }: { recipe: RecipeItem; openRecipe?: (recipe: RecipeItem) => void }) {
+export function XBloomConversion({ recipe, openRecipe, sourceUrl }: { recipe: RecipeItem; openRecipe?: (recipe: RecipeItem) => void; sourceUrl?: string | null }) {
   const L = useLabels(); const locale = useContext(Language); const ar = locale === 'ar';
   const iced = recipe.discovery?.servingStyle === 'iced' || recipe.discovery?.servingStyle === 'cold';
   const [model, setModel] = useState<Model>('Studio'); const [cup, setCup] = useState<Cup>('Omni');
@@ -54,5 +55,7 @@ export function XBloomConversion({ recipe, openRecipe }: { recipe: RecipeItem; o
     {error ? <Txt accessibilityRole="alert" style={styles.error}>{error}</Txt> : null}
     {result ? <GeneratedCard generated={result.recipe} ar={ar} coffee={recipe.discovery?.coffeeName || recipe.title} rpm={result.template?.sourceBrew.rpm}
       origin="" askedOrigin="" note="" inventedNote="" rule="" sources={result.template ? [result.template] : []} openSource={item => openRecipe?.(item)} /> : null}
+    {/* A filter recipe keeps its source here instead of a separate button. */}
+    {sourceUrl ? <SourceLink compact title={L('مصدر الوصفة الأصلية', 'Original recipe source')} url={sourceUrl} /> : null}
   </Disclosure>;
 }

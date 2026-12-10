@@ -254,8 +254,8 @@ export function RecipeDetail({
         </View>
       </View>
       <View testID="recipe-secondary-details" style={s.section}>
-        {convertibleToXBloom(recipe) ? <XBloomConversion recipe={recipe} /> : null}
-        {primary ? (
+        {convertibleToXBloom(recipe) ? <XBloomConversion recipe={recipe} sourceUrl={primary?.url} /> : null}
+        {primary && !convertibleToXBloom(recipe) ? (
           <SourceLink
             variant="primary"
             title={

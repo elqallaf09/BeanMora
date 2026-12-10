@@ -148,6 +148,23 @@ export function MethodPicker({
   );
 }
 
+/** Whether the roaster sells this coffee for espresso, filter, or both. */
+export function CoffeeUse({ methods }: { methods: readonly string[] }) {
+  const ar = useContext(Language) === 'ar';
+  const L = useLabels();
+  const espresso = methods.includes('espresso');
+  const filter = methods.includes('v60') || methods.includes('xbloom');
+  if (!espresso && !filter) return null;
+  const tag = (icon: 'espresso' | 'v60', label: string) => <View key={icon} style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.chip }}>
+    <Icon name={icon} size={14} color={colors.teal} />
+    <Txt style={{ fontSize: 11, lineHeight: 16, color: colors.teal, fontWeight: '700' }}>{label}</Txt>
+  </View>;
+  return <View testID="coffee-use" style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 6 }}>
+    {espresso ? tag('espresso', L('إسبريسو', 'Espresso')) : null}
+    {filter ? tag('v60', L('فلتر', 'Filter')) : null}
+  </View>;
+}
+
 export function CoffeeCard({
   item,
   width,
@@ -206,6 +223,7 @@ export function CoffeeCard({
           <Txt numberOfLines={2} style={s.coffeeName}>
             {item.name}
           </Txt>
+          <CoffeeUse methods={item.methods} />
           <FlavorNotes notes={item.flavors} compact max={2} />
         </View>
       </Pressable>
@@ -750,6 +768,7 @@ export function CoffeeDetail({
           {item.origin ? <Txt style={[styles.muted, { fontSize: 12, fontFamily: undefined }]}>{originLabel(item.origin, locale)}</Txt> : null}
           <Txt heading style={detailStyles.title}>{item.name}</Txt>
           <Txt style={[styles.muted, detailStyles.text]}>{[item.roaster, processLabel(item.process, locale)].filter(Boolean).join(' – ')}</Txt>
+          <CoffeeUse methods={item.methods} />
           {item.variety ? <Txt style={[styles.metaText, { lineHeight: 20 }]}>{L('السلالة: ', 'Variety: ')}{catalogName(item.variety, locale)}</Txt> : null}
         </View>
       </View>

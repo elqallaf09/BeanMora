@@ -126,7 +126,6 @@ export function DiscoverGrid({ userId, openPost, openRecipe, login }: { userId: 
           style={{ flex: 1, fontSize: 16, color: colors.ink, textAlign: ar ? 'right' : 'left', paddingVertical: 10 }} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, flexDirection: row, paddingBottom: 4 }}>
-        {chip('all', ar ? 'لك' : i18nUi('لك', 'For you'))}
         {posts.some(p => p.media.media_type === 'video') ? chip('video', ar ? 'فيديو' : i18nUi('فيديو', 'Video')) : null}
         {methodsInUse.map(m => chip(m, methodLabel(m, locale)))}
       </ScrollView>
@@ -161,10 +160,11 @@ function PostCell({ tile, size, label, onPress }: { tile: PostTile; size: number
   </Pressable>;
 }
 
-// A paused, muted player shows the video's first frame without playing it in the grid.
+// Videos play on their own in the grid, muted and looping, like Instagram's
+// Explore; tapping opens the post with sound and controls.
 function VideoFrame({ url }: { url: string }) {
-  const player = useVideoPlayer(url, p => { p.muted = true; });
+  const player = useVideoPlayer(url, p => { p.muted = true; p.loop = true; p.play(); });
   return <View pointerEvents="none" style={{ width: '100%', height: '100%' }}>
-    <VideoView player={player} nativeControls={false} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+    <VideoView player={player} nativeControls={false} allowsVideoFrameAnalysis={false} contentFit="cover" style={{ width: '100%', height: '100%' }} />
   </View>;
 }
