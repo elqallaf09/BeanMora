@@ -33,7 +33,8 @@ for (const language of languages) {
       return reply(route, path.endsWith('/beans') ? [bean] : []);
     });
     await page.goto('/');
-    await page.getByRole('button', { name: 'البحث', exact: true }).click();
+    // The header now holds the xBloom shortcut; full search opens from the home search box.
+    await page.getByTestId('home-search-input').press('Enter');
     if (language.locale !== 'ar') await setLanguage(page, language.locale);
     const field = page.getByLabel(label('Search everything'), { exact: true });
     const results = page.getByTestId('universal-search-results');
