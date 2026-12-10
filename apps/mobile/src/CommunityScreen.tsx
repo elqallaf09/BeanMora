@@ -39,6 +39,7 @@ import type { StorySticker } from './storyOverlays';
 import { PostComposer, type EditablePost } from './PostComposer';
 import { SocialMediaView } from './SocialMedia';
 import { deleteCommunityPost } from './core/community-social';
+import { shareUrl } from './shareLinks';
 import { CommunityModeration, type ModerationTarget } from './CommunityModeration';
 
 type PostRow = {
@@ -1136,7 +1137,7 @@ export function CommunityScreen({
       </View>
       {sharePost ? <View testID="post-share-options" style={[styles.card, { padding: 16, gap: 10 }]}>
         {shareDirect ? <Action title={ar ? 'مشاركة برسالة خاصة' : i18nUi('مشاركة برسالة خاصة', 'Share in a private message')} onPress={() => { shareDirect(sharePost.id); setSharePost(null); }} /> : null}
-        <Action title={ar ? 'مشاركة خارج التطبيق' : i18nUi('مشاركة خارج التطبيق', 'Share outside the app')} onPress={() => { void Share.share({ message: [sharePost.body, `beanmora://post/${sharePost.id}`].filter(Boolean).join('\n') }).then(() => setSharePost(null)).catch(() => setError(ar ? 'تعذّرت المشاركة.' : i18nUi('تعذّرت المشاركة.', 'Could not share.'))); }} />
+        <Action title={ar ? 'مشاركة خارج التطبيق' : i18nUi('مشاركة خارج التطبيق', 'Share outside the app')} onPress={() => { void Share.share({ message: [sharePost.body, shareUrl('post', sharePost.id)].filter(Boolean).join('\n') }).then(() => setSharePost(null)).catch(() => setError(ar ? 'تعذّرت المشاركة.' : i18nUi('تعذّرت المشاركة.', 'Could not share.'))); }} />
         <Action compact title={ar ? 'إغلاق المشاركة' : i18nUi('إغلاق المشاركة', 'Close sharing')} onPress={() => setSharePost(null)} />
       </View> : null}
       <ConfirmDialog visible={Boolean(deletePost)} title={ar ? 'حذف المنشور' : i18nUi('حذف المنشور', 'Delete post')} message={ar ? 'حذف المنشور نهائيًا؟ سجل التحضير يبقى محفوظًا.' : i18nUi('حذف المنشور نهائيًا؟ سجل التحضير يبقى محفوظًا.', 'Delete this post? Your brew record stays saved.')} confirmLabel={ar ? 'تأكيد حذف المنشور' : i18nUi('تأكيد حذف المنشور', 'Confirm delete post')} cancelLabel={ar ? 'إلغاء حذف المنشور' : i18nUi('إلغاء حذف المنشور', 'Cancel post deletion')} busy={deleting} error={error} onCancel={() => setDeletePost(null)} onConfirm={() => { if (!supabase || !userId || !deletePost || deleting) return; setDeleting(true); void deleteCommunityPost(supabase, userId, deletePost.id).then(async () => { if (deletePost.primary_media_path) await supabase?.storage.from('post-media').remove([deletePost.primary_media_path]); setDeletePost(null); setRevision(n => n + 1); }).catch(() => setError(ar ? 'تعذّر تأكيد حذف المنشور.' : i18nUi('تعذّر تأكيد حذف المنشور.', 'Could not confirm post deletion.'))).finally(() => setDeleting(false)); }} />
