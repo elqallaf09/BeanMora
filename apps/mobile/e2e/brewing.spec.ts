@@ -120,9 +120,9 @@ for (const guide of guideCases) test(`${guide.method}: Arabic guide, source unit
   await expect(popup).toHaveURL(`https://www.youtube.com/watch?v=${guide.video}`); await popup.close();
   const recipe = rows.find((r: any) => r.slug === guide.slug);
   await page.getByRole('button', { name: recipe.title_ar, exact: true }).click();
-  await expect(page.getByText(guide.time, { exact: true }).first()).toBeVisible();
-  await expect(page.getByTestId(`method-photo-${guide.method}`)).toBeVisible();
-  if (guide.method === 'french_press') await expect(page.getByText('1000 ml', { exact: true })).toBeVisible();
+  await expect(page.getByText(guide.time, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByTestId(`method-photo-${guide.method}`).filter({ visible: true })).toBeVisible();
+  if (guide.method === 'french_press') await expect(page.getByText('1000 ml', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'دليل طريقة التحضير', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -150,9 +150,9 @@ for (const width of [320, 390, 1536]) {
     await expect(page.getByRole('heading', { name: 'دليل الكيمكس', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'وصفات هذه الطريقة', exact: true }).click();
     await page.getByRole('button', { name: 'إكواتور — كيمكس 45 g / 720 g', exact: true }).click();
-    await expect(page.getByText('عند 0:30 أضف 210 g؛ الميزان: 300 g.', { exact: true })).toBeVisible();
+    await expect(page.getByText('عند 0:30 أضف 210 g؛ الميزان: 300 g.', { exact: true }).filter({ visible: true })).toBeVisible();
     await page.getByLabel('جرعة البن للحساب (g)').fill('20');
-    await expect(page.getByText('إجمالي ماء التحضير: 320 g', { exact: true })).toBeVisible();
+    await expect(page.getByText('إجمالي ماء التحضير: 320 g', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(page.getByTestId('recipe-detail').getByText('خطة الصبات', { exact: true })).toHaveCount(0);
     await page.getByLabel('جرعة البن للحساب (g)').fill('80');
     await expect(page.getByRole('button', { name: 'ابدأ التحضير', exact: true })).toBeDisabled();
@@ -191,18 +191,18 @@ test('Moka: model-specific ranges, no scaling, unspecified fields remain written
   await openRecipeLibrary(page, 'ar');
   await chooseMethod(page, 'ar', 'موكا بوت');
   await page.getByRole('button', { name: 'بلو بوتل — موكا بوت 6 أكواب', exact: true }).click();
-  await expect(page.getByText('20–22 g', { exact: true })).toBeVisible();
-  await expect(page.getByText('345 g', { exact: true })).toBeVisible();
+  await expect(page.getByText('20–22 g', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('345 g', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByTestId('recipe-source-facts').getByText('3:00–6:00', { exact: true })).toBeVisible();
   await expect(page.getByLabel('جرعة البن للحساب (g)')).toHaveCount(0);
   await page.getByRole('button', { name: 'رجوع', exact: true }).click();
   await page.getByRole('button', { name: 'باكت — موكا بوت 240 ml', exact: true }).click();
-  await expect(page.getByText('240 ml', { exact: true })).toBeVisible();
+  await expect(page.getByText('240 ml', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByTestId('recipe-source-facts').getByText('حسب انتهاء التدفق', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'رجوع', exact: true }).click();
   await page.getByRole('button', { name: 'بياليتي — دليل موكا إكسبريس الرسمي', exact: true }).click();
-  await expect(page.getByText('ماء بحرارة الغرفة', { exact: true })).toBeVisible();
-  await expect(page.getByText('سلة ممتلئة بلا كبس', { exact: true })).toBeVisible();
+  await expect(page.getByText('ماء بحرارة الغرفة', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('سلة ممتلئة بلا كبس', { exact: true }).filter({ visible: true })).toBeVisible();
 });
 test('English preserves recipe instructions and source temperature ranges', async ({ page }) => {
   await page.route('https://mobilefixture.supabase.co/**', route => {
@@ -215,9 +215,9 @@ test('English preserves recipe instructions and source temperature ranges', asyn
   await setLanguage(page, 'en');
   await openRecipeLibrary(page, 'en');
   await page.getByRole('button', { name: 'Blue Bottle — Chemex 600 g', exact: true }).click();
-  await expect(page.getByText('36–46 g', { exact: true })).toBeVisible();
-  await expect(page.getByText('93.3–98.9°C', { exact: true })).toBeVisible();
-  await expect(page.getByText('At 0:45 pour to 300 g by 1:00.', { exact: true })).toBeVisible();
+  await expect(page.getByText('36–46 g', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('93.3–98.9°C', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('At 0:45 pour to 300 g by 1:00.', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText('عند 0:45 اسكب حتى 300 g بحلول 1:00.', { exact: true })).toHaveCount(0);
 });
 
@@ -245,7 +245,7 @@ test('measured time reaches explicit outcome review without silently recording a
   await page.getByLabel('Email', { exact: true }).fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill('isolated-fixture-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByTestId('account-screen')).toBeVisible();
+  await expect(page.getByTestId('account-screen').filter({ visible: true })).toBeVisible();
   await openRecipeLibrary(page, 'en');
   await page.getByRole('button', { name: 'Equator Coffees — Chemex 45 g / 720 g', exact: true }).click();
   await page.getByLabel('Coffee dose to calculate (g)').fill('20');
@@ -266,7 +266,7 @@ test('measured time reaches explicit outcome review without silently recording a
   await page.getByRole('switch', { name: 'I changed the recipe', exact: true }).click();
   await page.getByRole('switch', { name: 'I actually brewed this cup', exact: true }).click();
   await page.getByRole('button', { name: 'Save result', exact: true }).click();
-  await expect(page.getByText('Your brew was saved.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Your brew was saved.', { exact: true }).filter({ visible: true })).toBeVisible();
   expect(writes).toHaveLength(1);
   expect(writes[0].p_payload).toMatchObject({ dose_grams: 20, water_grams: 320, actual_time_seconds: 65, status: 'brewed_with_modifications', share_with_community: false, brewed: true });
 });
