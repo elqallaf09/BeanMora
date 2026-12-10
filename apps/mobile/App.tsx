@@ -1,4 +1,5 @@
 import { TabRail } from './src/TabRail';
+import { SignInRequest } from './src/signInRequest';
 import { emptyRecipeFilters } from './src/recipeDiscovery';
 import { PillButton } from './src/PillButton';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -705,6 +706,7 @@ function Shell() {
     );
   return (
     <Language.Provider value={locale}>
+      <SignInRequest.Provider value={() => requestLogin()}>
       <SafeAreaView
         style={[styles.fill, {direction:'ltr'}]}
         edges={shellEdges}
@@ -1246,6 +1248,7 @@ function Shell() {
           </View>
         </Modal>
       </SafeAreaView>
+      </SignInRequest.Provider>
     </Language.Provider>
   );
 }
