@@ -87,7 +87,7 @@ export function localizeStep(
       (cumulative
         ? `صب حتى يصل مجموع الماء إلى ${cumulative[1]} مل.`
         : imported
-          ? `الماء: ${imported[1]} مل · حرارة المصدر: ${imported[2]} · التدفق: ${imported[3] === 'unspecified' ? 'غير منشور' : imported[3] + ' مل/ث'} · التوقف: ${imported[4]} ث. راجع نمط الصب في رابط المصدر.`
+          ? `الماء: ${imported[1]} مل · حرارة المصدر: ${imported[2]} · التدفق: ${imported[3] === 'unspecified' ? 'غير منشور' : imported[3] + ' مل/ث'} · التوقف: ${imported[4]} ث.`
           : description),
   };
 }

@@ -472,15 +472,6 @@ export function RecipeCatalog({
                   </Pressable>
                 ))}
               </View>
-              {filters.servingStyle ? (
-                <Txt
-                  style={{ color: colors.muted, fontSize: 11, lineHeight: 17 }}
-                >
-                  {ar
-                    ? 'تشمل النتائج التصنيف المنشور والتقديم المقترح حسب طريقة التحضير. التصنيف المقترح موضّح على الوصفة.'
-                    : i18nUi('تشمل النتائج التصنيف المنشور والتقديم المقترح حسب طريقة التحضير. التصنيف المقترح موضّح على الوصفة.', 'Results include published serving styles and suggestions based on preparation. Suggested styles are labelled on the recipe.')}
-                </Txt>
-              ) : null}
             </> : null}
             {filterCount > 0 ? <View testID="recipe-active-filters" style={{ flexDirection: ar ? 'row-reverse' : 'row',flexWrap:'wrap',gap:6 }}>
               {Object.entries(restoreRecipeFilters(filters)).filter(([,value])=>value.trim()).map(([field,value])=>{
@@ -524,13 +515,6 @@ export function RecipeCatalog({
                       {ar ? 'مسح الكل' : i18nUi('مسح الكل', 'Clear all')}
                     </Txt>
                   </Pressable>
-                ) : null}
-                {filterCount > 0 ? (
-                  <Txt style={[styles.muted, { flex: 1, minWidth: 100 }]}>
-                    {ar
-                      ? 'نبحث عن كل الشروط معًا؛ إذا لم نجد مطابقة كاملة نعرض الأقرب مع سبب المطابقة.'
-                      : i18nUi('نبحث عن كل الشروط معًا؛ إذا لم نجد مطابقة كاملة نعرض الأقرب مع سبب المطابقة.', 'All criteria apply together. If none match fully, we show explained near matches.')}
-                  </Txt>
                 ) : null}
               </View>
             ) : null}

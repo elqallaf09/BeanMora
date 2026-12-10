@@ -3,6 +3,8 @@ type Locale = "ar" | "en" | "ja";
 // Display translations never change the source identifier or the stored recipe.
 // Use this only for catalog names and enums, never for a member's own prose.
 const names: Record<string, string> = {
+  Jebla: "جبلة",
+  Jabla: "جبلة",
   "French Press": "فرنش برس",
   "Cold Brew": "كولد برو",
   "Pour Over": "ترشيح يدوي",
@@ -365,7 +367,10 @@ export function catalogName(
       /^(xBloom|V60|OREA|PID|USB|RPM|C40|J|K|SL|CMN|AA|AB|EA|MQ|CGLE|AG|PP|RFID|COE|AN|AW|W|F|BoC|M2M|C)$/i.test(
         token,
       ) ||
-      /^[A-Z]{1,4}\d+[A-Za-z0-9.-]*$/.test(token)
+      /^[A-Z]{1,4}\d+[A-Za-z0-9.-]*$/.test(token) ||
+      // Short all-capital words are acronyms (QC, KSA): sounding them out
+      // produced names like «قك» for a roaster's QC team.
+      /^[A-Z]{2,4}$/.test(token)
     )
       return token;
     const lower = token.toLowerCase();
