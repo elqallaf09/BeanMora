@@ -24,6 +24,7 @@ import {
 } from "./ui";
 import { AvatarEditor } from "./AvatarEditor";
 import { MemberAvatar } from "./MemberAvatar";
+import { StoryAvatar } from "./StoryAvatar";
 import { ProfileCover } from "./ProfileCover";
 import { ViewInsights } from "./ViewInsights";
 import { CommunityScreen } from "./CommunityScreen";
@@ -426,9 +427,9 @@ export function MemberProfile({
                   borderRadius: avatarSize / 2 + 4,
                 }}
               >
-                <MemberAvatar
-                  name={p.name}
-                  url={p.avatar_url}
+                <StoryAvatar
+                  member={p}
+                  owner={userId}
                   size={avatarSize}
                 />
               </View>
