@@ -43,6 +43,12 @@ for (const config of [{ width: 320, locale: 'ar' }, { width: 768, locale: 'en' }
       if (url.pathname.endsWith('/rpc/search_public_recipes')) {
         const args = route.request().postDataJSON();
         const offset = Number(url.searchParams.get('offset') || 0);
+        if (!url.searchParams.get('select')?.includes('recipe_steps')) {
+          const options = args.p_creator_name ? [records[63]] : records;
+          return reply(route, options.slice(offset, offset + 30).map(row => ({
+            ...row, meta: row.source_brew_parameters.discovery,
+          })), options.length);
+        }
         requests.push({ args, offset });
         const matching = args.p_creator_name ? [records[63]] : args.p_query === 'no-match' ? [] : records;
         return reply(route, matching.slice(offset, offset + 30), matching.length);
@@ -59,19 +65,39 @@ for (const config of [{ width: 320, locale: 'ar' }, { width: 768, locale: 'en' }
     const panel = page.getByTestId('recipe-discovery-filters');
     await expect(panel).toBeVisible();
     const settledRequestCount = requests.length;
+    // Browse a creator beyond the first two result pages without typing.
+    await panel.getByRole('button', { name: ar ? 'اسم صانع الوصفة' : 'Recipe creator', exact: true }).click();
+    const creatorPicker = panel.getByTestId('recipe-filter-picker');
+    const nextPage = creatorPicker.getByRole('button', { name: ar ? 'المزيد' : 'More', exact: true });
+    await nextPage.click();
+    await nextPage.click();
+    await expect(creatorPicker.getByRole('button', { name: "O'Neil", exact: true })).toBeVisible();
+    await creatorPicker.getByRole('button', { name: ar ? 'رجوع' : 'Back', exact: true }).click();
     await panel.getByRole('button', { name: ar ? 'زهور' : 'Floral', exact: true }).click();
-    await panel.getByLabel(ar ? 'إيحاء محدد' : 'Specific tasting note', { exact: true }).fill('jasmine');
+    await expect(panel.getByRole('heading', { name: ar ? 'الإيحاء' : 'Tasting note', exact: true })).toBeVisible();
+    const note = panel.getByRole('button', { name: ar ? 'ياسمين' : 'jasmine', exact: true });
+    const honey = panel.getByRole('button', { name: ar ? 'عسل' : 'honey', exact: true });
+    await note.click();
+    await honey.click();
+    await expect(panel.getByLabel(ar ? 'إيحاء محدد' : 'Specific tasting note', { exact: true })).toHaveValue(ar ? 'ياسمين، عسل' : 'jasmine, honey');
+    await honey.click();
     await panel.getByRole('button', { name: ar ? 'ساخن' : 'Hot', exact: true }).click();
-    for (const [label, value] of [
-      [ar ? 'اسم الوصفة' : 'Recipe name', 'Discovery recipe'],
-      [ar ? 'اسم صانع الوصفة' : 'Recipe creator', "O'Neil"],
-      [ar ? 'بلد عمل صانع الوصفة' : 'Creator’s operating country', 'Norway'],
-      [ar ? 'المنشأ الجغرافي للوصفة' : 'Recipe’s geographic origin', 'Japan'],
-      [ar ? 'اسم البن' : 'Coffee name', 'Coffee_1'],
-      [ar ? 'نوع البن أو سلالته' : 'Coffee type or variety', 'SL28'],
-      [ar ? 'بلد زراعة البن' : 'Coffee growing origin', 'Kenya'],
-      [ar ? 'الشركة أو المحمصة' : 'Company or roaster', 'Roaster, Inc.'],
-    ]) await panel.getByLabel(label, { exact: true }).fill(value);
+    for (const [label, query, choice] of [
+      [ar ? 'اسم الوصفة' : 'Recipe name', '', ar ? records[0].title_ar : records[0].title],
+      [ar ? 'اسم صانع الوصفة' : 'Recipe creator', "O'Ne", "O'Neil"],
+      [ar ? 'بلد عمل صانع الوصفة' : 'Creator’s operating country', 'Nor', ar ? 'النرويج' : 'Norway'],
+      [ar ? 'المنشأ الجغرافي للوصفة' : 'Recipe’s geographic origin', 'Japan', ar ? 'اليابان' : 'Japan'],
+      [ar ? 'اسم البن' : 'Coffee name', '', 'Coffee_1'],
+      [ar ? 'نوع البن أو سلالته' : 'Coffee type or variety', 'SL28', ar ? 'اس ال 28' : 'SL28'],
+      [ar ? 'بلد زراعة البن' : 'Coffee growing origin', 'Kenya', ar ? 'كينيا' : 'Kenya'],
+      [ar ? 'الشركة أو المحمصة' : 'Company or roaster', '', 'Roaster, Inc.'],
+    ]) {
+      await panel.getByRole('button', { name: label, exact: true }).click();
+      const picker = panel.getByTestId('recipe-filter-picker');
+      if (query) await picker.getByRole('textbox').fill(query);
+      await picker.getByRole('button', { name: choice, exact: true }).click();
+      await expect(picker).toHaveCount(0);
+    }
     await expect(panel.getByLabel(ar ? 'الموقع أو المصدر' : 'Website or source', { exact: true })).toHaveCount(0);
     // A complete debounce interval must still issue no requests for a draft.
     await page.waitForTimeout(400);
@@ -84,8 +110,8 @@ for (const config of [{ width: 320, locale: 'ar' }, { width: 768, locale: 'en' }
     await expect(panel).not.toBeVisible();
     expect(requests.at(-1)).toEqual({ offset: 0, args: {
       p_query: null, p_method: null, p_source: null, p_model: null,
-      p_flavor_note: 'jasmine', p_flavor_family: 'floral', p_creator_name: "O'Neil", p_creator_country: 'Norway',
-      p_recipe_country: 'Japan', p_recipe_name: 'Discovery recipe', p_serving_style: 'hot', p_coffee_type: 'SL28',
+      p_flavor_note: ar ? 'ياسمين' : 'jasmine', p_flavor_family: 'floral', p_creator_name: "O'Neil", p_creator_country: 'Norway',
+      p_recipe_country: 'Japan', p_recipe_name: ar ? records[0].title_ar : records[0].title, p_serving_style: 'hot', p_coffee_type: 'SL28',
       p_coffee_name: 'Coffee_1', p_coffee_origin: 'Kenya', p_roaster_name: 'Roaster, Inc.', p_source_name: null,
     } });
     await expect(page.getByRole('button', { name: ar ? 'تصفية الوصفات، 11 مفعلة' : 'Filter recipes, 11 active', exact: true })).toBeVisible();

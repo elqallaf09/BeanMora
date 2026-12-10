@@ -13884,6 +13884,13 @@
     ]
   },
   {
+    "en": "More tasting notes",
+    "ar": "إيحاءات ونكهات أخرى",
+    "files": [
+      "src/RecipeCatalog.tsx"
+    ]
+  },
+  {
     "en": "More",
     "ar": "المزيد",
     "files": [

@@ -28,8 +28,17 @@ for(const locale of ['ar','en'] as const) test(`${locale}: combined filters show
  await page.getByRole('button',{name:ar?'تصفية الوصفات':'Filter recipes',exact:true}).click();
  const panel=page.getByTestId('recipe-discovery-filters');
  await expect(panel.getByLabel(ar?'الموقع أو المصدر':'Website or source',{exact:true})).toHaveCount(0);
- for(const [label,value] of [[ar?'بلد زراعة البن':'Coffee growing origin','كولومبيا'],[ar?'نوع البن أو سلالته':'Coffee type or variety','كاستيلو'],
-  [ar?'الشركة أو المحمصة':'Company or roaster','ضحي'],[ar?'إيحاء محدد':'Specific tasting note','كرز']]) await panel.getByLabel(label,{exact:true}).fill(value);
+ for (const [label,query,option] of [
+   [ar?'بلد زراعة البن':'Coffee growing origin','Colombia',ar?'كولومبيا':'Colombia'],
+   [ar?'نوع البن أو سلالته':'Coffee type or variety','Castillo',ar?'كاستيلو':'Castillo'],
+   [ar?'الشركة أو المحمصة':'Company or roaster','ضحي','ضحي'],
+ ]) {
+   await panel.getByRole('button',{name:label,exact:true}).click();
+   const picker=panel.getByTestId('recipe-filter-picker');
+   await picker.getByRole('textbox').fill(query);
+   await picker.getByRole('button',{name:option,exact:true}).click();
+ }
+ await panel.getByLabel(ar?'إيحاء محدد':'Specific tasting note',{exact:true}).fill('كرز');
  await panel.getByRole('button',{name:ar?'ساخن':'Hot',exact:true}).click();
  await panel.getByRole('button',{name:ar?'تطبيق التصفية':'Apply filters',exact:true}).click();
  await expect(page.getByTestId('recipe-near-matches')).toBeVisible();
@@ -37,7 +46,7 @@ for(const locale of ['ar','en'] as const) test(`${locale}: combined filters show
  const reasons=page.getByTestId('recipe-near-match-reasons');
  await expect(reasons).toHaveCount(2);
  await expect(reasons.first()).toContainText(ar?'لم يطابق أو غير موثق: المحمصة: ضحي':'Unmatched or undocumented: Roaster: ضحي');
- expect(calls.at(-1)).toMatchObject({p_coffee_origin:'كولومبيا',p_coffee_type:'كاستيلو',p_roaster_name:'ضحي',p_method:'xbloom',p_model:null,p_source:null,p_source_name:null,p_serving_style:'hot'});
+ expect(calls.at(-1)).toMatchObject({p_coffee_origin:'Colombia',p_coffee_type:'Castillo',p_roaster_name:'ضحي',p_method:'xbloom',p_model:null,p_source:null,p_source_name:null,p_serving_style:'hot'});
  await expect(reasons.first()).toContainText((ar?'السلالة: ':'Variety: ')+'كاستيلو');
  await expect(reasons.last()).toContainText(ar?'لم يطابق أو غير موثق: السلالة: كاستيلو':'Unmatched or undocumented: Variety: كاستيلو');
  await expect(page.getByTestId('recipe-active-filters')).not.toContainText(ar?'المصدر':'Source');
