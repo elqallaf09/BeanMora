@@ -18,7 +18,7 @@ export const coffeeNameAliases: readonly (readonly string[])[] = [
   ["Ardi", "اردي"],
   ["Aspen", "اسبين"],
   ["Atlas Coffee", "اتلاس قهوة"],
-  ["Bani Ismail | Yemen", "باني يسمايل | اليمن"],
+  ["Bani Ismail | Yemen", "بني إسماعيل | اليمن"],
   ["Barista Elite Supremo Espresso", "باريستا يليتي سوبريمو إسبريسو"],
   ["Benti Nenqa — Ethiopia — Washed", "بينتي نينقا — إثيوبيا — مغسول"],
   ["Berry Blues", "بيرري بلويس"],
