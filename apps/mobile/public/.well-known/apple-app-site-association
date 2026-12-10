@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["HDK45K8JUJ.com.beanmora.mobile"],
+        "components": [
+          { "/": "/recipe/*" },
+          { "/": "/bean/*" },
+          { "/": "/product/*" },
+          { "/": "/post/*" }
+        ]
+      }
+    ]
+  }
+}

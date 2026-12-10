@@ -242,7 +242,8 @@ export function RecipeDetail({
           ) : null}
         </View>
         <View testID="recipe-preparation" style={[s.section, desktop && s.column]}>
-          <GuidedBrew key={recipe.id} recipe={recipe} record={record} />
+          {/* xBloom brews on the machine itself, so its recipes have no timer. */}
+          {recipe.method !== "xbloom" ? <GuidedBrew key={recipe.id} recipe={recipe} record={record} /> : null}
           <View testID="recipe-instructions" style={{ gap: 8 }}>
             <Txt heading style={styles.subtitle}>
               {t.instructions}
@@ -283,7 +284,6 @@ export function RecipeDetail({
           />
         ) : null}
         <CatalogComments key={recipe.id} kind="recipe" id={recipe.id} />
-        <Action title={t.record} onPress={() => record()} selected />
       </View>
     </ScrollView>
   );

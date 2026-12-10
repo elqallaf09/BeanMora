@@ -86,3 +86,12 @@ test('English dark method chooser retains the theme and returns to search', asyn
   await page.getByTestId('home-search-input').press('Enter');
   await expect.poll(() => queries.at(-1)?.p_query).toBe('grape');
 });
+
+test('the header xBloom shortcut opens the xBloom recipe maker', async ({ page }) => {
+  await page.route('https://mobilefixture.supabase.co/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  await page.goto('/');
+  const header = page.getByTestId('app-header');
+  await expect(header.getByRole('button', { name: 'البحث', exact: true })).toHaveCount(0);
+  await header.getByRole('button', { name: 'صانع وصفات xBloom', exact: true }).click();
+  await expect(page.getByTestId('xbloom-planner')).toBeVisible();
+});

@@ -121,7 +121,10 @@ for (const unit of ['g', 'ml'] as const) test(`signed-in brew with source water 
   await expect(page.getByTestId('account-screen')).toBeVisible();
   await openRecipeLibrary(page, 'en');
   await page.getByRole('button', { name: recipe.title, exact: true }).click();
-  await page.getByRole('button', { name: 'Record my brew', exact: true }).click();
+  // The result form now opens from the finished timer, not a separate button.
+  await page.getByRole('button', { name: 'Start brewing', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish brewing', exact: true }).click();
+  await page.getByRole('button', { name: 'Record with measured time', exact: true }).click();
   await page.getByRole('button', { name: 'Save result', exact: true }).click();
   await expect(page.getByText('Check quantities, time, result and actual-brew confirmation.', { exact: true })).toBeVisible();
   expect(writes).toHaveLength(0);

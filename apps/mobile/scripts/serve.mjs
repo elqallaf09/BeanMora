@@ -6,7 +6,9 @@ const types = { '.js': 'text/javascript', '.json': 'application/json', '.css': '
 http.createServer((req, res) => {
   try {
     const name = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    const file = path.resolve(root, '.' + (name === '/' ? '/index.html' : name));
+    let file = path.resolve(root, '.' + (name === '/' ? '/index.html' : name));
+    // Like EAS Hosting's single-page output: an unknown page path serves the app.
+    if (!path.extname(name) && !fs.existsSync(file)) file = path.join(root, 'index.html');
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
     fs.createReadStream(file).pipe(res);

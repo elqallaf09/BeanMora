@@ -131,7 +131,7 @@ for(const viewport of [{width:320,height:740},{width:390,height:844},{width:768,
     expect(pill!.height).toBeLessThanOrEqual(56);
     expect(scroll!.height).toBeGreaterThan(viewport.height * 0.65);
     expect(scroll!.y).toBeLessThanOrEqual(80);
-    for (const label of ['البحث', 'فتح حسابي']) {
+    for (const label of ['صانع وصفات xBloom', 'فتح حسابي']) {
       const action = await page.getByRole('button', { name: label, exact: true }).boundingBox();
       expect(action!.x).toBeGreaterThanOrEqual(pill!.x + pill!.width);
       expect(action!.x + action!.width).toBeLessThanOrEqual(viewport.width);
