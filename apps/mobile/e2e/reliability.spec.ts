@@ -294,6 +294,48 @@ test('scanner shows the printed short year in Arabic and suppresses stale freshn
   await expect(summary).toContainText('طازج جدًا');
 });
 
+test('a bag that names only its roaster is looked up online and the member picks the coffee', async ({ page }) => {
+  const lookups: unknown[] = [];
+  await page.route('https://mobilefixture.supabase.co/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    const auth = authReply(route, path);
+    if (auth) return auth;
+    if (path.endsWith('/functions/v1/coffee-label-reader')) {
+      const body = route.request().postDataJSON();
+      if (body.lookup) {
+        lookups.push(body.lookup);
+        await new Promise(resolve => setTimeout(resolve, 600));
+        return reply(route, { api: 1, lookup: { status: 'several', candidates: [
+          { name: 'Ethiopia Guji', origin: 'Ethiopia', region: 'Guji', variety: 'Heirloom', process: 'washed', roast: 'light', altitude: '2100 masl', notes: ['jasmine', 'peach'], source_url: 'https://kavoholik.sk/ethiopia-guji' },
+          { name: 'Colombia Huila', origin: 'Colombia', region: 'Huila', variety: 'Caturra', process: 'natural', roast: 'medium', altitude: '', notes: ['cocoa'], source_url: 'https://kavoholik.sk/colombia-huila' },
+        ] } });
+      }
+      return reply(route, { api: 1, reading: { fields: { roaster: { value: 'Kávoholik', confidence: 'high' } }, notes: { value: [], confidence: 'low' } } });
+    }
+    return reply(route, path.endsWith('/beans') ? [bean] : []);
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'حسابي', exact: true }).click();
+  await signIn(page);
+  await expect(page.getByTestId('account-screen')).toBeVisible();
+  await openRecipeLibrary(page, 'ar');
+  await page.getByRole('button', { name: 'صوّر البن واختر الوصفة', exact: true }).click();
+  const panel = page.getByTestId('coffee-label-scanner');
+  await panel.getByRole('button', { name: 'موافق، فعّلها', exact: true }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await panel.getByRole('button', { name: 'اختيار صورة', exact: true }).click();
+  await (await chooser).setFiles({ name: 'label.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6khAAAAAASUVORK5CYII=', 'base64') });
+  await expect(panel.getByTestId('coffee-web-lookup')).toBeVisible();
+  const choices = panel.getByTestId('coffee-web-choices');
+  await expect(choices).toContainText('أي بن عندك من Kávoholik؟');
+  expect(lookups).toEqual([expect.objectContaining({ roaster: 'Kávoholik', name: '' })]);
+  await choices.getByRole('button', { name: 'Ethiopia Guji · Ethiopia', exact: true }).click();
+  await expect(panel.getByLabel('اسم البن', { exact: true })).toHaveValue('Ethiopia Guji');
+  await expect(panel.getByLabel('منشأ البن', { exact: true })).toHaveValue('Ethiopia');
+  await expect(panel.getByTestId('coffee-web-source')).toContainText('kavoholik.sk');
+  await expect(panel.getByTestId('coffee-web-choices')).toHaveCount(0);
+});
+
 test('bag serving filters find a recipe beyond page one and Arabic decimal weights stay exact', async ({ page }) => {
   const bag = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', legacy_bean_id: bean.id, roasted_product_id: null, preferred_recipe_id: null, remaining_weight_grams: 100, original_weight_grams: 250, opened_at: null, updated_at: '2026-10-06T00:00:00Z', created_at: '2026-10-06T00:00:00Z', brew_count: 0 };
   const calls: URL[] = []; const writes: any[] = [];

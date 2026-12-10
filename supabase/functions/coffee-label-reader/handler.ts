@@ -1,7 +1,7 @@
 import type { createClient as supabaseCreateClient } from 'npm:@supabase/supabase-js@2.57.4';
 import { coffeeAssistantConfig } from '../coffee-assistant/config.ts';
 import { classifyProviderFailure, publicAssistantFailure } from '../coffee-assistant/errors.ts';
-import { LABEL_API, LABEL_CONSENT_HEADER, LABEL_CONSENT_POLICY, MAX_LABEL_BODY_BYTES, labelImage, labelInstructions, labelSchema, parseLabelReading } from './label.ts';
+import { LABEL_API, LABEL_CONSENT_HEADER, LABEL_CONSENT_POLICY, MAX_LABEL_BODY_BYTES, labelImage, labelInstructions, labelSchema, lookupInstructions, lookupSchema, parseLabelReading, parseLookupQuery, parseLookupResult, type LookupQuery } from './label.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -64,11 +64,14 @@ export function createCoffeeLabelHandler(createClient: typeof supabaseCreateClie
     // Never read the photo without this request's explicit permission.
     if (request.headers.get(LABEL_CONSENT_HEADER) !== LABEL_CONSENT_POLICY + ':allow') return reply({ error: 'LABEL_CONSENT_REQUIRED' }, 403);
 
-    let image: string;
+    // A request either carries a bag photo to read, or the facts already read
+    // from it to look the coffee up on the web.
+    let image = '', lookup: LookupQuery | null = null;
     try {
-      const body = await boundedJson(request) as { image?: unknown };
-      if (typeof body?.image !== 'string' || !labelImage.test(body.image)) throw new Error('INVALID_INPUT');
-      image = body.image;
+      const body = await boundedJson(request) as { image?: unknown; lookup?: unknown };
+      if (body?.lookup !== undefined) lookup = parseLookupQuery(body.lookup);
+      else if (typeof body?.image === 'string' && labelImage.test(body.image)) image = body.image;
+      else throw new Error('INVALID_INPUT');
     } catch { return reply({ error: 'INVALID_INPUT' }, 400); }
 
     const { error: consentError } = await record('allow');
@@ -79,7 +82,7 @@ export function createCoffeeLabelHandler(createClient: typeof supabaseCreateClie
 
     const requestId = crypto.randomUUID(), started = Date.now();
     const usage = {
-      operation: 'coffee_label_read', requested_model: model, model: null as string | null, provider_request_id: null as string | null,
+      operation: lookup ? 'coffee_label_lookup' : 'coffee_label_read', requested_model: model, model: null as string | null, provider_request_id: null as string | null,
       organization_id: identifier(config.organizationId), project_id: identifier(config.projectId),
       input_tokens: null as number | null, cached_input_tokens: null as number | null, output_tokens: null as number | null,
       reasoning_tokens: null as number | null, total_tokens: null as number | null,
@@ -89,6 +92,25 @@ export function createCoffeeLabelHandler(createClient: typeof supabaseCreateClie
     const { error: startError } = await admin.from('coffee_assistant_api_usage')
       .insert({ request_id: requestId, feature: 'coffee_label', ...usage }).abortSignal(AbortSignal.timeout(3000));
     if (startError) return reply({ error: 'SERVICE_UNAVAILABLE' }, 503);
+
+    const payload = lookup ? {
+      model, store: false, max_output_tokens: 2500,
+      // Searching needs some reasoning; "none" is documented to lower quality.
+      ...(config.reasoningEffort ? { reasoning: { effort: config.reasoningEffort === 'none' ? 'low' : config.reasoningEffort } } : {}),
+      tools: [{ type: 'web_search', search_context_size: 'low' }], tool_choice: 'required',
+      instructions: lookupInstructions,
+      input: [{ role: 'user', content: JSON.stringify(lookup) }],
+      text: { format: { type: 'json_schema', name: 'coffee_lookup', strict: true, schema: lookupSchema } },
+    } : {
+      model, store: false, max_output_tokens: 1200,
+      ...(config.reasoningEffort ? { reasoning: { effort: config.reasoningEffort } } : {}),
+      instructions: labelInstructions,
+      input: [{ role: 'user', content: [
+        { type: 'input_text', text: 'Transcribe the coffee facts printed on this bag.' },
+        { type: 'input_image', image_url: image, detail: 'high' },
+      ] }],
+      text: { format: { type: 'json_schema', name: 'coffee_label', strict: true, schema: labelSchema } },
+    };
 
     try {
       usage.outcome = 'network_error';
@@ -101,17 +123,8 @@ export function createCoffeeLabelHandler(createClient: typeof supabaseCreateClie
             ...(usage.organization_id ? { 'OpenAI-Organization': usage.organization_id } : {}),
             ...(usage.project_id ? { 'OpenAI-Project': usage.project_id } : {}),
           },
-          signal: AbortSignal.timeout(25000),
-          body: JSON.stringify({
-            model, store: false, max_output_tokens: 1200,
-            ...(config.reasoningEffort ? { reasoning: { effort: config.reasoningEffort } } : {}),
-            instructions: labelInstructions,
-            input: [{ role: 'user', content: [
-              { type: 'input_text', text: 'Transcribe the coffee facts printed on this bag.' },
-              { type: 'input_image', image_url: image, detail: 'high' },
-            ] }],
-            text: { format: { type: 'json_schema', name: 'coffee_label', strict: true, schema: labelSchema } },
-          }),
+          signal: AbortSignal.timeout(lookup ? 45000 : 25000),
+          body: JSON.stringify(payload),
         });
         usage.http_status = response.status;
         usage.provider_request_id = identifier(response.headers.get('x-request-id'));
@@ -132,7 +145,12 @@ export function createCoffeeLabelHandler(createClient: typeof supabaseCreateClie
         if (parts.some((part: { type: string }) => part.type === 'refusal')) { usage.outcome = 'refused'; throw new Error('MODEL_REFUSAL'); }
         const text = parts.filter((part: { type: string }) => part.type === 'output_text').map((part: { text?: string }) => part.text ?? '').join('');
         if (!text || text.length > 16000) throw new Error('MODEL_INVALID');
-        parsed = parseLabelReading(JSON.parse(text));
+        if (lookup) {
+          // A lookup without a completed web search is a guess, not a finding.
+          const searched = (data.output ?? []).some((item: { type?: string }) => item.type === 'web_search_call');
+          if (!searched) throw new Error('MODEL_INVALID');
+          parsed = parseLookupResult(JSON.parse(text));
+        } else parsed = parseLabelReading(JSON.parse(text));
         usage.outcome = 'completed';
       } finally {
         usage.duration_ms = Math.max(0, Date.now() - started);
@@ -141,7 +159,7 @@ export function createCoffeeLabelHandler(createClient: typeof supabaseCreateClie
         // Reconciliation aid only: no photo, label text, key or user ID.
         if (usageError) console.error(JSON.stringify({ event: 'coffee_label_usage_write_failed', request_id: requestId, ...usage }));
       }
-      return reply({ status: 'ok', api: LABEL_API, reading: parsed });
+      return reply(lookup ? { status: 'ok', api: LABEL_API, lookup: parsed } : { status: 'ok', api: LABEL_API, reading: parsed });
     } catch (failure) {
       if (usage.outcome === 'invalid' || usage.outcome === 'incomplete' || usage.outcome === 'refused') return reply({ error: 'LABEL_UNREADABLE' }, 422);
       const result = publicAssistantFailure(failure);

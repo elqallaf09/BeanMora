@@ -74,3 +74,39 @@ export async function withdrawAiLabelConsent(options: Options): Promise<void> {
     if (!response.ok) throw await failure(response);
   }, { signal: options.signal, timeoutMs: 7000 });
 }
+
+export type WebCoffee = { name: string; origin: string; region: string; variety: string; process: string; roast: string; altitude: string; notes: string[]; sourceUrl: string };
+export type WebLookup = { status: 'one' | 'several' | 'none'; candidates: WebCoffee[] };
+const webText = (value: unknown, max = 120) => typeof value === 'string' ? value.trim().slice(0, max) : '';
+/** Accept only the documented lookup; a coffee without an https/http source is dropped. */
+export function parseWebLookup(data: unknown): WebLookup {
+  const lookup = (data as { api?: unknown; lookup?: { status?: unknown; candidates?: unknown } })?.lookup;
+  if ((data as { api?: unknown })?.api !== 1 || !lookup || !Array.isArray(lookup.candidates)) throw new AiLabelError('unreadable');
+  const candidates = lookup.candidates.slice(0, 6).flatMap((raw): WebCoffee[] => {
+    const item = (raw ?? {}) as Record<string, unknown>;
+    const sourceUrl = webText(item.source_url, 400);
+    if (!/^https?:\/\//i.test(sourceUrl) || !webText(item.name)) return [];
+    return [{ name: webText(item.name), origin: webText(item.origin), region: webText(item.region), variety: webText(item.variety), process: webText(item.process),
+      roast: webText(item.roast), altitude: webText(item.altitude, 40), notes: Array.isArray(item.notes) ? item.notes.map(n => webText(n, 60)).filter(Boolean).slice(0, 10) : [], sourceUrl }];
+  });
+  const status = !candidates.length ? 'none' : candidates.length === 1 ? 'one' : 'several';
+  return { status, candidates };
+}
+/** Asks the BeanMora server to find the coffee on the web from the facts read off the bag. */
+export async function lookupCoffeeOnline(options: Options, query: { roaster: string; name: string; origin: string; region: string; variety: string; process: string; notes: string }): Promise<WebLookup> {
+  if (!options.accessToken) throw new AiLabelError('signin');
+  try {
+    return await withDeadline(async signal => {
+      const response = await (options.fetcher ?? fetch)(endpoint(options.url), {
+        method: 'POST', signal,
+        headers: { apikey: options.publicKey, Authorization: `Bearer ${options.accessToken}`, 'Content-Type': 'application/json', 'x-label-consent': LABEL_CONSENT_POLICY + ':allow' },
+        body: JSON.stringify({ lookup: query }),
+      });
+      if (!response.ok) throw await failure(response);
+      return parseWebLookup(await response.json());
+    }, { signal: options.signal, timeoutMs: 55000 });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') throw error;
+    throw transport(error);
+  }
+}
