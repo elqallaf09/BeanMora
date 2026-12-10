@@ -7,6 +7,7 @@ import { Action, Field, IconButton, Language, Txt, colors, styles } from './ui';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MemberAvatar } from './MemberAvatar';
 import { StoryAvatar } from './StoryAvatar';
+import { CrashGuard } from './CrashGuard';
 import { memberDirectory, type MemberIdentity } from './core/member-social';
 import { startDirect, sendDirect, editDirect, deleteDirect, type DirectConversation, type DirectMessage } from './core/community-social';
 import { RecordVoice, VoicePlayback, type VoiceDraft } from './VoiceMessage';
@@ -121,7 +122,7 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
       {!people.length ? <Txt style={styles.muted}>{ar ? 'لم نجد حسابات.' : i18nUi('لم نجد حسابات.', 'No accounts found.')}</Txt> : null}
     </View> : null}
     {!selected && !compose ? <View style={{ gap: 10 }}>{threads.map(thread => { const person = profiles[thread.user_a === owner ? thread.user_b : thread.user_a]; return person ? <Member key={thread.id} person={person} press={() => { setSelected({ id: thread.id, person }); setMessages([]); setOffset(0); setError(''); }} /> : null; })}{!threads.length ? <Txt style={styles.muted}>{ar ? 'لا توجد لديك محادثات بعد.' : i18nUi('لا توجد لديك محادثات بعد.', 'No conversations yet.')}</Txt> : null}<Action compact title={ar ? 'تحديث الرسائل' : i18nUi('تحديث الرسائل', 'Refresh messages')} onPress={() => setRevision(n => n + 1)} /></View> : null}
-    {selected ? <>
+    {selected ? <CrashGuard key={selected.id} fallback={<Txt style={styles.error}>{ar ? 'تعذّر فتح هذه المحادثة. ارجع وحاول مرة أخرى.' : i18nUi('تعذّر فتح هذه المحادثة. ارجع وحاول مرة أخرى.', 'Could not open this chat. Go back and try again.')}</Txt>}><>
       <View style={[styles.row, { justifyContent: 'space-between' }]}><View style={{ flex: 1 }}><Member person={selected.person} press={() => openMember(selected.person.username)} avatar={<StoryAvatar member={selected.person} owner={owner} />} /></View><IconButton name="more" label={ar ? 'خيارات الحساب' : i18nUi('خيارات الحساب', 'Member options')} onPress={() => { setActionError(''); setBlocking(true); }} /></View>
       {more ? <Action compact title={ar ? 'رسائل أقدم' : i18nUi('رسائل أقدم', 'Older messages')} onPress={() => setOffset(n => n + 50)} /> : null}
       {messages.filter(message => Date.parse(message.expires_at) > clock).map(message => <View key={message.id} testID={'direct-message-' + message.id} style={{ alignSelf: message.sender_id === owner ? (ar ? 'flex-start' : 'flex-end') : (ar ? 'flex-end' : 'flex-start'), maxWidth: '90%', padding: 12, gap: 5, borderRadius: 16, backgroundColor: message.sender_id === owner ? '#E6EFEA' : colors.paper, borderWidth: 1, borderColor: colors.line }}>
@@ -141,7 +142,7 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
         <Action title={busy ? (ar ? 'جارٍ الإرسال…' : i18nUi('جارٍ الإرسال…', 'Sending…')) : (ar ? 'إرسال الرسالة' : i18nUi('إرسال الرسالة', 'Send message'))} selected disabled={busy || recording || (!body.trim() && !voice && !postToShare)} onPress={() => void send()} />
       </View> : <Txt style={styles.muted}>{ar ? 'الرسائل لهذا الحساب مغلقة أو متاحة لمتابعيه فقط.' : i18nUi('الرسائل لهذا الحساب مغلقة أو متاحة لمتابعيه فقط.', 'Messages are closed or available only to this account’s followers.')}</Txt>}
       <Action compact title={ar ? 'حظر هذا الحساب' : i18nUi('حظر هذا الحساب', 'Block this member')} disabled={busy} onPress={() => { setActionError(''); setBlocking(true); }} />
-    </> : null}
+    </></CrashGuard> : null}
     <Modal transparent visible={Boolean(options || editing || deleting || blocking)} animationType="fade" onRequestClose={() => { if (!busy) { setOptions(null); setEditing(null); setDeleting(null); setBlocking(false); } }}>
       <View style={{ flex: 1 }}>
       {options ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#0008' }}>

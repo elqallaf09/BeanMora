@@ -4,9 +4,43 @@ import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAu
 import { AppState, Platform, View } from './native';
 import { Action, Language, Txt, styles } from './ui';
 import { useContentMedia } from './useContentMedia';
+import { CrashGuard } from './CrashGuard';
 
 export type VoiceDraft = { uri: string; seconds: number; mime: string; extension: string };
-export function RecordVoice({ saved, disabled, onRecordingChange }: { saved: (voice: VoiceDraft) => void; disabled: boolean; onRecordingChange: (value: boolean) => void }) {
+type RecordProps = { saved: (voice: VoiceDraft) => void; disabled: boolean; onRecordingChange: (value: boolean) => void };
+/** The microphone recorder is only created when the member taps record, so
+ * opening a chat never touches the device's audio recorder. If the device
+ * refuses to create it, the chat stays open and shows a message instead. */
+export function RecordVoice(props: RecordProps) {
+  const i18nUi = useLabels();
+  const ar = useContext(Language) === 'ar';
+  const [armed, setArmed] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [problem, setProblem] = useState('');
+  const label = (a: string, e: string) => ar ? a : i18nUi(a, e);
+  // iPhone only lets the app create a recorder once the microphone is allowed
+  // and the audio session is switched to recording, so do both first.
+  async function arm() {
+    if (waiting || props.disabled) return;
+    setWaiting(true); setProblem('');
+    try {
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) throw new Error('MICROPHONE');
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: false });
+      setArmed(true);
+    } catch { setProblem(label('اسمح باستخدام الميكروفون للتسجيل.', 'Allow microphone access to record.')); }
+    finally { setWaiting(false); }
+  }
+  if (!armed) return <View style={{ gap: 6 }}>
+    <Action compact title={label('تسجيل صوتي', 'Record voice')} disabled={props.disabled || waiting} onPress={() => void arm()} />
+    <Txt style={styles.muted}>{label('دقيقة واحدة كحد أقصى', 'Up to one minute')}</Txt>
+    {problem ? <Txt style={styles.error}>{problem}</Txt> : null}
+  </View>;
+  return <CrashGuard fallback={<Txt style={styles.error}>{label('التسجيل الصوتي غير متاح على هذا الجهاز.', 'Voice recording is not available on this device.')}</Txt>}>
+    <Recorder {...props} />
+  </CrashGuard>;
+}
+function Recorder({ saved, disabled, onRecordingChange }: RecordProps) {
   const i18nUi = useLabels();
   const ar = useContext(Language) === 'ar';
   const [error, setError] = useState('');
@@ -40,6 +74,8 @@ export function RecordVoice({ saved, disabled, onRecordingChange }: { saved: (vo
   useEffect(() => {
     if (!state.isRecording && !recorder.isRecording && started.current && recorder.uri && !captured.current) void finish();
   }, [state.isRecording, state.url]);
+  // Tapping record mounted this recorder, so start straight away.
+  useEffect(() => { void start(); }, []);
   async function start() {
     if (busy || disabled || inFlight.current) return;
     setBusy(true); setError('');
@@ -64,7 +100,12 @@ export function VoicePlayback({ source, seconds, expiresAt }: { source: string; 
   const url = useContentMedia(source, expiresAt);
   return url ? <Audio key={url} url={url} seconds={seconds} /> : <Txt style={styles.muted}>…</Txt>;
 }
-function Audio({ url, seconds }: { url: string; seconds: number }) {
+function Audio(props: { url: string; seconds: number }) {
+  const i18nUi = useLabels();
+  const ar = useContext(Language) === 'ar';
+  return <CrashGuard fallback={<Txt style={styles.muted}>{ar ? 'تعذّر تشغيل الرسالة الصوتية.' : i18nUi('تعذّر تشغيل الرسالة الصوتية.', 'Could not play this voice message.')}</Txt>}><AudioPlayer {...props} /></CrashGuard>;
+}
+function AudioPlayer({ url, seconds }: { url: string; seconds: number }) {
   const i18nUi = useLabels();
   const ar = useContext(Language) === 'ar';
   const player = useAudioPlayer(url);
