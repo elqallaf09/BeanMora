@@ -482,7 +482,10 @@ test('Arabic private messages remain legible and fit a narrow dark screen', asyn
   await page.getByRole('button', { name: 'الإعدادات', exact: true }).first().click();
   await page.getByRole('button', { name: 'ليلي', exact: true }).click(); await page.getByRole('button', { name: 'تم', exact: true }).click();
   await expect(page.locator('[aria-modal="true"]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'رسائلي', exact: true }).click(); await page.getByRole('button', { name: 'Coffee Friend @friend', exact: true }).click();
+  await page.getByRole('button', { name: 'رسائلي', exact: true }).click();
+  await expect(page.getByLabel('ابحث عن شخص', { exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('direct-list-dark-arabic-phone.png') });
+  await page.getByRole('button', { name: 'Coffee Friend @friend', exact: true }).click();
   await page.getByLabel('رسالتك', { exact: true }).fill('شلون كانت نتيجة الطحن مع هالبن؟'); await page.getByRole('button', { name: 'إرسال الرسالة', exact: true }).click();
   await expect.poll(() => f.messageWrites.length).toBe(1); await expect(page.getByTestId('direct-message-' + f.messageWrites[0].id)).toContainText('شلون');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -526,6 +529,7 @@ test('DM editing keeps original expiry, failed changes keep drafts, deletion and
   await page.getByRole('button', { name: 'Delete message', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm delete message', exact: true }).click();
   await expect(row).toHaveCount(0); expect(f.messages).toHaveLength(0);
+  await page.getByRole('button', { name: 'Member options', exact: true }).click();
   await page.getByRole('button', { name: 'Block this member', exact: true }).click();
   f.failSend(true);
   await page.getByRole('button', { name: 'Confirm block', exact: true }).click();
@@ -535,6 +539,7 @@ test('DM editing keeps original expiry, failed changes keep drafts, deletion and
   await expect(page.getByTestId('confirm-dialog')).toHaveCount(0);
   await expect(page.getByLabel('Your message', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Messages are closed or available only to this account’s followers.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Member options', exact: true }).click();
   await page.getByRole('button', { name: 'Block this member', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm block', exact: true }).click();
   await expect(page.getByTestId('confirm-dialog')).toHaveCount(0);

@@ -2,7 +2,7 @@ import { useLabels } from './ui';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { AppState, Platform, View } from './native';
-import { Action, Language, Txt, styles } from './ui';
+import { Action, IconButton, Language, Txt, colors, styles } from './ui';
 import { useContentMedia } from './useContentMedia';
 import { CrashGuard } from './CrashGuard';
 
@@ -31,10 +31,9 @@ export function RecordVoice(props: RecordProps) {
     } catch { setProblem(label('اسمح باستخدام الميكروفون للتسجيل.', 'Allow microphone access to record.')); }
     finally { setWaiting(false); }
   }
-  if (!armed) return <View style={{ gap: 6 }}>
-    <Action compact title={label('تسجيل صوتي', 'Record voice')} disabled={props.disabled || waiting} onPress={() => void arm()} />
-    <Txt style={styles.muted}>{label('دقيقة واحدة كحد أقصى', 'Up to one minute')}</Txt>
-    {problem ? <Txt style={styles.error}>{problem}</Txt> : null}
+  if (!armed) return <View style={{ alignItems: 'center' }}>
+    <IconButton name="mic" label={label('تسجيل صوتي', 'Record voice')} onPress={() => { if (!props.disabled && !waiting) void arm(); }} />
+    {problem ? <Txt style={[styles.error, { fontSize: 12 }]}>{problem}</Txt> : null}
   </View>;
   return <CrashGuard fallback={<Txt style={styles.error}>{label('التسجيل الصوتي غير متاح على هذا الجهاز.', 'Voice recording is not available on this device.')}</Txt>}>
     <Recorder {...props} />
@@ -90,10 +89,11 @@ function Recorder({ saved, disabled, onRecordingChange }: RecordProps) {
     } catch { setError(ar ? 'اسمح باستخدام الميكروفون للتسجيل.' : i18nUi('اسمح باستخدام الميكروفون للتسجيل.', 'Allow microphone access to record.')); }
     finally { setBusy(false); }
   }
-  return <View style={{ gap: 6 }}>
-    <Action compact title={state.isRecording ? (ar ? 'إيقاف التسجيل' : i18nUi('إيقاف التسجيل', 'Stop recording')) : (ar ? 'تسجيل صوتي' : i18nUi('تسجيل صوتي', 'Record voice'))} disabled={disabled || busy} onPress={() => void (state.isRecording ? finish() : start())} />
-    <Txt style={styles.muted}>{state.isRecording ? `${Math.min(60, Math.floor(state.durationMillis / 1000))} / 60` : (ar ? 'دقيقة واحدة كحد أقصى' : i18nUi('دقيقة واحدة كحد أقصى', 'Up to one minute'))}</Txt>
-    {error ? <Txt style={styles.error}>{error}</Txt> : null}
+  const secs = Math.min(60, Math.floor(state.durationMillis / 1000));
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    {state.isRecording ? <Txt style={{ color: '#C0392B', fontWeight: '700', fontSize: 13 }}>● {`0:${String(secs).padStart(2, '0')}`}</Txt> : null}
+    <IconButton name={state.isRecording ? 'stop' : 'mic'} color={state.isRecording ? '#C0392B' : undefined} label={state.isRecording ? (ar ? 'إيقاف التسجيل' : i18nUi('إيقاف التسجيل', 'Stop recording')) : (ar ? 'تسجيل صوتي' : i18nUi('تسجيل صوتي', 'Record voice'))} onPress={() => { if (!disabled && !busy) void (state.isRecording ? finish() : start()); }} />
+    {error ? <Txt style={[styles.error, { fontSize: 12 }]}>{error}</Txt> : null}
   </View>;
 }
 export function VoicePlayback({ source, seconds, expiresAt }: { source: string; seconds: number; expiresAt?: string }) {
