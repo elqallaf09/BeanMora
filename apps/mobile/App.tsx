@@ -82,6 +82,7 @@ import { BestSetup } from './src/BestSetup';
 import { RoastLab } from './src/RoastLabScreen';
 import { CommunityScreen } from './src/CommunityScreen';
 import { DiscoverGrid } from './src/DiscoverGrid';
+import { forgetDisclosure } from './src/Disclosure';
 import { parseShareLink, shareUrl } from './src/shareLinks';
 import { DirectMessages } from './src/DirectMessages';
 import type { MemberIdentity } from './src/core/member-social';
@@ -786,7 +787,7 @@ function Shell() {
                   <IconButton
                     name="xbloom"
                     label={L('صانع وصفات xBloom', 'xBloom recipe maker')}
-                    onPress={() => navigate('recipes', 'xbloom')}
+                    onPress={() => { forgetDisclosure('xbloom-planner'); navigate('recipes', 'xbloom'); }}
                   />
                   {width >= 600 ? (
                     <IconButton
@@ -832,7 +833,33 @@ function Shell() {
             </ScreenTransition>
           </View>
         ) : null}
-        {tab !== 'equipment' || detail || !configured ? (
+        {/* The recipe list stays mounted (hidden) while a recipe is open, so
+            going back returns to the same place in the list. */}
+        {configured && tab === 'recipes' && !recording ? (
+          <View style={detail ? { display: 'none' } : { flex: 1 }}>
+            <ScreenTransition>
+              <ScreenBoundary locale={locale} home={() => navigate('home')}>
+                <KeyboardAvoidingView
+                  testID={detail ? undefined : 'screen-recipes'}
+                  style={{ flex: 1 }}
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                  enabled={Platform.OS === 'ios' && !login}
+                >
+                  <SearchScreen key={recipeEntry + (recipeCoffee?.id ?? '')}
+                    intro={screenIntro}
+                    initialState={recipeMemory.current.get(recipeMemoryKey)}
+                    remember={state => { recipeMemory.current.set(recipeMemoryKey, state); }}
+                    coffees={data?.coffees??[]} savedIds={savedIds} saveCoffee={item=>void saveCoffee(item)}
+                    openCoffee={openCoffee} openRecipe={openRecipe} openRoaster={item=>openDetail({type:'roaster',item})}
+                    onScopeChange={openSearchScope}
+                    recipeOptions={{method,coffee:data?.coffees.find(c=>c.kind===recipeCoffee?.kind&&c.id===recipeCoffee?.id)??recipeCoffee??undefined,locked:Boolean(recipeCoffee),backToCoffee:recipeCoffee?()=>{openCoffee(recipeCoffee);setRecipeCoffee(null);}:undefined}}
+                  />
+                </KeyboardAvoidingView>
+              </ScreenBoundary>
+            </ScreenTransition>
+          </View>
+        ) : null}
+        {(tab !== 'equipment' && tab !== 'recipes') || detail || recording || !configured ? (
         <ScreenTransition
           key={
             recording ? 'record' : detail ? detail.type + detail.item.id : tab
@@ -976,15 +1003,7 @@ function Shell() {
                   onScopeChange={openSearchScope}
                 />
               ) : tab === 'recipes' ? (
-                <SearchScreen key={recipeEntry + (recipeCoffee?.id ?? '')}
-                  intro={screenIntro}
-                  initialState={recipeMemory.current.get(recipeMemoryKey)}
-                  remember={state => { recipeMemory.current.set(recipeMemoryKey, state); }}
-                  coffees={data?.coffees??[]} savedIds={savedIds} saveCoffee={item=>void saveCoffee(item)}
-                  openCoffee={openCoffee} openRecipe={openRecipe} openRoaster={item=>openDetail({type:'roaster',item})}
-                  onScopeChange={openSearchScope}
-                  recipeOptions={{method,coffee:data?.coffees.find(c=>c.kind===recipeCoffee?.kind&&c.id===recipeCoffee?.id)??recipeCoffee??undefined,locked:Boolean(recipeCoffee),backToCoffee:recipeCoffee?()=>{openCoffee(recipeCoffee);setRecipeCoffee(null);}:undefined}}
-                />
+                null
               ) : tab === 'methods' ? (
                 <BrewMethods choose={value => navigate('recipes', value)} />
               ) : tab === 'brewFlow' ? (

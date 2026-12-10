@@ -1,6 +1,13 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from './native';
 import { Icon, Language, Txt, colors, styles } from './ui';
+
+// Sections that remember being opened or closed while the app runs, so
+// leaving a page and coming back shows them as the member left them.
+const remembered = new Map<string, boolean>();
+/** Forget a remembered choice, so the section starts from its default again. */
+export function forgetDisclosure(key: string) { remembered.delete(key); }
+
 export function Disclosure({
   title,
   subtitle,
@@ -8,6 +15,7 @@ export function Disclosure({
   initial = false,
   testID,
   openSignal,
+  remember,
 }: {
   title: string;
   subtitle?: string;
@@ -17,9 +25,16 @@ export function Disclosure({
   primary?: boolean;
   /** Changing this value opens the section (it never closes it). */
   openSignal?: number;
+  /** A key that keeps the open/closed choice when the page is left and reopened. */
+  remember?: string;
 }) {
   const ar = useContext(Language) === 'ar';
-  const [open, setOpen] = useState(initial);
+  const [open, setOpenState] = useState(() => (remember ? remembered.get(remember) : undefined) ?? initial);
+  const setOpen = (next: boolean | ((value: boolean) => boolean)) => setOpenState(value => {
+    const resolved = typeof next === 'function' ? next(value) : next;
+    if (remember) remembered.set(remember, resolved);
+    return resolved;
+  });
   useEffect(() => { if (openSignal) setOpen(true); }, [openSignal]);
   return (
     <View

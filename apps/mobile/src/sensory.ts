@@ -114,6 +114,11 @@ export type FlavorArt =
   | "flower"
   | "peach"
   | "berry"
+  | "darkberry"
+  | "strawberry"
+  | "apple"
+  | "grape"
+  | "fruit"
   | "honey"
   | "chocolate"
   | "nut"
@@ -151,12 +156,13 @@ export function flavorArt(note: string): FlavorArt {
     return "caramel";
   if (/spic|cinnamon|cardamom|clove|توابل|قرفه|هيل|قرنفل/.test(n))
     return "spice";
-  if (
-    /fruit|berr|cherry|cherries|plum|grape|apple|jam|currant|raisin|فواكه|توت|فراول|كرز|برقوق|عنب|تفاح|مرب[يى]|كشمش|زبيب/.test(
-      n,
-    )
-  )
-    return "berry";
+  // Each fruit family gets its own drawing; cherries keep the cherry.
+  if (/cherr|كرز/.test(n)) return "berry";
+  if (/strawberr|فراول/.test(n)) return "strawberry";
+  if (/berr|currant|توت|كشمش/.test(n)) return "darkberry";
+  if (/grape|raisin|plum|prune|عنب|زبيب|برقوق/.test(n)) return "grape";
+  if (/apple|pear|تفاح|كمثر|اجاص/.test(n)) return "apple";
+  if (/fruit|jam|فواكه|فاكهه|مرب[يى]/.test(n)) return "fruit";
   return "bean";
 }
 

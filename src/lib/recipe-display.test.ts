@@ -17,7 +17,10 @@ describe('recipe display', () => {
   it('gives common notes a fitting icon instead of a coffee bean', () => {
     expect(['Kiwi', 'كيوي', 'Pineapple'].map(flavorArt)).toEqual(['tropical', 'tropical', 'tropical']);
     expect(['maple syrup', 'شراب القيقب', 'Molasses'].map(flavorArt)).toEqual(['honey', 'honey', 'honey']);
-    expect(['Jam', 'مربى', 'Black currant'].map(flavorArt)).toEqual(['berry', 'berry', 'berry']);
+    expect(['Jam', 'مربى', 'Black currant'].map(flavorArt)).toEqual(['fruit', 'fruit', 'darkberry']);
+    // Blackberry, fruit and cherry used to share the cherry drawing.
+    expect(['توت العليق', 'فواكه', 'كرز', 'Cherry'].map(flavorArt)).toEqual(['darkberry', 'fruit', 'berry', 'berry']);
+    expect(['Strawberry', 'فراولة', 'تفاح أحمر', 'Green apple', 'عنب', 'Raisin'].map(flavorArt)).toEqual(['strawberry', 'strawberry', 'apple', 'apple', 'grape', 'grape']);
     expect(['Black tea', 'Red wine', 'رمان'].map(flavorArt)).toEqual(['tea', 'wine', 'bean']);
   });
 });
