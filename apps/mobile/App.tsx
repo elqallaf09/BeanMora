@@ -82,6 +82,7 @@ import { BestSetup } from './src/BestSetup';
 import { RoastLab } from './src/RoastLabScreen';
 import { CommunityScreen } from './src/CommunityScreen';
 import { DiscoverGrid } from './src/DiscoverGrid';
+import { parseShareLink, shareUrl } from './src/shareLinks';
 import { DirectMessages } from './src/DirectMessages';
 import type { MemberIdentity } from './src/core/member-social';
 import { BrewMyCoffee } from './src/BrewMyCoffee';
@@ -144,7 +145,7 @@ function coffeeShareContent(coffee: CoffeeItem, locale: Locale) {
   const originAndProcess = [catalogName(coffee.origin, locale), processLabel(coffee.process, locale)]
     .filter(Boolean).join(' · ');
   const notes = coffee.flavors.map(note => flavorDisplay(note, locale)).join(locale === 'ar' ? '، ' : ', ');
-  const url = safeUrl(coffee.sourceUrl) ?? safeUrl(coffee.roasterSite);
+  const url = shareUrl(coffee.kind, coffee.id) ?? safeUrl(coffee.sourceUrl) ?? safeUrl(coffee.roasterSite);
   const message = [title, originAndProcess, notes].filter(Boolean).join('\n');
   if (!url) return { title, message };
   return Platform.OS === 'android' ? { title, message: message + '\n' + url } : { title, message, url };
@@ -236,6 +237,8 @@ function Shell() {
   const [directTarget, setDirectTarget] = useState<MemberIdentity | null>(null);
   const [directPost, setDirectPost] = useState<string | null>(null);
   const [communityPost, setCommunityPost] = useState<string | null>(null);
+  // Incoming share links resolve before later renders define the opener.
+  const openSharedItem = useRef<(kind: 'recipe' | 'bean' | 'product', id: string) => Promise<void>>(async () => {});
   const [directRevision, setDirectRevision] = useState(0);
   const [message, setMessage] = useState('');
   const [notifications, setNotifications] = useState<string[] | null>(null);
@@ -257,8 +260,9 @@ function Shell() {
       setTab('account');
     };
     const handleCallback = async (url: string) => {
-      const post = url.match(/^beanmora:\/\/post\/([0-9a-f-]{36})$/i);
-      if (post) { setCommunityPost(post[1]); setTab('community'); setDetail(null); return; }
+      const shared = parseShareLink(url);
+      if (shared?.kind === 'post') { setCommunityPost(shared.id); setTab('community'); setDetail(null); return; }
+      if (shared) { void openSharedItem.current(shared.kind, shared.id); return; }
       try {
         if (isEmailConfirmation(url, getAuthRedirect())) {
           clearAuthCallbackAddress(url);
@@ -575,6 +579,7 @@ function Shell() {
   const showCommunityPost = (id: string) => { navigate('community'); setCommunityPost(id); };
   const showMember=(username:string)=>{setMemberUsername(username);navigate('memberProfile');};
   const manageMember=(kind:'bags'|'equipment'|'recipes')=>{if(kind==='equipment')setEquipmentToAdd(null);navigate(kind==='bags'?'bags':kind==='equipment'?'myEquipment':'addRecipe');};
+  openSharedItem.current = (kind, id) => openMemberItem(kind, id);
   const openMemberItem=async(kind:'recipe'|'bean'|'product'|'equipment',id:string)=>{if(!supabase)return;const owner=identity.current;try{
     if(kind==='equipment'){const item=(await loadEquipment(supabase,locale)).find(e=>e.id===id);if(item&&owner===identity.current)setDetail({type:'equipment',item});return;}
     const table=kind==='recipe'?'recipes':kind==='bean'?'beans':'roasted_products';const {data:row,error}=await supabase.from(table).select(kind==='recipe'?RECIPE_FIELDS:coffeeFields(kind)).eq('id',id).single();if(error||!row)throw error;if(owner!==identity.current)return;
@@ -763,7 +768,7 @@ function Shell() {
                     void Share.share(
                       detail.type === 'coffee'
                         ? coffeeShareContent(detail.item, locale)
-                        : { message: detail.type === 'recipe' ? recipeShareMessage(detail.item, locale) : detail.item.name },
+                        : { message: detail.type === 'recipe' ? [recipeShareMessage(detail.item, locale), shareUrl('recipe', detail.item.id)].filter(Boolean).join('\n\n') : detail.item.name },
                     ).catch(() => setMessage(t.sourceError))
                   }
                 />

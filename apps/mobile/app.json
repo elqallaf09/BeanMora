@@ -17,7 +17,10 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "23"
+      "buildNumber": "23",
+      "associatedDomains": [
+        "applinks:beanmora-mobile.expo.app"
+      ]
     },
     "android": {
       "package": "com.beanmora.mobile",
@@ -36,6 +39,38 @@
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "beanmora-mobile.expo.app",
+              "pathPrefix": "/recipe/"
+            },
+            {
+              "scheme": "https",
+              "host": "beanmora-mobile.expo.app",
+              "pathPrefix": "/bean/"
+            },
+            {
+              "scheme": "https",
+              "host": "beanmora-mobile.expo.app",
+              "pathPrefix": "/product/"
+            },
+            {
+              "scheme": "https",
+              "host": "beanmora-mobile.expo.app",
+              "pathPrefix": "/post/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
       ]
     },
     "web": {
@@ -49,7 +84,13 @@
     },
     "plugins": [
       "./plugins/with-auth-browser.cjs",
-      ["expo-notifications", { "defaultChannel": "announcements", "mode": "production" }],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "announcements",
+          "mode": "production"
+        }
+      ],
       "expo-secure-store",
       "expo-apple-authentication",
       [

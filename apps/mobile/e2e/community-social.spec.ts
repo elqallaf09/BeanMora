@@ -225,7 +225,7 @@ test('sharing to DM waits for explicit send, opens the post, and outside sharing
   const post = page.getByTestId('community-post-' + ownPost);
   await post.getByRole('button', { name: 'Share post', exact: true }).click();
   await page.getByRole('button', { name: 'Share outside the app', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).fixtureShare?.text)).toContain('beanmora://post/' + ownPost);
+  await expect.poll(() => page.evaluate(() => (window as any).fixtureShare?.text)).toContain('https://beanmora-mobile.expo.app/post/' + ownPost);
   await post.getByRole('button', { name: 'Share post', exact: true }).click(); await page.getByRole('button', { name: 'Share in a private message', exact: true }).click();
   await page.getByRole('button', { name: 'Coffee Friend @friend', exact: true }).click();
   expect(f.messageWrites).toHaveLength(0);
