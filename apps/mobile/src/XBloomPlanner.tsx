@@ -305,8 +305,8 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
     {generated ? <GeneratedCard generated={generated.recipe} ar={ar} coffee={p.coffee} rpm={generated.template.sourceBrew.rpm}
       origin={originName(used.origin)} note={used.note ? noteName(used.note) : ''} askedOrigin={originName(origin)} inventedNote={made.note ? noteName(made.note) : ''} rule={tasteName(made.rule)}
       sources={generated.sources} openSource={openRecipe}
-      action={onDraft ? L('استخدمها كمسودة', 'Use as my draft') : L('افتح الوصفة الأساس ومصدرها', 'Open the base recipe & source')}
-      onAction={() => onDraft ? onDraft(generatedDraft(generated.recipe, generated.template, p.coffee, ar)) : openRecipe(generated.template)} /> : null}
+      action={onDraft ? L('استخدمها كمسودة', 'Use as my draft') : undefined}
+      onAction={onDraft ? () => onDraft(generatedDraft(generated.recipe, generated.template, p.coffee, ar)) : undefined} /> : null}
     {searched && !rows.length ? <Txt>{L('لا توجد وصفات مطابقة. جرّب اسم البن فقط أو غيّر المذاق. طحنة Studio لا تُخلط مع Original.', 'No matching recipes. Try the coffee name alone or another taste. Studio and Original grind settings are kept separate.')}</Txt> : null}
     {total !== null ? <Txt style={styles.muted}>{L('نتائج متوافقة: ', 'Compatible matches: ') + total.toLocaleString('en-US')}</Txt> : null}
     {rows.map(r => <View key={r.id} style={[styles.card, { gap: 8, marginBottom: 0 }]}>
