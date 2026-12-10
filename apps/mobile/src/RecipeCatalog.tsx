@@ -30,6 +30,9 @@ import { MethodGuide } from './MethodGuide';
 import { recipeTitle, shortRecipeTitle } from './manualBrew';
 import { recipeQuickFacts } from './recipeQuickFacts';
 import { Action, Field, Icon, Language, Txt, colors, styles } from './ui';
+import { RecipeFilterPicker, pickerLabel, type PickerField } from './RecipeFilterPicker';
+import { flavorDisplay } from './sensory';
+import { normalizeSearch } from './core/deepSearch';
 import { FlavorIcon, FlavorNotes } from './SensoryProfile';
 import {
   emptyRecipeFilters,
@@ -59,6 +62,8 @@ const flavorLabels = {
   caramel: ['كراميل', 'Caramel'],
   spice: ['توابل', 'Spice'],
 } as const;
+const quickNotes = ['jasmine', 'honey', 'peach', 'strawberry', 'blueberry', 'cherry', 'orange', 'lemon', 'almond', 'hazelnut', 'vanilla', 'cinnamon'] as const;
+const splitNotes = (notes: string) => notes.split(/[,،;؛]/).map(n => n.trim()).filter(Boolean);
 export type RecipeCatalogState = {
   search: string;
   method?: Method;
@@ -122,6 +127,8 @@ export function RecipeCatalog({
   const [filters, setFilters] = useState(() => restoreRecipeFilters(initialState?.filters));
   const [draftFilters, setDraftFilters] = useState(() => restoreRecipeFilters(initialState?.draftFilters));
   useEffect(() => { remember?.({ search, method, filters, draftFilters }); }, [search, method, filters, draftFilters, remember]);
+  const [picker, setPicker] = useState<{ field: PickerField; title: string } | null>(null);
+  const selectedNotes = splitNotes(draftFilters.flavorNote);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [xbloomSeed, setXbloomSeed] = useState<XBloomSeed>();
   const listRef = useRef<FlatList<DiscoveredRecipe>>(null);
@@ -369,6 +376,7 @@ export function RecipeCatalog({
                 }
                 onPress={() => {
                   setDraftFilters({ ...filters });
+                  setPicker(null);
                   setFiltersOpen(true);
                 }}
                 style={[
@@ -793,7 +801,7 @@ export function RecipeCatalog({
         visible={filtersOpen}
         transparent
         animationType="slide"
-        onRequestClose={() => setFiltersOpen(false)}
+        onRequestClose={() => picker ? setPicker(null) : setFiltersOpen(false)}
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -833,6 +841,15 @@ export function RecipeCatalog({
               overflow: 'hidden',
             }}
           >
+            {picker ? <RecipeFilterPicker key={picker.field} field={picker.field} title={picker.title}
+              value={draftFilters[picker.field]} method={method} coffee={coffee}
+              onBack={() => setPicker(null)}
+              onPick={value => {
+                setDraftFilters(previous => ({ ...previous, [picker.field]: value }));
+                setPicker(null);
+              }}
+            /> : null}
+            <View style={{ flexShrink: 1, display: picker ? 'none' : 'flex' }}>
             <View
               style={{
                 paddingHorizontal: 20,
@@ -871,7 +888,7 @@ export function RecipeCatalog({
             >
               <View style={{ gap: 10 }}>
                 <Txt heading style={{ fontSize: 17, fontWeight: '700' }}>
-                  {ar ? 'النكهة والتقديم' : i18nUi('النكهة والتقديم', 'Taste & serving')}
+                  {i18nUi('الإيحاء', 'Tasting note')}
                 </Txt>
                 <View
                   style={{
@@ -929,6 +946,21 @@ export function RecipeCatalog({
                     </Pressable>
                   ))}
                 </View>
+                <Txt style={styles.label}>{i18nUi('إيحاءات ونكهات أخرى', 'More tasting notes')}</Txt>
+                <View style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {quickNotes.map(note => {
+                    const title = flavorDisplay(note, locale);
+                    const match = (n: string) => normalizeSearch(flavorDisplay(n, locale)) === normalizeSearch(title);
+                    const selected = selectedNotes.some(match);
+                    const next = (selected ? selectedNotes.filter(n => !match(n)) : [...selectedNotes, ar ? title : note]).join(ar ? '، ' : ', ');
+                    return <Pressable key={note} accessibilityRole="button" accessibilityLabel={title}
+                      accessibilityState={{ selected, disabled: next.length > 160 }} disabled={next.length > 160}
+                      onPress={() => setDraftFilters(value => ({ ...value, flavorNote: next }))}
+                      style={[catalogStyles.chip, selected && { backgroundColor: colors.chip, borderColor: colors.brown }]}>
+                      <Txt>{title}</Txt>
+                    </Pressable>;
+                  })}
+                </View>
                 <Field
                   label={ar ? 'إيحاء محدد' : i18nUi('إيحاء محدد', 'Specific tasting note')}
                   placeholder={
@@ -942,6 +974,9 @@ export function RecipeCatalog({
                     setDraftFilters((value) => ({ ...value, flavorNote }))
                   }
                 />
+              </View>
+              <View style={{ gap: 10 }}>
+                <Txt heading style={{ fontSize: 17, fontWeight: '700' }}>{i18nUi('التقديم', 'Serving')}</Txt>
                 <View
                   style={{
                     flexDirection: ar ? 'row-reverse' : 'row',
@@ -970,7 +1005,7 @@ export function RecipeCatalog({
                   ))}
                 </View>
               </View>
-              {[
+              {([
                 {
                   title: ar ? 'الوصفة وصانعها' : i18nUi('الوصفة وصانعها', 'Recipe & creator'),
                   fields: [
@@ -1008,7 +1043,7 @@ export function RecipeCatalog({
                     ],
                   ],
                 },
-              ].map((section) => (
+              ] satisfies { title: string; fields: [PickerField, string][] }[]).map((section) => (
                 <View key={section.title} style={{ gap: 12 }}>
                   <Txt heading style={{ fontSize: 17, fontWeight: '700' }}>
                     {section.title}
@@ -1025,19 +1060,14 @@ export function RecipeCatalog({
                         key={id}
                         style={{ width: width >= 700 ? '48%' : '100%' }}
                       >
-                        <Field
-                          label={label}
-                          value={
-                            draftFilters[id as keyof RecipeDiscoveryFilters]
-                          }
-                          maxLength={160}
-                          onChangeText={(value) =>
-                            setDraftFilters((previous) => ({
-                              ...previous,
-                              [id]: value,
-                            }))
-                          }
-                        />
+                        <Txt style={styles.label}>{label}</Txt>
+                        <Pressable accessibilityRole="button" accessibilityLabel={label}
+                          accessibilityValue={{ text: pickerLabel(id, draftFilters[id], locale) }}
+                          onPress={() => { Keyboard.dismiss(); setPicker({ field: id, title: label }); }}
+                          style={[styles.input, { marginTop: 6, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }]}>
+                          <Txt style={{ flex: 1 }}>{pickerLabel(id, draftFilters[id], locale) || i18nUi('اختر', 'Choose')}</Txt>
+                          <Icon name="chevronDown" size={18} color={colors.teal} />
+                        </Pressable>
                       </View>
                     ))}
                   </View>
@@ -1075,6 +1105,7 @@ export function RecipeCatalog({
                 title={ar ? 'إعادة ضبط' : i18nUi('إعادة ضبط', 'Reset filters')}
                 onPress={() => setDraftFilters(emptyRecipeFilters())}
               />
+            </View>
             </View>
           </View>
         </KeyboardAvoidingView>
