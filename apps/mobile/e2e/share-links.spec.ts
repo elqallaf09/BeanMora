@@ -31,3 +31,29 @@ test('a link to something that is not shared content leaves the app on home', as
   await page.goto('/recipe/not-a-uuid');
   await expect(page.getByTestId('home-scroll')).toBeVisible();
 });
+
+test.describe('on a phone browser', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  test('a shared recipe page offers to open the same recipe in the app', async ({ page }) => {
+    await page.addInitScript(() => { window.open = ((url: string) => { document.body.dataset.opened = String(url); return null; }) as typeof window.open; });
+    await page.route('https://mobilefixture.supabase.co/**', route => {
+      const url = new URL(route.request().url());
+      const single = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
+      const body = url.pathname.endsWith('/recipes') ? (single ? recipe : [recipe]) : [];
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    });
+    await page.goto('/recipe/' + recipe.id);
+    const bar = page.getByTestId('open-in-app');
+    await expect(bar).toContainText('افتح هذه الصفحة في تطبيق BeanMora');
+    await bar.getByRole('button', { name: 'افتح', exact: true }).click();
+    await expect.poll(() => page.locator('body').getAttribute('data-opened')).toBe('beanmora://recipe/' + recipe.id);
+    await bar.getByRole('button', { name: 'إخفاء', exact: true }).click();
+    await expect(bar).toHaveCount(0);
+  });
+  test('the home page shows no open-in-app bar', async ({ page }) => {
+    await page.route('https://mobilefixture.supabase.co/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await page.goto('/');
+    await expect(page.getByTestId('library-navigation')).toBeVisible();
+    await expect(page.getByTestId('open-in-app')).toHaveCount(0);
+  });
+});

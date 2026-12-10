@@ -84,6 +84,7 @@ import { CommunityScreen } from './src/CommunityScreen';
 import { DiscoverGrid } from './src/DiscoverGrid';
 import { forgetDisclosure } from './src/Disclosure';
 import { parseShareLink, shareUrl } from './src/shareLinks';
+import { OpenInAppBanner } from './src/OpenInAppBanner';
 import { DirectMessages } from './src/DirectMessages';
 import type { MemberIdentity } from './src/core/member-social';
 import { BrewMyCoffee } from './src/BrewMyCoffee';
@@ -729,6 +730,7 @@ function Shell() {
         edges={shellEdges}
       >
         <StatusBar barStyle={login || theme.dark ? 'light-content' : 'dark-content'} />
+        <OpenInAppBanner />
         <SettingsScreen
           visible={settingsOpen}
           close={() => setSettingsOpen(false)}
