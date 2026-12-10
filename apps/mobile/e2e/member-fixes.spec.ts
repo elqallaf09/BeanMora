@@ -413,9 +413,10 @@ test("brew result sends the grinder, calibration and roast in the same confirmed
   await signIn(page);
   await openRecipeLibrary(page, "en");
   await page.getByRole("button", { name: recipe.title, exact: true }).click();
-  await page
-    .getByRole("button", { name: "Record my brew", exact: true })
-    .click();
+  // The result form now opens from the finished timer, not a separate button.
+  await page.getByRole("button", { name: "Start brewing", exact: true }).click();
+  await page.getByRole("button", { name: "Finish brewing", exact: true }).click();
+  await page.getByRole("button", { name: "Record with measured time", exact: true }).click();
   await page
     .getByRole("button", { name: "Grinder, device and roast", exact: true })
     .click();
