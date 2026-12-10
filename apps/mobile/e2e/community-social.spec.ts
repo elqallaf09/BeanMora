@@ -23,6 +23,7 @@ async function fixture(page: Page, { reviewer = false, expiresSoon = false } = {
   const messages: Record<string, any>[] = expiresSoon ? [{ id: '99999999-9999-4999-8999-999999999999', conversation_id: thread, sender_id: other, kind: 'text', body: 'Short-lived test message', post_id: null, audio_path: null, duration_seconds: null, created_at: date(), expires_at: new Date(Date.now() + 12000).toISOString() }] : [];
   const stories: Record<string, any>[] = [];
   let photos: Record<string, any>[] = [{ id: galleryId, kind: 'extraction', image_url: 'storage://profile-gallery/' + uid + '/initial.png', image_path: uid + '/initial.png', caption: 'Original coffee extraction', created_at: date() }];
+  let storyAudience = 'everyone';
   let audience = 'everyone', allowed = true, blocked = false, failPost = false, failSend = false, failPhoto = false, failReport = false, lostReportResponse = false;
   const reports: Record<string, any>[] = [], reportWrites: Record<string, any>[] = [];
   const postWrites: Record<string, any>[] = [], messageWrites: Record<string, any>[] = [], uploads: { bucket: string; path: string; bytes: Buffer }[] = [], profilePostQueries: URLSearchParams[] = [];
@@ -54,6 +55,8 @@ async function fixture(page: Page, { reviewer = false, expiresSoon = false } = {
       const upload = uploads.find(x => x.path === body().path);
       return reply(r, { duration_seconds: voiceDuration(new Uint8Array(upload!.bytes)) });
     }
+    if (p.endsWith('/profiles') && method === 'PATCH') { storyAudience = body().story_audience ?? storyAudience; return reply(r, []); }
+    if (p.endsWith('/profiles') && url.searchParams.get('select') === 'story_audience') return reply(r, { story_audience: storyAudience });
     if (p.endsWith('/profiles')) return reply(r, url.searchParams.get('select') === 'username' ? { username: 'owner' } : [profile, friend]);
     if (p.endsWith('/rpc/get_member_profile')) return reply(r, { profile, is_owner: true, can_view: true, follower_count: 1, following_count: 1, relationship: null, equipment: [], inventory: [], recipes: [], favorites: [], comments: [], photos });
     if (p.endsWith('/rpc/search_member_profiles')) return reply(r, [profile, friend]);
@@ -139,7 +142,7 @@ async function fixture(page: Page, { reviewer = false, expiresSoon = false } = {
     }
     return reply(r, []);
   });
-  return { posts, messages, stories, uploads, postWrites, messageWrites, profilePostQueries, reports, reportWrites, failReport: (v: boolean) => { failReport = v; }, loseReportResponse: (v: boolean) => { lostReportResponse = v; }, setAllowed: (v: boolean) => { allowed = v; }, failPost: (v: boolean) => { failPost = v; }, failSend: (v: boolean) => { failSend = v; }, failPhoto: (v: boolean) => { failPhoto = v; }, audience: () => audience };
+  return { posts, messages, stories, uploads, postWrites, messageWrites, profilePostQueries, reports, reportWrites, failReport: (v: boolean) => { failReport = v; }, loseReportResponse: (v: boolean) => { lostReportResponse = v; }, setAllowed: (v: boolean) => { allowed = v; }, failPost: (v: boolean) => { failPost = v; }, failSend: (v: boolean) => { failSend = v; }, failPhoto: (v: boolean) => { failPhoto = v; }, audience: () => audience, storyAudience: () => storyAudience };
 }
 async function login(page: Page) {
   await page.goto('/'); await setLanguage(page, 'en');
@@ -252,12 +255,16 @@ test('DM preserves a failed text draft, retries once, restores history and expir
 
 test('settings persist Everyone, accepted Followers or Off and never expose moderation to normal members', async ({ page }) => {
   const f = await fixture(page); await login(page); await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
-  const settings = page.getByTestId('settings-social');
+  const social = page.getByTestId('settings-social'), settings = page.getByTestId('settings-direct-audience');
   await settings.getByRole('button', { name: 'Followers', exact: true }).click(); await expect.poll(f.audience).toBe('followers');
   await settings.getByRole('button', { name: 'Off', exact: true }).click(); await expect.poll(f.audience).toBe('off');
-  await expect(settings.getByRole('button', { name: 'Review coffee stories', exact: true })).toHaveCount(0);
+  await expect(social.getByRole('button', { name: 'Review coffee stories', exact: true })).toHaveCount(0);
+  const story = page.getByTestId('settings-story-audience');
+  await expect(story.getByRole('button', { name: 'Everyone', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await story.getByRole('button', { name: 'Followers only', exact: true }).click(); await expect.poll(f.storyAudience).toBe('followers');
   await page.reload(); await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
   await expect(settings.getByRole('button', { name: 'Off', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(story.getByRole('button', { name: 'Followers only', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await settings.getByRole('button', { name: 'Everyone', exact: true }).click(); await expect.poll(f.audience).toBe('everyone');
 });
 

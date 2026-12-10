@@ -3,7 +3,8 @@ import { useContext, useEffect, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { randomUUID } from 'expo-crypto';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Image, Pressable, View } from './native';
+import { Image, Platform, Pressable, View } from './native';
+import { prepareStoryPhoto } from './storyPhoto';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Language, Txt, colors, styles } from './ui';
 import { themeColor, useTheme } from './theme';
@@ -20,13 +21,17 @@ export async function chooseSocialMedia(type: 'image' | 'video', camera = false)
     // Phone cameras produce 12 MP+ photos; 0.7 roughly halves the upload
     // and the time a story takes to open, with no visible loss on a phone.
     quality: 0.7,
-    base64: type === 'image', exif: false, videoMaxDuration: 60,
+    // Native photos are resized below, so the picker skips its own base64 copy.
+    base64: type === 'image' && Platform.OS === 'web', exif: false, videoMaxDuration: 60,
     videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720,
   };
   const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   if (result.canceled) return null;
   const asset = result.assets[0];
   if (!asset || (asset.fileSize ?? 0) > 15 * 1024 * 1024) throw new Error('MEDIA_SIZE');
+  // A full-size phone photo is 2–3 MB and makes stories and posts slow to open;
+  // 1440 px on the long side is sharp on any phone and about a tenth the size.
+  if (type === 'image' && Platform.OS !== 'web') return prepareStoryPhoto(asset.uri, asset.width, asset.height);
   const bytes = asset.base64 ? Uint8Array.from(atob(asset.base64), c => c.charCodeAt(0)) : new Uint8Array(await (await fetch(asset.uri)).arrayBuffer());
   const format = socialMediaType(bytes, type);
   return { id: randomUUID(), uri: asset.uri, bytes, type, ...format };
