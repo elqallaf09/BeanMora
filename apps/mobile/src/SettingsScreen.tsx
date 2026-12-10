@@ -9,6 +9,7 @@ import { languageOptions } from './localeText';
 import { AppVersion } from './AppVersion';
 import { LegalLinks } from './LegalLinks';
 import { SupportContact } from './SupportContact';
+import { PushPreference, AdminAnnouncement } from './AnnouncementSettings';
 import { SettingsAccount } from './SettingsAccount';
 import { TabRail } from './TabRail';
 import { SettingsSocial } from './SettingsSocial';
@@ -103,6 +104,8 @@ export function SettingsScreen({
                 items={languageOptions}
                 onChange={value => changeLanguage(value as Locale)} />
             </View>
+            <PushPreference />
+            {session && !session.user.is_anonymous && <AdminAnnouncement key={session.user.id} owner={session.user.id} />}
             {session && !session.user.is_anonymous ? <SettingsCoffeeAssistant key={'coffee-' + session.user.id} owner={session.user.id} /> : null}
             {session ? (
               <SettingsSocial key={'social-' + session.user.id} owner={session.user.id} />
