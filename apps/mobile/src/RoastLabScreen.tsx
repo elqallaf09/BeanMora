@@ -18,6 +18,7 @@ import type { RecipeItem } from './data';
 import { Disclosure } from './Disclosure';
 import { RoastCurve } from './RoastCurve';
 import { RoastGuide } from './RoastGuide';
+import { RoastAdvisor } from './RoastAdvisor';
 import { CatalogPhoto } from './CatalogPhoto';
 import { SourceLink } from './SourceLink';
 import { matchesDeepSearch } from './core/deepSearch';
@@ -414,8 +415,9 @@ export function RoastLab({
       if (active.current) setBusy(false);
     }
   }
-  function makeDraft(row?: RoastProfile, fork = false) {
+  function makeDraft(row?: RoastProfile, fork = false, preset?: Partial<Draft>) {
     const d = emptyDraft();
+    if (preset) Object.assign(d, preset);
     if (row) {
       Object.assign(d, {
         id: fork ? d.id : row.id,
@@ -989,7 +991,10 @@ export function RoastLab({
         </View>
       ) : null}
       {busy ? <ActivityIndicator color={colors.teal} /> : null}
-      {section === 'learn' && !selected && !showCompare ? <RoastGuide /> : showCompare ? (
+      {section === 'learn' && !selected && !showCompare ? <>
+        <RoastAdvisor green={green} gear={gear} catalog={catalog} start={userId ? preset => makeDraft(undefined, false, preset) : undefined} />
+        <RoastGuide />
+      </> : showCompare ? (
         <>
           <Action
             title={ar ? 'إغلاق المقارنة' : i18nUi('إغلاق المقارنة', 'Close comparison')}
