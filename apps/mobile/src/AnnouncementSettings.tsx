@@ -273,8 +273,8 @@ export function AdminAnnouncement({ owner }: { owner: string }) {
         title={L("تأكيد الإرسال للكل", "Confirm sending to everyone")}
         message={
           L(
-            "سيظهر الإعلان لجميع المستخدمين وسيُرسل إلى الأجهزة المشتركة.",
-            "Everyone will see this announcement and subscribed devices will receive a push.",
+            "سيُرسل الإشعار إلى الأجهزة التي فعّلت الإشعارات.",
+            "Send this notification to subscribed devices?",
           ) +
           "\n" +
           title.trim()
@@ -286,8 +286,8 @@ export function AdminAnnouncement({ owner }: { owner: string }) {
       {status === "ok" && (
         <Txt>
           {L(
-            "نُشر الإعلان وأُدرجت إشعارات الأجهزة في قائمة الإرسال.",
-            "Announcement published. Device notifications are queued.",
+            "أُدرج الإشعار في قائمة الإرسال للأجهزة المشتركة.",
+            "Notification queued for subscribed devices.",
           )}
         </Txt>
       )}

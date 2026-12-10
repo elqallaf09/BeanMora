@@ -7,12 +7,12 @@
     "send": "Send to everyone",
     "preview": "Send a test to my device",
     "confirmHeading": "Confirm sending to everyone",
-    "confirmAudience": "Everyone will see this announcement and subscribed devices will receive a push.",
+    "confirmAudience": "Send this notification to subscribed devices?",
     "cancel": "Cancel",
     "confirmSend": "Confirm send",
     "previewQueued": "Test notification queued for your device only.",
     "deviceRequired": "Open BeanMora settings on your phone as an admin, enable notifications and tap Pair this device for web tests. Pairing lasts 15 minutes.",
-    "published": "Announcement published in the app. Device notifications are queued.",
+    "published": "Notification queued for subscribed devices.",
     "error": "Could not confirm publication. Check the message, recipe and connection, then retry."
   },
   "brand": {
