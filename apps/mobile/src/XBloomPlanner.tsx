@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SignInRequest } from './signInRequest';
 import { ConfirmDialog } from './ConfirmDialog';
 import { View, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet } from './native';
+import { BrewLoader } from './BrewLoader';
 import { Action, Field, Icon, Language, Txt, colors, styles, useLabels } from './ui';
 import { SelectionMenu } from './SelectionMenu';
 import { Disclosure } from './Disclosure';
@@ -83,7 +84,7 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
   const [selectedOrigin, setOrigin] = useState<string | null>(null);
   const origin = selectedOrigin ?? originFromCoffeeName(p.coffee);
   const [used, setUsed] = useState<Basis>({ origin: '', note: '' });
-  const [rows, setRows] = useState<RecipeItem[]>([]); const [busy, setBusy] = useState(false);
+  const [rows, setRows] = useState<RecipeItem[]>([]); const [busy, setBusy] = useState(false); const [busyKind, setBusyKind] = useState<'make' | 'search'>('make');
   const [total, setTotal] = useState<number | null>(null); const [page, setPage] = useState(0);
   const [searched, setSearched] = useState(false); const [error, setError] = useState('');
   const pending = useRef<AbortController | null>(null);
@@ -154,7 +155,7 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
   }
   async function search(nextPage = 0) {
     pending.current?.abort(); const controller = new AbortController(); pending.current = controller;
-    setBusy(true); setError(''); if (nextPage === 0) { setRows([]); setSearched(false); setTotal(null); }
+    setBusy(true); setBusyKind('search'); setError(''); if (nextPage === 0) { setRows([]); setSearched(false); setTotal(null); }
     try {
       const { matched, count } = await load(p.coffee, p.flavor, nextPage, 12, controller.signal, { origin, note: wantedNote });
       if (controller.signal.aborted) return;
@@ -173,7 +174,7 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
     // only just set, before React re-renders.
     const fromOrigin = basis ? basis.origin : origin, askedNote = basis ? basis.note : wantedNote;
     pending.current?.abort(); const controller = new AbortController(); pending.current = controller;
-    setBusy(true); setError(''); setGenerated(null); setRows([]); setSearched(false); setTotal(null); setUsed({ origin: '', note: '' }); setMade({ note: '', rule: '' });
+    setBusy(true); setBusyKind('make'); setError(''); setGenerated(null); setRows([]); setSearched(false); setTotal(null); setUsed({ origin: '', note: '' }); setMade({ note: '', rule: '' });
     const usable = (items: RecipeItem[]) => items.filter(r => !!r.sourceBrew.pours?.length);
     try {
       const named = prefs.coffee.trim() ? (await load(prefs.coffee, prefs.flavor, 0, 12, controller.signal, { origin: fromOrigin, note: '' }, prefs)).matched : [];
@@ -297,7 +298,9 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
     </Sheet>
     <Action variant="primary" disabled={busy} title={L('حضّر الوصفة', 'Generate my recipe')} onPress={() => void make()} />
     <Action disabled={busy} title={onDraft ? L('أو اختر وصفة منشورة كأساس', 'Or pick a published recipe as the base') : L('عرض الوصفات المنشورة لهذه الإعدادات', 'Show published recipes for these settings')} onPress={() => void search()} />
-    {busy ? <ActivityIndicator color={colors.teal} /> : null}
+    {busy ? <BrewLoader testID="xbloom-loader" steps={busyKind === 'make'
+      ? [L('نختار أقرب الوصفات لبنك…', 'Picking the closest recipes for your coffee…'), L('نضبط الطحنة والحرارة…', 'Setting grind and temperature…'), L('نوزّع الصبات…', 'Planning the pours…'), L('نجهّز وصفتك…', 'Finishing your recipe…')]
+      : [L('نبحث في الوصفات المنشورة…', 'Searching published recipes…'), L('نطابق جهازك وطريقة التقديم…', 'Matching your machine and serving…'), L('نرتّب النتائج…', 'Sorting the results…')]} /> : null}
     {error ? <Txt accessibilityRole="alert" style={styles.error}>{error}</Txt> : null}
     {generated ? <GeneratedCard generated={generated.recipe} ar={ar} coffee={p.coffee} rpm={generated.template.sourceBrew.rpm}
       origin={originName(used.origin)} note={used.note ? noteName(used.note) : ''} askedOrigin={originName(origin)} inventedNote={made.note ? noteName(made.note) : ''} rule={tasteName(made.rule)}

@@ -2,7 +2,8 @@ import type { XBloomModel } from './xbloomMatching';
 import { useLabels } from './ui';
 import { useContext, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from './native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from './native';
+import { BrewLoader } from './BrewLoader';
 import { Action, Field, Language, Txt, colors, styles } from './ui';
 import type { CoffeeItem, RecipeItem } from './data';
 import type { Method } from './core/engine';
@@ -15,7 +16,7 @@ import { loadCoffeeLabelMatches, type LabelServing } from './coffeeLabelMatches'
 import { CoffeeLabelMatchNotice } from './CoffeeLabelMatchNotice';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { publicSupabase, supabase, catalogScope } from './client';
-import { AiLabelError, emptyLabelExtras, readLabelWithAi, withdrawAiLabelConsent, MAX_AI_LABEL_IMAGE, type AiLabelReading, type LabelExtras } from './coffeeLabelRemote';
+import { AiLabelError, emptyLabelExtras, lookupCoffeeOnline, readLabelWithAi, withdrawAiLabelConsent, MAX_AI_LABEL_IMAGE, type AiLabelReading, type LabelExtras, type WebCoffee } from './coffeeLabelRemote';
 import { recipeQuickFacts } from './recipeQuickFacts';
 import { RecipeServingBadge } from './RecipeServingBadge';
 import { CoffeeLabelCropper } from './CoffeeLabelCropper';
@@ -82,6 +83,12 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
   const [extras, setExtras] = useState<LabelExtras>(emptyLabelExtras);
   const [confidence, setConfidence] = useState<AiLabelReading['confidence']>({});
   const aiRequest = useRef<AbortController | null>(null);
+  // Web lookup fills what the bag did not print, from the roaster's own pages.
+  const [webBusy, setWebBusy] = useState(false);
+  const [webChoices, setWebChoices] = useState<WebCoffee[]>([]);
+  const [webSource, setWebSource] = useState('');
+  const [webNote, setWebNote] = useState('');
+  const webRequest = useRef<AbortController | null>(null);
   const [candidates, setCandidates] = useState<CoffeeItem[]>([]);
   const [coffee, setCoffee] = useState<CoffeeItem | null>(null);
   const [method, setMethod] = useState<Method>(initialMethod ?? 'xbloom');
@@ -91,7 +98,7 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
   const [searched, setSearched] = useState(false);
   const mounted = useRef(true); const generation = useRef(0); const reading = useRef<string | null>(null);
   const controller = useRef<AbortController | null>(null); const picking = useRef(false);
-  useEffect(() => () => { mounted.current = false; reading.current = null; controller.current?.abort(); aiRequest.current?.abort(); }, []);
+  useEffect(() => () => { mounted.current = false; reading.current = null; controller.current?.abort(); aiRequest.current?.abort(); webRequest.current?.abort(); }, []);
   const [roasters, setRoasters] = useState<RoasterName[]>([]);
   const inventoryMode = !!onInventory;
   useEffect(() => {
@@ -145,6 +152,35 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
     };
     return ar ? text[reason][0] : i18nUi(text[reason][0], text[reason][1]);
   };
+  const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+  // Fill only the fields the bag left empty; what was printed always wins.
+  const applyWeb = (found: WebCoffee) => {
+    invalidate(); setCoffee(null); setWebChoices([]); setWebSource(found.sourceUrl); setWebNote('');
+    setLabel(previous => ({
+      name: previous.name || found.name, origin: previous.origin || found.origin, variety: previous.variety || found.variety,
+      process: previous.process || found.process, roast: previous.roast || found.roast, notes: previous.notes || found.notes.join(', '),
+    }));
+    setExtras(previous => ({ ...previous, region: previous.region || found.region, altitude: previous.altitude || found.altitude }));
+  };
+  const lookupWeb = async (base: CoffeeLabel, roaster: string) => {
+    if (!aiMode || (!roaster.trim() && !base.name.trim())) return;
+    webRequest.current?.abort(); const request = new AbortController(); webRequest.current = request;
+    setWebBusy(true); setWebChoices([]); setWebSource(''); setWebNote('');
+    try {
+      const result = await lookupCoffeeOnline({ ...(await aiOptions()), signal: request.signal },
+        { roaster, name: base.name, origin: base.origin, region: extras.region, variety: base.variety, process: base.process, notes: base.notes });
+      if (!mounted.current || request.signal.aborted) return;
+      if (result.status === 'one') { applyWeb(result.candidates[0]); setOcrError(''); }
+      else if (result.status === 'several') { setWebChoices(result.candidates); setOcrError(''); }
+      else setWebNote(ar ? 'لم نجد هذا البن في النت. اكتب بياناته أو صوّر الملصق من قرب.' : i18nUi('لم نجد هذا البن في النت. اكتب بياناته أو صوّر الملصق من قرب.', 'We could not find this coffee online. Type its details or take a closer label photo.'));
+    } catch (error) {
+      if (!mounted.current || request.signal.aborted) return;
+      setWebNote(error instanceof AiLabelError && error.reason === 'rate' ? aiMessage(error)
+        : ar ? 'تعذّر البحث عن البن في النت. حاول مرة أخرى.' : i18nUi('تعذّر البحث عن البن في النت. حاول مرة أخرى.', 'Could not search for the coffee online. Try again.'));
+    } finally { if (webRequest.current === request) { webRequest.current = null; if (mounted.current) setWebBusy(false); } }
+  };
+  // The bag is missing what a recipe needs most: look the coffee up.
+  const missingFacts = (value: CoffeeLabel) => !value.name || !value.origin || !value.notes;
   const readAi = async (image: string) => {
     aiRequest.current?.abort(); const request = new AbortController(); aiRequest.current = request;
     setAiBusy(true); setOcrError('');
@@ -166,7 +202,8 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
       }
       setLabel(result.label); setExtras(result.extras); setConfidence(result.confidence); setNeedsReview(true);
       setCandidates(coffeeLabelCandidates([result.label.name, result.extras.roaster].join('\n'), coffees));
-      if (!hasCoffeeLabelFacts(result.label)) setOcrError(ar ? 'لم نجد بيانات مكتوبة على الكيس في هذه الصورة. صوّر الملصق من قرب أو اكتب البيانات.' : i18nUi('لم نجد بيانات مكتوبة على الكيس في هذه الصورة. صوّر الملصق من قرب أو اكتب البيانات.', 'No printed coffee details were found in this photo. Take a closer label photo or type the details.'));
+      if (missingFacts(result.label) && (result.extras.roaster || result.label.name)) void lookupWeb(result.label, result.extras.roaster);
+      else if (!hasCoffeeLabelFacts(result.label)) setOcrError(ar ? 'لم نجد بيانات مكتوبة على الكيس في هذه الصورة. صوّر الملصق من قرب أو اكتب البيانات.' : i18nUi('لم نجد بيانات مكتوبة على الكيس في هذه الصورة. صوّر الملصق من قرب أو اكتب البيانات.', 'No printed coffee details were found in this photo. Take a closer label photo or type the details.'));
     } catch (error) {
       if (!mounted.current || request.signal.aborted) return;
       // AI could not read it, so the on-device reader takes the same photo
@@ -224,6 +261,7 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) throw new Error('IMAGE_FORMAT');
       invalidate(); setCoffee(null); setCandidates([]); setLabel(emptyCoffeeLabel()); setProgress(0);
       setRawText(''); setShowText(false); setNeedsReview(true); setExtras(emptyLabelExtras()); setConfidence({});
+      webRequest.current?.abort(); setWebBusy(false); setWebChoices([]); setWebSource(''); setWebNote('');
       const image = `data:${mime};base64,${asset.base64}`;
       setPhoto({ uri: asset.uri, image, width: asset.width || 1, height: asset.height || 1 });
       if (aiMode && image.length <= MAX_AI_LABEL_IMAGE) { setCropping(false); void readAi(image); }
@@ -299,10 +337,26 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
           {photo && cropping ? <CoffeeLabelCropper photo={photo} apply={readCrop} cancel={() => setCropping(false)} /> : null}
           {job ? <View accessibilityLiveRegion="polite" style={{ gap: 8 }}><ActivityIndicator color={colors.teal} />{fallback ? <Txt style={{ fontSize: 12, color: colors.muted }}>{i18nUi('نكمل القراءة على جهازك…', 'Continuing on your device…')}</Txt> : null}<Txt>{ar ? 'جارٍ قراءة الملصق… ' : i18nUi('جارٍ قراءة الملصق… ', 'Reading the label… ')}{Math.round(progress * 100)}%</Txt>
             <Action compact title={ar ? 'إلغاء القراءة' : i18nUi('إلغاء القراءة', 'Cancel reading')} onPress={() => { reading.current = null; setJob(null); }} /></View> : null}
-          {aiBusy ? <View accessibilityLiveRegion="polite" style={{ gap: 8 }}><ActivityIndicator color={colors.teal} /><Txt>{ar ? 'جارٍ قراءة الكيس…' : i18nUi('جارٍ قراءة الكيس…', 'Reading the bag…')}</Txt>
+          {aiBusy ? <View style={{ gap: 8 }}><BrewLoader testID="coffee-label-reading" steps={[ar ? 'جارٍ قراءة الكيس…' : i18nUi('جارٍ قراءة الكيس…', 'Reading the bag…'), ar ? 'نلتقط اسم المحمصة والبن…' : i18nUi('نلتقط اسم المحمصة والبن…', 'Finding the roaster and coffee…'), ar ? 'نرتّب البيانات…' : i18nUi('نرتّب البيانات…', 'Organising the details…')]} />
             <Action compact title={ar ? 'إلغاء القراءة' : i18nUi('إلغاء القراءة', 'Cancel reading')} onPress={() => { aiRequest.current?.abort(); aiRequest.current = null; setAiBusy(false); setCropping(true); }} /></View> : null}
           {ocrError ? <Txt accessibilityRole="alert" style={styles.error}>{ocrError}</Txt> : null}
           {!onInventory && <>
+          {webBusy ? <View style={{ gap: 6 }}>
+            <BrewLoader testID="coffee-web-lookup" steps={[ar ? 'نبحث عن البن في النت…' : i18nUi('نبحث عن البن في النت…', 'Searching the web for this coffee…'), ar ? 'نفتح صفحة المحمصة…' : i18nUi('نفتح صفحة المحمصة…', 'Opening the roaster’s page…'), ar ? 'نجمع المواصفات…' : i18nUi('نجمع المواصفات…', 'Collecting the details…')]} />
+            <Action compact title={ar ? 'إلغاء البحث' : i18nUi('إلغاء البحث', 'Cancel search')} onPress={() => { webRequest.current?.abort(); webRequest.current = null; setWebBusy(false); }} />
+          </View> : null}
+          {webChoices.length && !webBusy ? <View testID="coffee-web-choices" style={[styles.card, { padding: 12, gap: 8, marginBottom: 0 }]}>
+            <Txt heading style={{ fontSize: 15 }}>{(ar ? 'أي بن عندك' : i18nUi('أي بن عندك', 'Which coffee is yours')) + (extras.roaster ? (ar ? ' من ' : i18nUi(' من ', ' from ')) + extras.roaster : '') + (ar ? '؟' : '?')}</Txt>
+            <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{ar ? 'الكيس لا يذكر اسم البن. هذه أنواع وجدناها عند المحمصة في النت.' : i18nUi('الكيس لا يذكر اسم البن. هذه أنواع وجدناها عند المحمصة في النت.', 'The bag does not name the coffee. These are coffees we found from this roaster online.')}</Txt>
+            {webChoices.map(choice => <Action key={choice.sourceUrl + choice.name} title={[choice.name, choice.origin].filter(Boolean).join(' · ')} onPress={() => applyWeb(choice)} />)}
+          </View> : null}
+          {webSource && !webBusy ? <View testID="coffee-web-source" style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+            <Txt style={{ fontSize: 12, color: colors.muted }}>{ar ? 'أكملنا البيانات من النت: ' : i18nUi('أكملنا البيانات من النت: ', 'Details completed from the web: ')}</Txt>
+            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(webSource)} style={{ minHeight: 32, justifyContent: 'center' }}><Txt style={{ fontSize: 12, color: colors.teal, fontWeight: '700' }}>{host(webSource)}</Txt></Pressable>
+            <Txt style={{ fontSize: 12, color: colors.muted }}>{ar ? '· راجعها قبل البحث.' : i18nUi('· راجعها قبل البحث.', '· review before searching.')}</Txt>
+          </View> : null}
+          {webNote && !webBusy ? <Txt accessibilityRole="alert" style={styles.error}>{webNote}</Txt> : null}
+          {aiMode && !webBusy && !job && !aiBusy && (extras.roaster || label.name) && missingFacts(label) && !webChoices.length ? <Action compact title={ar ? 'ابحث عن البن في النت' : i18nUi('ابحث عن البن في النت', 'Look this coffee up online')} onPress={() => void lookupWeb(label, extras.roaster)} /> : null}
           {candidates.length ? <View style={[styles.card, { padding: 12, gap: 8 }]}><Txt heading>{ar ? 'بن محتمل في مكتبتنا — اختره إذا هو كيسك' : i18nUi('بن محتمل في مكتبتنا — اختره إذا هو كيسك', 'Possible catalog coffee — select it if it is your bag')}</Txt>
             {candidates.map(candidate => <Action key={candidate.kind + candidate.id} title={candidate.name} selected={coffee === candidate} onPress={() => {
               invalidate(); setCoffee(candidate); setNeedsReview(false); setOcrError(''); setConfidence({}); setLabel({ name: candidate.name, origin: candidate.origin || '', variety: candidate.variety || '', process: candidate.process || '', roast: candidate.roast || '', notes: candidate.flavors.join(', ') });
@@ -326,8 +380,8 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
             {([['', ar ? 'الكل' : i18nUi('الكل', 'All')], ['hot', ar ? 'حار' : i18nUi('حار', 'Hot')], ['cold_or_iced', ar ? 'بارد' : i18nUi('بارد', 'Cold')]] as const).map(([value, title]) =>
               <Action key={value} compact title={title} selected={serving === value} onPress={() => { invalidate(); setServing(value); }} />)}
           </View> : <Txt style={styles.muted}>{initialServing === 'hot' ? i18nUi('حار', 'Hot') : i18nUi('بارد ومثلج', 'Cold & iced')}</Txt>}
-          <Action title={ar ? 'اعثر على أقرب وصفة' : i18nUi('اعثر على أقرب وصفة', 'Find the closest recipe')} variant="primary" disabled={matching || !!job || aiBusy || cropping || (!coffee && !hasCoffeeLabelFacts(label))} onPress={() => void find()} />
-          {matching ? <ActivityIndicator color={colors.teal} /> : null}
+          <Action title={ar ? 'اعثر على أقرب وصفة' : i18nUi('اعثر على أقرب وصفة', 'Find the closest recipe')} variant="primary" disabled={matching || !!job || aiBusy || webBusy || cropping || (!coffee && !hasCoffeeLabelFacts(label))} onPress={() => void find()} />
+          {matching ? <BrewLoader testID="coffee-label-matching" steps={[ar ? 'نقارن بنك بالوصفات…' : i18nUi('نقارن بنك بالوصفات…', 'Comparing your coffee with recipes…'), ar ? 'نبحث عن نفس البن أو أقرب شبيه…' : i18nUi('نبحث عن نفس البن أو أقرب شبيه…', 'Looking for the same or a similar coffee…'), ar ? 'نرتّب أقرب الوصفات…' : i18nUi('نرتّب أقرب الوصفات…', 'Sorting the closest recipes…')]} /> : null}
           <Txt heading style={{ fontSize: 17 }}>{i18nUi('عدّل البيانات إن أردت (اختياري)', 'Edit the details if needed (optional)')}</Txt>
           <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{ar ? 'اترك أي معلومة غير مذكورة فارغة. المنشأ يعني بلد زراعة البن.' : i18nUi('اترك أي معلومة غير مذكورة فارغة. المنشأ يعني بلد زراعة البن.', 'Leave unstated details blank. Origin means the coffee growing country.')}</Txt>
           <View style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -348,7 +402,6 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
             <Action compact title={showText ? ar ? 'إخفاء النص المقروء' : i18nUi('إخفاء النص المقروء', 'Hide scanned text') : ar ? 'عرض النص المقروء' : i18nUi('عرض النص المقروء', 'Show scanned text')} onPress={() => setShowText(v => !v)} />
             {showText ? <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{rawText}</Txt> : null}
           </View> : null}
-          {matching ? <ActivityIndicator color={colors.teal} /> : null}
           {matchError ? <View style={{ gap: 8 }}><Txt accessibilityRole="alert" style={styles.error}>{ar ? 'تعذّر البحث عن الوصفات. بياناتك موجودة؛ حاول مرة أخرى.' : i18nUi('تعذّر البحث عن الوصفات. بياناتك موجودة؛ حاول مرة أخرى.', 'Recipe search failed. Your details are kept; try again.')}</Txt><Action title={ar ? 'إعادة المحاولة' : i18nUi('إعادة المحاولة', 'Retry')} onPress={() => void find()} /></View> : null}
           {searched && !matching && !matchError && !recipes.length ? <View testID="coffee-label-no-match"><Txt>{ar ? 'لم نجد وصفة منشورة قريبة من هذه البيانات وطريقة التحضير والتقديم. راجع البيانات أو جرّب نوع تقديم آخر.' : i18nUi('لم نجد وصفة منشورة قريبة من هذه البيانات وطريقة التحضير والتقديم. راجع البيانات أو جرّب نوع تقديم آخر.', 'No close published recipe for these details, method and serving. Review the details or try another serving style.')}</Txt>
             {onInvent ? <View style={{ gap: 6, marginTop: 8 }}>

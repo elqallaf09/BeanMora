@@ -95,3 +95,37 @@ it('withdraws consent on DELETE and strips control characters from fields', asyn
   const parsed = parseLabelReading({ ...reading, name: field('  Guji‮\n Hambela  '), notes: { value: [], confidence: 'high' } });
   expect(parsed.fields.name.value).toBe('Guji Hambela'); expect(parsed.notes.confidence).toBe('low');
 });
+
+const candidate = (name: string, extra: Record<string, unknown> = {}) => ({ name, origin: 'Ethiopia', region: 'Guji', variety: 'Heirloom', process: 'washed', roast: 'light', altitude: '2000 masl', notes: ['jasmine', 'peach'], source_url: 'https://kavoholik.sk/products/' + name.toLowerCase().replace(/\s+/g, '-'), ...extra });
+const searchedOk = (body: unknown, searched = true) => new Response(JSON.stringify({ status: 'completed', model: 'model-fixture',
+  usage: { input_tokens: 2000, output_tokens: 300, total_tokens: 2300 },
+  output: [...(searched ? [{ type: 'web_search_call', status: 'completed' }] : []), { type: 'message', content: [{ type: 'output_text', text: JSON.stringify(body) }] }] }), { status: 200 });
+
+it('looks a coffee up on the web only with a completed search and a source page per coffee', async () => {
+  const f = fixture({ provider: async () => searchedOk({ status: 'several', candidates: [candidate('Guji Hambela'), candidate('Colombia Huila'), candidate('No source', { source_url: 'javascript:alert(1)' })] }) });
+  const response = await f.post('one', undefined, { lookup: { roaster: 'Kávoholik', name: '', origin: '' } });
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body.lookup.status).toBe('several');
+  expect(body.lookup.candidates.map((c: { name: string }) => c.name)).toEqual(['Guji Hambela', 'Colombia Huila']);
+  const sent = JSON.parse((f.provider.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+  expect(sent.tools).toEqual([{ type: 'web_search', search_context_size: 'low' }]);
+  expect(sent.tool_choice).toBe('required');
+  expect(JSON.parse(sent.input[0].content).roaster).toBe('Kávoholik');
+  expect(f.ledger.some(row => row.operation === 'coffee_label_lookup' && row.outcome === 'completed')).toBe(true);
+});
+
+it('rejects a lookup that did not search the web, and a lookup with nothing to search for', async () => {
+  const unsearched = fixture({ provider: async () => searchedOk({ status: 'one', candidates: [candidate('Guji Hambela')] }, false) });
+  expect((await unsearched.post('one', undefined, { lookup: { roaster: 'Kávoholik' } })).status).toBe(422);
+  const empty = fixture();
+  expect((await empty.post('one', undefined, { lookup: { roaster: '', name: ' ' } })).status).toBe(400);
+  expect(empty.provider).not.toHaveBeenCalled();
+});
+
+it('a single found coffee is returned alone and nothing found is "none"', async () => {
+  const one = fixture({ provider: async () => searchedOk({ status: 'several', candidates: [candidate('Guji Hambela')] }) });
+  expect((await (await one.post('one', undefined, { lookup: { roaster: 'Kávoholik', name: 'Guji' } })).json()).lookup.status).toBe('one');
+  const none = fixture({ provider: async () => searchedOk({ status: 'one', candidates: [] }) });
+  expect((await (await none.post('one', undefined, { lookup: { roaster: 'Unknown roaster' } })).json()).lookup).toEqual({ status: 'none', candidates: [] });
+});
