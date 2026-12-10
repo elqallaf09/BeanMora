@@ -1,7 +1,8 @@
 import { useLabels } from './ui';
 import { useContext, useRef, useState } from 'react';
 import { randomUUID } from 'expo-crypto';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, TextInput, View } from './native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from './native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { catalogScope, supabase } from './client';
 import { Action, Icon, Language, Txt, colors, styles } from './ui';
 import { MemberAvatar } from './MemberAvatar';
@@ -42,27 +43,33 @@ export function PostComposer({ owner, post, saved, close, name = '', avatar = nu
     finally { sending.current = false; setBusy(false); }
   }
   const row = ar ? 'row-reverse' as const : 'row' as const;
+  const insets = useSafeAreaInsets();
   const empty = !body.trim() && !media && !path && !legacyMedia.length && !post?.recipe_id && !post?.roast_profile_id && !post?.brew_log_id;
   const publishLabel = busy ? (ar ? 'جارٍ الحفظ…' : i18nUi('جارٍ الحفظ…', 'Saving…')) : post ? (ar ? 'حفظ تعديل المنشور' : i18nUi('حفظ تعديل المنشور', 'Save post changes')) : (ar ? 'انشر التجربة' : i18nUi('انشر التجربة', 'Publish'));
   const requestClose = () => { if (busy) return; if (dirty) setConfirmation('draft'); else close(); };
   const tool = (kind: 'image' | 'video') => <Pressable key={kind} accessibilityRole="button" accessibilityLabel={kind === 'image' ? i18nUi('صورة', 'Photo') : i18nUi('فيديو', 'Video')} accessibilityState={{ disabled: busy }} disabled={busy} hitSlop={8} onPress={() => void choose(kind)} style={({ pressed }) => ({ padding: 6, opacity: busy ? 0.45 : pressed ? 0.6 : 1 })}>
     <MediaIcon type={kind} camera={false} color={colors.teal} />
   </Pressable>;
-  return <Modal visible animationType="slide" onRequestClose={requestClose}>
-    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.paper }}>
-      <KeyboardAvoidingView testID="community-composer" behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={{ flexDirection: row, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={ar ? 'إغلاق المحرر' : i18nUi('إغلاق المحرر', 'Close composer')} disabled={busy} hitSlop={10} onPress={requestClose} style={{ padding: 6 }}>
-            <Icon name="close" size={24} color={colors.ink} />
+  // A sheet from the bottom, like the app's other sheets: the feed stays
+  // visible above it and nothing sits under the status bar.
+  return <Modal transparent visible animationType="slide" onRequestClose={requestClose}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#201A1566' }}>
+      <Pressable accessible={false} onPress={requestClose} style={StyleSheet.absoluteFill} />
+      <View testID="community-composer" accessibilityViewIsModal style={{ width: '100%', maxWidth: 640, alignSelf: 'center', maxHeight: '88%', backgroundColor: colors.paper, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingBottom: Math.max(insets.bottom, 8) }}>
+        <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line, marginTop: 8 }} />
+        <View style={{ flexDirection: row, alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 6 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={ar ? 'إغلاق المحرر' : i18nUi('إغلاق المحرر', 'Close composer')} disabled={busy} hitSlop={10} onPress={requestClose} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream }}>
+            <Icon name="close" size={22} color={colors.ink} />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={publishLabel} accessibilityState={{ disabled: busy || empty }} disabled={busy || empty} onPress={() => void save()} style={({ pressed }) => ({ backgroundColor: colors.teal, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 8, minHeight: 38, justifyContent: 'center', opacity: busy || empty ? 0.45 : pressed ? 0.8 : 1 })}>
+          <Txt heading style={{ flex: 1, fontSize: 16, textAlign: 'center' }}>{post ? (ar ? 'تعديل المنشور' : i18nUi('تعديل المنشور', 'Edit post')) : (ar ? 'منشور جديد' : i18nUi('منشور جديد', 'New post'))}</Txt>
+          <Pressable accessibilityRole="button" accessibilityLabel={publishLabel} accessibilityState={{ disabled: busy || empty }} disabled={busy || empty} onPress={() => void save()} style={({ pressed }) => ({ backgroundColor: colors.teal, borderRadius: 999, paddingHorizontal: 16, height: 36, minWidth: 64, alignItems: 'center', justifyContent: 'center', opacity: busy || empty ? 0.45 : pressed ? 0.8 : 1 })}>
             <Txt style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>{busy ? (ar ? 'جارٍ…' : i18nUi('جارٍ…', 'Saving…')) : post ? (ar ? 'حفظ' : i18nUi('حفظ', 'Save')) : (ar ? 'نشر' : i18nUi('نشر', 'Post'))}</Txt>
           </Pressable>
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 12 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, gap: 12 }}>
           <View style={{ flexDirection: row, gap: 10, alignItems: 'flex-start' }}>
             <MemberAvatar name={name} url={avatar} size={40} />
-            <TextInput accessibilityLabel={ar ? 'اكتب تجربتك' : i18nUi('اكتب تجربتك', 'Write your experience')} placeholder={ar ? 'شارك تجربتك' : i18nUi('شارك تجربتك', 'Share your experience')} placeholderTextColor={colors.muted} value={body} onChangeText={setBody} multiline autoFocus={!post} maxLength={3000} editable={!busy} style={{ flex: 1, minHeight: 120, fontSize: 18, lineHeight: 26, color: colors.ink, textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr', textAlignVertical: 'top', paddingTop: 8 }} />
+            <TextInput accessibilityLabel={ar ? 'اكتب تجربتك' : i18nUi('اكتب تجربتك', 'Write your experience')} placeholder={ar ? 'شارك تجربتك' : i18nUi('شارك تجربتك', 'Share your experience')} placeholderTextColor={colors.muted} value={body} onChangeText={setBody} multiline autoFocus={!post} maxLength={3000} editable={!busy} style={{ flex: 1, minHeight: 96, maxHeight: 240, fontSize: 17, lineHeight: 25, color: colors.ink, textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr', textAlignVertical: 'top', paddingTop: 8 }} />
           </View>
           {media || path || legacyMedia.length ? <>
             {media || path ? <SocialMediaView source={media?.uri ?? 'storage://post-media/' + path} type={type ?? 'image'} label={ar ? 'وسائط المنشور' : i18nUi('وسائط المنشور', 'Post media')} /> : legacyMedia.map(m => <SocialMediaView key={m.url} source={m.url} type={m.media_type} label={ar ? 'وسائط المنشور' : i18nUi('وسائط المنشور', 'Post media')} />)}
@@ -73,8 +80,8 @@ export function PostComposer({ owner, post, saved, close, name = '', avatar = nu
         <View testID="media-choices" style={{ flexDirection: row, alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line }}>
           {tool('image')}{tool('video')}
         </View>
-      </KeyboardAvoidingView>
+      </View>
+    </KeyboardAvoidingView>
       <ConfirmDialog visible={confirmation !== null} title={confirmation === 'media' ? (ar ? 'إزالة الوسائط' : i18nUi('إزالة الوسائط', 'Remove media')) : (ar ? 'مسح المسودة' : i18nUi('مسح المسودة', 'Discard draft'))} message={confirmation === 'media' ? (ar ? 'إزالة الصورة أو الفيديو من المنشور؟' : i18nUi('إزالة الصورة أو الفيديو من المنشور؟', 'Remove the photo or video from this post?')) : (ar ? 'إغلاق المحرر ومسح التغييرات التي لم تحفظها؟' : i18nUi('إغلاق المحرر ومسح التغييرات التي لم تحفظها؟', 'Close the composer and discard unsaved changes?'))} confirmLabel={ar ? 'موافقة' : i18nUi('موافقة', 'Confirm')} busy={busy} onCancel={() => setConfirmation(null)} onConfirm={() => { if (confirmation === 'draft') close(); else { setMedia(null); setPath(null); setType(null); setMediaChanged(true); } setConfirmation(null); }} />
-    </SafeAreaView>
   </Modal>;
 }

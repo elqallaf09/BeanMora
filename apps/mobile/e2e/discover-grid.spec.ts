@@ -49,3 +49,12 @@ test('Explore shows community photos and videos as a filterable grid', async ({ 
   await expect(page.getByText('صباح الـ V60').first()).toBeVisible();
   await expect(page.getByTestId('screen-discover')).toHaveCount(0);
 });
+
+test('Explore offers a + button; a guest is asked to sign in before sharing', async ({ page }) => {
+  await page.route('https://mobilefixture.supabase.co/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  await page.goto('/');
+  await page.getByTestId('bottom-navigation').getByRole('button', { name: 'اكتشف', exact: true }).click();
+  await expect(page.getByText('لا توجد صور أو فيديوهات هنا بعد. كن أول من يشارك.')).toBeVisible();
+  await page.getByTestId('discover-add').click();
+  await expect(page.getByLabel('البريد الإلكتروني', { exact: true })).toBeVisible();
+});

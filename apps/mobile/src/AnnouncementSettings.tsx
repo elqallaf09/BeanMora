@@ -23,9 +23,11 @@ export function PushPreference({
         .then((value) => {
           if (active) setState(value);
         })
-        .catch(() => {
-          if (active) setError(true);
-        });
+        // A background refresh that fails (for example while Expo's token
+        // service is briefly unreachable) keeps the saved choice quietly. Only
+        // a choice the member just made reports an error, so the invitation
+        // never reappears on launch for someone who already answered.
+        .catch(() => {});
     };
     refresh();
     const sub = AppState.addEventListener("change", (s) => {

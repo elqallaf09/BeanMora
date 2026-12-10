@@ -6,7 +6,8 @@ import { RECIPE_FIELDS, mapRecipe, type RecipeItem, type RecipeRow } from './dat
 import { methodLabel } from './localizedContent';
 import { RecipeVisual } from './RecipeVisual';
 import { useContentMedia } from './useContentMedia';
-import { Icon, Language, Txt, colors, styles, useLabels } from './ui';
+import { Action, Icon, Language, Txt, colors, styles, useLabels } from './ui';
+import { PostComposer } from './PostComposer';
 
 type Media = { url: string; media_type: 'image' | 'video' };
 type PostTile = { kind: 'post'; id: string; user_id: string; brew_method: string | null; body: string | null; created_at: string; media: Media; likes: number };
@@ -22,7 +23,7 @@ export function discoverScore(likes: number, createdAt: string, now = Date.now()
 }
 
 /** Instagram-style grid of the community's public coffee photos and videos. */
-export function DiscoverGrid({ userId, openPost, openRecipe }: { userId: string | null; openPost: (id: string) => void; openRecipe: (recipe: RecipeItem) => void }) {
+export function DiscoverGrid({ userId, openPost, openRecipe, login }: { userId: string | null; openPost: (id: string) => void; openRecipe: (recipe: RecipeItem) => void; login: () => void }) {
   const locale = useContext(Language);
   const ar = locale === 'ar';
   const i18nUi = useLabels();
@@ -35,6 +36,14 @@ export function DiscoverGrid({ userId, openPost, openRecipe }: { userId: string 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [revision, setRevision] = useState(0);
+  const [composing, setComposing] = useState(false);
+  const [me, setMe] = useState<{ name: string; avatar: string | null }>({ name: '', avatar: null });
+  const share = () => { if (!userId) { login(); return; } setComposing(true); };
+  useEffect(() => {
+    if (!userId || !supabase) return; let alive = true;
+    void supabase.from('profiles').select('name,avatar_url').eq('id', userId).maybeSingle().then(({ data }) => { if (alive && data) setMe({ name: (data as { name?: string }).name ?? '', avatar: (data as { avatar_url?: string | null }).avatar_url ?? null }); });
+    return () => { alive = false; };
+  }, [userId]);
 
   useEffect(() => {
     const db = supabase;
@@ -108,7 +117,7 @@ export function DiscoverGrid({ userId, openPost, openRecipe }: { userId: string 
     </Pressable>;
   };
 
-  return <ScrollView testID="screen-discover" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 120 }}
+  return <View style={{ flex: 1 }}><ScrollView testID="screen-discover" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 120 }}
     refreshControl={<RefreshControl refreshing={loading && (posts.length > 0 || recipes.length > 0)} onRefresh={() => setRevision(n => n + 1)} />}>
     <View style={{ paddingHorizontal: 14, paddingTop: 8, gap: 10 }}>
       <View style={{ flexDirection: row, alignItems: 'center', gap: 8, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 14, minHeight: 44 }}>
@@ -124,8 +133,9 @@ export function DiscoverGrid({ userId, openPost, openRecipe }: { userId: string 
     </View>
     {error ? <Txt accessibilityRole="alert" style={[styles.error, { padding: 14 }]}>{error}</Txt> : null}
     {!loading && !error && !tiles.length ? <Txt style={[styles.muted, { padding: 24, textAlign: 'center' }]}>
-      {ar ? 'لا توجد صور أو فيديوهات هنا بعد. شارك تجربتك من BeanMora.' : i18nUi('لا توجد صور أو فيديوهات هنا بعد. شارك تجربتك من BeanMora.', 'No photos or videos here yet. Share yours from BeanMora.')}
+      {ar ? 'لا توجد صور أو فيديوهات هنا بعد. كن أول من يشارك.' : i18nUi('لا توجد صور أو فيديوهات هنا بعد. كن أول من يشارك.', 'No photos or videos here yet. Be the first to share.')}
     </Txt> : null}
+    {!loading && !error && !tiles.length ? <View style={{ alignItems: 'center' }}><Action compact variant="primary" title={ar ? 'أضف صورة أو فيديو' : i18nUi('أضف صورة أو فيديو', 'Add a photo or video')} onPress={share} /></View> : null}
     <View testID="discover-grid" style={{ flexDirection: row, flexWrap: 'wrap', gap: 2, marginTop: 8, alignSelf: 'center', width: size * 3 + 4 }}>
       {tiles.map(tile => tile.kind === 'post'
         ? <PostCell key={'p' + tile.id} tile={tile} size={size} label={tile.body || names[tile.user_id] || (ar ? 'منشور قهوة' : i18nUi('منشور قهوة', 'Coffee post'))} onPress={() => openPost(tile.id)} />
@@ -133,7 +143,13 @@ export function DiscoverGrid({ userId, openPost, openRecipe }: { userId: string 
           <RecipeVisual recipe={tile.recipe} />
         </Pressable>)}
     </View>
-  </ScrollView>;
+  </ScrollView>
+    <Pressable testID="discover-add" accessibilityRole="button" accessibilityLabel={ar ? 'إضافة صورة أو فيديو' : i18nUi('إضافة صورة أو فيديو', 'Add a photo or video')} onPress={share}
+      style={({ pressed }) => ({ position: 'absolute', bottom: 18, [ar ? 'left' : 'right']: 18, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5 })}>
+      <Icon name="plus" size={26} color="#FFFFFF" />
+    </Pressable>
+    {composing && userId ? <PostComposer owner={userId} name={me.name} avatar={me.avatar} close={() => setComposing(false)} saved={() => { setComposing(false); setRevision(n => n + 1); }} /> : null}
+  </View>;
 }
 
 function PostCell({ tile, size, label, onPress }: { tile: PostTile; size: number; label: string; onPress: () => void }) {
