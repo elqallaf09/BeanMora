@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { randomUUID } from "expo-crypto";
-import { AppState, Linking, View } from "./native";
+import { AppState, Linking, Platform, View } from "./native";
 import { Action, Field, Txt, styles, useLabels } from "./ui";
 import { supabase } from "./client";
-import { syncPush, type PushState } from "./announcementPush";
+import { pairTestDevice, syncPush, type PushState } from "./announcementPush";
+
+import { ConfirmDialog } from "./ConfirmDialog";
 
 export function PushPreference({
   invitation = false,
@@ -105,10 +107,13 @@ export function AdminAnnouncement({ owner }: { owner: string }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [recipe, setRecipe] = useState("");
-  const [status, setStatus] = useState<"idle" | "busy" | "ok" | "error">(
-    "idle",
-  );
-  const request = useRef<{ key: string; id: string } | null>(null);
+  const [status, setStatus] = useState<
+    "idle" | "busy" | "ok" | "error" | "preview" | "paired" | "deviceRequired"
+  >("idle");
+  const [confirming, setConfirming] = useState(false);
+  const requests = useRef<
+    Partial<Record<"broadcast" | "preview", { key: string; id: string }>>
+  >({});
   const sending = useRef(false);
   useEffect(() => {
     let active = true;
@@ -126,26 +131,61 @@ export function AdminAnnouncement({ owner }: { owner: string }) {
       active = false;
     };
   }, [owner]);
-  async function publish() {
-    if (!supabase || sending.current || !title.trim() || !body.trim()) return;
+  async function send(mode: "broadcast" | "preview" | "pair") {
+    if (!supabase || sending.current) return;
+    if (mode !== "pair" && (!title.trim() || !body.trim())) return;
     sending.current = true;
+    setConfirming(false);
     setStatus("busy");
     try {
-      const key = JSON.stringify([title, body, recipe]);
-      if (request.current?.key !== key)
-        request.current = { key, id: randomUUID() };
-      const { error } = await supabase.rpc("publish_announcement", {
-        p_id: request.current.id,
+      let destination: string | null = null;
+      if (mode !== "broadcast" && Platform.OS !== "web") {
+        destination = await pairTestDevice();
+        if (!destination) {
+          setStatus("deviceRequired");
+          return;
+        }
+        if (mode === "pair") {
+          setStatus("paired");
+          return;
+        }
+      }
+      if (mode === "pair") return;
+      const key = JSON.stringify([
+        title.trim(),
+        body.trim(),
+        recipe.trim(),
+        destination,
+      ]);
+      if (requests.current[mode]?.key !== key)
+        requests.current[mode] = { key, id: randomUUID() };
+      const args = {
+        p_id: requests.current[mode]!.id,
         p_title: title.trim(),
         p_body: body.trim(),
         p_recipe_id: recipe.trim() || null,
-      });
-      if (error) throw error;
-      setTitle("");
-      setBody("");
-      setRecipe("");
-      request.current = null;
-      setStatus("ok");
+      };
+      const { error } =
+        mode === "broadcast"
+          ? await supabase.rpc("publish_announcement", args)
+          : await supabase.rpc("send_announcement_preview", {
+              ...args,
+              p_expected_token: destination,
+            });
+      if (error) {
+        if (error.message === "TEST_DEVICE_REQUIRED") {
+          setStatus("deviceRequired");
+          return;
+        }
+        throw error;
+      }
+      delete requests.current[mode];
+      if (mode === "broadcast") {
+        setTitle("");
+        setBody("");
+        setRecipe("");
+      }
+      setStatus(mode === "broadcast" ? "ok" : "preview");
     } catch {
       setStatus("error");
     } finally {
@@ -183,7 +223,63 @@ export function AdminAnnouncement({ owner }: { owner: string }) {
       <Action
         title={L("إرسال للكل", "Send to everyone")}
         disabled={!title.trim() || !body.trim() || status === "busy"}
-        onPress={() => void publish()}
+        onPress={() => setConfirming(true)}
+      />
+      <Action
+        title={L("إرسال تجريبي لجهازي", "Send a test to my device")}
+        disabled={status === "busy" || !title.trim() || !body.trim()}
+        onPress={() => void send("preview")}
+      />
+      {Platform.OS !== "web" && (
+        <Action
+          compact
+          title={L(
+            "ربط هذا الجهاز للاختبار من لوحة الويب",
+            "Pair this device for web tests",
+          )}
+          disabled={status === "busy"}
+          onPress={() => void send("pair")}
+        />
+      )}
+      {status === "paired" && (
+        <Txt>
+          {L(
+            "يمكنك الإرسال التجريبي لهذا الجهاز من لوحة الويب لمدة ١٥ دقيقة.",
+            "Web tests will use this device for 15 minutes.",
+          )}
+        </Txt>
+      )}
+      {status === "deviceRequired" && (
+        <Txt accessibilityRole="alert">
+          {L(
+            "فعّل الإشعارات على هاتف المدير، ثم اضغط «ربط هذا الجهاز للاختبار من لوحة الويب» عند الاختبار من المتصفح.",
+            "Enable notifications on the admin phone. For browser tests, tap Pair this device for web tests on that phone.",
+          )}
+        </Txt>
+      )}
+      {status === "preview" && (
+        <Txt>
+          {L(
+            "أُدرج الإشعار التجريبي لجهازك فقط.",
+            "Test notification queued for your device only.",
+          )}
+        </Txt>
+      )}
+      <ConfirmDialog
+        inline
+        visible={confirming}
+        title={L("تأكيد الإرسال للكل", "Confirm sending to everyone")}
+        message={
+          L(
+            "سيظهر الإعلان لجميع المستخدمين وسيُرسل إلى الأجهزة المشتركة.",
+            "Everyone will see this announcement and subscribed devices will receive a push.",
+          ) +
+          "\n" +
+          title.trim()
+        }
+        confirmLabel={L("تأكيد الإرسال", "Confirm send")}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => void send("broadcast")}
       />
       {status === "ok" && (
         <Txt>

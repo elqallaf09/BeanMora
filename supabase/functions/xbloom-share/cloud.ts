@@ -77,13 +77,14 @@ export function parseShareRecipe(input: unknown): ShareRecipe {
     if (volume === null || temperature === null || flow_rate === null || pause_seconds === null || pattern_code === null || !Number.isInteger(volume) || !Number.isInteger(pattern_code)) throw new Error('INVALID_INPUT');
     return { volume, temperature, flow_rate, pause_seconds: Math.round(pause_seconds), pattern_code };
   });
-  // xBloom rejects a decimal dose ("pour data abnormal"); none of its published
-  // recipes has one. Pours are sent exactly as shown: xBloom keeps them as given
-  // even when they do not add up to dose × ratio.
+  // xBloom refuses ("pour data abnormal") a decimal dose, and pours that add up to
+  // more than dose × ratio: 14 g at 1:10.7 allows 149.8 ml, so 150 ml was refused.
+  // Its published recipes only ever pour that amount or less. So the dose is whole
+  // grams and the one-decimal ratio is rounded up; the pours go exactly as shown.
   const grams = Math.round(dose);
   const water = pours.reduce((sum, p) => sum + p.volume, 0);
   if (water < 50 || water > 500) throw new Error('INVALID_INPUT');
-  return { model, cup, dose: grams, ratio: Math.round(water / grams * 10) / 10, grind, rpm: Math.round(rpm), name, pours };
+  return { model, cup, dose: grams, ratio: Math.ceil(water / grams * 10 - 1e-9) / 10, grind, rpm: Math.round(rpm), name, pours };
 }
 /** Versioned identity, including the normalized recipe name and account scope. */
 export async function recipeHash(recipe: ShareRecipe, accountScope: string = ''): Promise<string> {

@@ -753,6 +753,9 @@ export function CoffeeDetail({
           {item.variety ? <Txt style={[styles.metaText, { lineHeight: 20 }]}>{L('السلالة: ', 'Variety: ')}{catalogName(item.variety, locale)}</Txt> : null}
         </View>
       </View>
+      {item.images.length > 0 && item.imageSourceUrl && item.imageSourceUrl !== item.sourceUrl && item.imageSourceUrl !== item.roasterSite ? (
+        <SourceLink compact title={L('مصدر صورة البن', 'Coffee photo source')} url={item.imageSourceUrl} />
+      ) : null}
       <DetailColumns testID="coffee-detail-information">
         <CoffeeSensory compact notes={item.flavors} sensory={item.sensory} roast={item.roast} sourceUrl={item.sourceUrl} />
         {item.description || detailFacts.length ? <View style={[styles.card, detailStyles.card]}>
@@ -964,7 +967,7 @@ export function CoffeeDetail({
           </Pressable>
         ))}
       </DetailColumns>
-      <GrinderSettings coffee={item} recipes={related} userId={userId}/>
+      <GrinderSettings coffee={item} recipes={related} method={method} xbloomModel={xbloomModel} userId={userId} />
       {linked.error ? (
         <View testID="coffee-recipes-error" style={styles.card}>
           <Txt style={styles.warning}>
@@ -985,11 +988,11 @@ export function CoffeeDetail({
           disabled={linked.busy}
         />
       ) : null}
-      <DetailColumns testID="coffee-detail-sources">
-        {item.sourceUrl ? <SourceLink compact title={L('فتح مصدر البيانات', 'Open data source')} url={item.sourceUrl} /> : null}
-        {item.roasterSite ? <SourceLink compact title={L('موقع المحمصة', 'Roaster website')} url={item.roasterSite} /> : null}
-        {item.imageSourceUrl && item.imageSourceUrl !== item.sourceUrl ? <SourceLink compact title={L('مصدر صورة البن', 'Coffee photo source')} url={item.imageSourceUrl} /> : null}
-      </DetailColumns>
+      {item.roasterSite ? (
+        <View testID="coffee-detail-sources">
+          <SourceLink compact title={L('موقع المحمصة', 'Roaster website')} url={item.roasterSite} />
+        </View>
+      ) : null}
       <CatalogComments key={item.kind+item.id} kind={item.kind==='product'?'product':'bean'} id={item.id}/>
     </ScrollView>
   );

@@ -59,7 +59,9 @@ const recipe = {
   steps: [1, 2, 3].map((n) => ({
     step_number: n,
     title: `Pour ${n}`,
-    description: 'Water: duplicate source instructions.',
+    title_ar: `الصبة ${n}`,
+    description_ar: `تعليمات الصبة ${n}`,
+    description: `Instructions for pour ${n}`,
   })),
   equipment: [],
   sources: [
@@ -234,7 +236,7 @@ async function noPageOverflow(page: Page) {
 }
 
 for (const width of [320, 768, 1536])
-  test(`Arabic source recipe stays compact and retains all three pours at ${width}`, async ({
+  test(`Arabic source recipe shows the three written steps once at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 1017 });
@@ -247,13 +249,11 @@ for (const width of [320, 768, 1536])
       .click();
     const detail = page.getByTestId('recipe-detail');
     await expect(detail.getByText('محمصة جيد', { exact: true })).toHaveCount(0); // Author is in the compact eyebrow.
-    await expect(
-      page.getByTestId('source-pour-plan').getByText(/^الصبة /),
-    ).toHaveCount(3);
-    await expect(page.getByTestId('source-pour-1')).toContainText('38 مل');
-    await expect(page.getByTestId('source-pour-1')).toContainText('3.3 مل/ث');
-    await expect(page.getByTestId('source-pour-3')).toContainText('93°C');
-    await expect(page.getByTestId('recipe-instructions')).toHaveCount(0);
+    await expect(detail.getByText('خطة الصبات', { exact: true })).toHaveCount(0);
+    const instructions = detail.getByTestId('recipe-instructions');
+    for (const n of [1, 2, 3]) {
+      await expect(instructions.getByText(`تعليمات الصبة ${n}`, { exact: true })).toHaveCount(1);
+    }
     await expect(
       detail.getByText(/Water:|Pour [123]|Jeed roastery|OMNI|Original/),
     ).toHaveCount(0);
@@ -263,16 +263,12 @@ for (const width of [320, 768, 1536])
     expect(await detail.evaluate((el) => el.scrollHeight)).toBeLessThan(
       width < 600 ? 1850 : 1450,
     );
-    await page
-      .getByRole('button', { name: 'عن الوصفة وإعدادات المصدر', exact: true })
-      .click();
-    await expect(
-      detail.getByText('الجهاز في المصدر: الأصلي', { exact: true }),
-    ).toBeVisible();
-    await expect(detail.getByText(/الاهتزاز بعد الصبة: متوقف/)).toHaveCount(2);
-    await expect(page.getByTestId('recipe-original-title')).toContainText(
-      recipe.title,
-    );
+    for (const name of ['عن الوصفة وإعدادات المصدر', 'دليل طريقة التحضير']) {
+      await expect(detail.getByRole('button', { name, exact: true })).toHaveCount(0);
+    }
+    for (const name of ['فتح الوصفة في xBloom', 'التعليقات', 'سجّل نتيجة تحضيري']) {
+      await expect(detail.getByRole('button', { name, exact: true })).toBeVisible();
+    }
     await noPageOverflow(page);
     expect(errors).toEqual([]);
   });

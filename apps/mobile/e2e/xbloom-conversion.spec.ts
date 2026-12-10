@@ -69,9 +69,25 @@ test('buttons are teal; only an unselected choice stays outlined', async ({ page
   await detail.getByRole('button', { name: 'حوّلها لوصفة xBloom' }).click();
   const tealValue = await bg('حوّل الوصفة');
   expect(tealValue).not.toBe('rgba(0, 0, 0, 0)');
-  for (const name of ['Studio', 'دليل طريقة التحضير', 'حفظ الوصفة على الجهاز']) expect(await bg(name)).toBe(tealValue);
+  for (const name of ['Studio', 'حفظ الوصفة على الجهاز']) expect(await bg(name)).toBe(tealValue);
   // Tasting notes read in Arabic, including jam.
   await expect(detail.getByText('مربى', { exact: true })).toBeVisible();
   await expect(detail.getByText('Jam', { exact: true })).toHaveCount(0);
   expect(await bg('Original')).not.toBe(tealValue);
+});
+
+test('saving to xBloom while signed out asks to sign in in a dialog that leads to the account page', async ({ page }) => {
+  await openHandRecipe(page);
+  const detail = page.getByTestId('recipe-detail');
+  await detail.getByRole('button', { name: 'حوّلها لوصفة xBloom' }).click();
+  await detail.getByRole('button', { name: 'حوّل الوصفة', exact: true }).click();
+  await detail.getByTestId('xbloom-generated').getByRole('button', { name: 'افتح في xBloom', exact: true }).click();
+  const dialog = page.getByTestId('confirm-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('سجّل الدخول أولًا');
+  await dialog.getByRole('button', { name: 'ليس الآن', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await detail.getByTestId('xbloom-generated').getByRole('button', { name: 'افتح في xBloom', exact: true }).click();
+  await page.getByTestId('confirm-dialog').getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
+  await expect(page.getByTestId('recipe-detail')).toHaveCount(0);
 });

@@ -196,12 +196,19 @@ describe('xbloom-share handler', () => {
 });
 
 describe('xBloom pour data', () => {
+  it('never pours more than dose × ratio (the 14 g, 150 ml recipe xBloom refused)', () => {
+    const r = parseShareRecipe({ model: 'Studio', cup: 'Omni', dose: 14, grind: 58, name: 'x',
+      pours: [32, 32, 30, 29, 27].map(volume => ({ volume, temperature: 93, pause_seconds: 20 })) });
+    expect(r.ratio).toBe(10.8);
+    expect(r.pours.reduce((sum, p) => sum + p.volume, 0)).toBeLessThanOrEqual(r.dose * r.ratio);
+    expect(r.pours.map(p => p.volume)).toEqual([32, 32, 30, 29, 27]);
+  });
   it('sends whole grams and the pours exactly as shown', () => {
     // The reported recipe xBloom refused: 13.1 g, 38/42/42/28 ml.
     const r = parseShareRecipe({ model: 'Studio', cup: 'Omni', dose: 13.1, grind: 68, name: 'x',
       pours: [38, 42, 42, 28].map((volume, i) => ({ volume, temperature: [82, 88, 86, 75][i], pause_seconds: [20, 10, 10, 6][i] })) });
     expect(r.dose).toBe(13);
-    expect(r.ratio).toBe(11.5);
+    expect(r.ratio).toBe(11.6); // rounded up: 13 × 11.6 = 150.8 ml allows the 150 ml poured
     expect(r.pours.map(p => p.volume)).toEqual([38, 42, 42, 28]);
   });
 });

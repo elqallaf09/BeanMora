@@ -17,6 +17,7 @@ function fixture(platform) {
   const storage = new Map();
   const events = [];
   const changes = [];
+  const pairings = [];
   const permissions = { granted: false, allow: false, failSync: false };
   const expo = {
     AndroidImportance: { DEFAULT: 3 },
@@ -39,6 +40,7 @@ function fixture(platform) {
   };
   const modules = {
     expo: { isRunningInExpoGo: () => false },
+    "expo-crypto": { randomUUID: () => "install-proof" },
     "expo-secure-store": {
       getItemAsync: async (key) => storage.get(key) ?? null,
       setItemAsync: async (key, value) => storage.set(key, value),
@@ -48,9 +50,17 @@ function fixture(platform) {
     "../app.json": { expo: { extra: { eas: { projectId: "project" } } } },
     "expo-notifications": expo,
     "./client": {
+      supabase: {
+        rpc: async (method, args) => {
+          assert.equal(method, "pair_announcement_test_device");
+          pairings.push(args);
+          return { error: null };
+        },
+      },
       publicSupabase: {
         rpc: async (method, args) => {
-          assert.equal(method, "sync_announcement_device");
+          assert.equal(method, "sync_announcement_installation");
+          assert.equal(args.p_proof, "install-proof");
           changes.push([args.p_previous, args.p_token, args.p_platform]);
           return { error: permissions.failSync ? new Error("offline") : null };
         },
@@ -64,10 +74,34 @@ function fixture(platform) {
     assert.ok(id in modules, id);
     return modules[id];
   }, exports);
-  return { permissions, events, changes, sync: exports.syncPush };
+  return {
+    permissions,
+    events,
+    changes,
+    pairings,
+    sync: exports.syncPush,
+    pair: exports.pairTestDevice,
+  };
 }
 
 for (const platform of ["ios", "android"]) {
+  test(
+    platform +
+      ": only an opted-in installation can pair its own token for previews",
+    async () => {
+      const f = fixture(platform);
+      assert.equal(await f.pair(), null);
+      assert.deepEqual(f.pairings, []);
+      f.permissions.allow = true;
+      await f.sync("on");
+      assert.equal(await f.pair(), "initial-token");
+      assert.deepEqual(f.pairings, [
+        { p_token: "initial-token", p_proof: "install-proof" },
+      ]);
+      await f.sync("off");
+      assert.equal(await f.pair(), null);
+    },
+  );
   test(
     platform +
       ": the OS prompt requires explicit consent and denial does not register the device",

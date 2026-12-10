@@ -10,7 +10,8 @@ import {
 } from "./core/grinder-context";
 import { Action, Language, Txt, styles } from "./ui";
 import { Disclosure } from "./Disclosure";
-import { SourceLink } from "./SourceLink";
+import type { Method } from "./core/engine";
+import type { XBloomModel } from "./xbloomMatching";
 import { methodLabel, modelLabel } from "./localizedContent";
 type SettingRow = {
   id: string;
@@ -38,10 +39,14 @@ const roastLabel = (value: string | null, ar: boolean) =>
 export function GrinderSettings({
   coffee,
   recipes,
+  method,
+  xbloomModel,
   userId,
 }: {
   coffee: CoffeeItem;
   recipes: RecipeItem[];
+  method: Method;
+  xbloomModel: XBloomModel;
   userId: string | null;
 }) {
   const i18nUi = useLabels();
@@ -92,6 +97,9 @@ export function GrinderSettings({
   const sourced = recipes
     .filter(
       (r) =>
+        r.method === method &&
+        (method !== "xbloom" || xbloomModel === "all" ||
+          (r.xBloom?.deviceModel ?? r.sourceBrew.model)?.toLowerCase() === xbloomModel.toLowerCase()) &&
         r.grindSetting &&
         r.sources.length &&
         [
@@ -213,11 +221,6 @@ export function GrinderSettings({
                     ? "إعداد منشور لهذه الوصفة؛ يحتاج ضبطًا لنفس الحمصة والجرعة والمعايرة."
                     : i18nUi("إعداد منشور لهذه الوصفة؛ يحتاج ضبطًا لنفس الحمصة والجرعة والمعايرة.", "Published for this recipe; dial in for the same roast, dose and calibration.")}
                 </Txt>
-                <SourceLink
-                  compact
-                  url={r.sources[0].url}
-                  title={ar ? "مصدر الإعداد" : i18nUi("مصدر الإعداد", "Setting source")}
-                />
               </View>
             );
           })}

@@ -5556,6 +5556,10 @@ export type Database = {
       }
     }
     Functions: {
+      send_announcement_preview: {
+        Args: { p_id: string; p_title: string; p_body: string; p_recipe_id?: string | null; p_expected_token?: string | null }
+        Returns: undefined
+      }
       publish_announcement: {
         Args: { p_id: string; p_title: string; p_body: string; p_recipe_id?: string | null }
         Returns: undefined

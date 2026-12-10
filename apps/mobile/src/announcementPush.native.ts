@@ -1,8 +1,9 @@
 import { isRunningInExpoGo } from "expo";
 import * as SecureStore from "expo-secure-store";
+import { randomUUID } from "expo-crypto";
 import { Platform } from "react-native";
 import type { DevicePushToken, NotificationResponse } from "expo-notifications";
-import { publicSupabase } from "./client";
+import { publicSupabase, supabase } from "./client";
 import appConfig from "../app.json";
 
 export type PushState = "new" | "off" | "on" | "denied" | "unavailable";
@@ -46,12 +47,22 @@ async function synchronize(
     if (token && token !== previous)
       await SecureStore.setItemAsync(tokenKey, token);
     const rotating = await SecureStore.getItemAsync(rotatingKey);
+    const proofKey = tokenKey + ".proof";
+    let proof = await SecureStore.getItemAsync(proofKey);
+    if (!proof) {
+      proof = randomUUID();
+      await SecureStore.setItemAsync(proofKey, proof);
+    }
     const apply = async (old: string | null, next: string | null) => {
-      const { error } = await publicSupabase!.rpc("sync_announcement_device", {
-        p_previous: old,
-        p_token: next,
-        p_platform: Platform.OS,
-      });
+      const { error } = await publicSupabase!.rpc(
+        "sync_announcement_installation",
+        {
+          p_previous: old,
+          p_token: next,
+          p_platform: Platform.OS,
+          p_proof: proof,
+        },
+      );
       if (error) throw error;
     };
     await apply(rotating ?? previous, token);
@@ -72,6 +83,20 @@ export function syncPush(
   return run;
 }
 
+// Return the expected destination to reject races with pairing on a second phone.
+export async function pairTestDevice(): Promise<string | null> {
+  if (!supabase || (await syncPush()) !== "on") return null;
+  const token = await SecureStore.getItemAsync(tokenKey);
+  const proof = await SecureStore.getItemAsync(tokenKey + ".proof");
+  if (!token || !proof) return null;
+  const { error } = await supabase.rpc("pair_announcement_test_device", {
+    p_token: token,
+    p_proof: proof,
+  });
+  if (error) throw error;
+  return token;
+}
+
 export function watchPush(opened: (id: string) => void, received: () => void) {
   let disposed = false;
   const subscriptions: { remove(): void }[] = [];
@@ -79,9 +104,25 @@ export function watchPush(opened: (id: string) => void, received: () => void) {
     void import("expo-notifications")
       .then((n) => {
         if (disposed) return;
+        n.setNotificationHandler({
+          handleNotification: async (notification) => {
+            const isPreview =
+              notification.request.content.data?.announcementPreview === true;
+            return {
+              shouldShowBanner: isPreview,
+              shouldShowList: isPreview,
+              shouldPlaySound: isPreview,
+              shouldSetBadge: false,
+            };
+          },
+        });
         const handle = (response: NotificationResponse | null) => {
-          const id =
-            response?.notification.request.content.data?.announcementId;
+          const data = response?.notification.request.content.data;
+          if (data?.announcementPreview === true) {
+            n.clearLastNotificationResponse();
+            return;
+          }
+          const id = data?.announcementId;
           if (typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)) {
             opened(id);
             n.clearLastNotificationResponse();

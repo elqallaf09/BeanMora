@@ -104,6 +104,7 @@ export interface Bundle {
 interface Name {
   name_ar?: string | null;
   name_en?: string | null;
+  website_url?: string | null;
   logo_url?: string | null;
   logo_usage_status?: string | null;
   logo_permission_ref?: string | null;
@@ -444,21 +445,22 @@ export function invalidatePublicCatalog(db: SupabaseClient) {
   publicCatalogReads.delete(db);
 }
 // Public rows only: language and account changes reuse the same in-flight reads.
-function publicCoffeeQueries(db: SupabaseClient) {
+export function coffeeFields(kind: CoffeeItem['kind']): string {
   const fields =
-    'id,slug,roaster_id,name_ar,name_en,requires_review,roast_level,last_verified_at,suitable_for_v60,suitable_for_espresso,suitable_for_xbloom,source_url,image_url,image_source_url,image_usage_status,image_permission_ref,image_kind,sensory_profile,roaster:roasters(name_ar,name_en,logo_url,logo_usage_status,logo_permission_ref,country)';
+    'id,slug,roaster_id,name_ar,name_en,requires_review,roast_level,last_verified_at,suitable_for_v60,suitable_for_espresso,suitable_for_xbloom,source_url,image_url,image_source_url,image_usage_status,image_permission_ref,image_kind,sensory_profile,roaster:roasters(name_ar,name_en,website_url,logo_url,logo_usage_status,logo_permission_ref,country)';
+  return kind === 'bean'
+    ? `${fields},source_name,roaster_website_url,origin_region,farm,altitude_meters,bag_weight_grams,roast_date,is_published,origin_country,process,varietal,description_ar,description_en,flavors:bean_flavor_notes(flavor),images:bean_images(url,position,image_usage_status,image_permission_ref)`
+    : `${fields},legacy_bean_id,status,short_description,flavor_notes_on_bag,lot:coffee_lots(origin_country,process,varietal),images:product_images(image_source_url,position,image_usage_status)`;
+}
+function publicCoffeeQueries(db: SupabaseClient) {
   const beans = db
     .from('beans')
-    .select(
-      `${fields},source_name,roaster_website_url,origin_region,farm,altitude_meters,bag_weight_grams,roast_date,is_published,origin_country,process,varietal,description_ar,description_en,flavors:bean_flavor_notes(flavor),images:bean_images(url,position,image_usage_status,image_permission_ref)`,
-    )
+    .select(coffeeFields('bean'))
     .eq('requires_review', false)
     .eq('is_published', true);
   const products = db
     .from('roasted_products')
-    .select(
-      `${fields},legacy_bean_id,status,short_description,flavor_notes_on_bag,lot:coffee_lots(origin_country,process,varietal),images:product_images(image_source_url,position,image_usage_status)`,
-    )
+    .select(coffeeFields('product'))
     .eq('requires_review', false)
     .in('status', ['available', 'low_stock']);
   return { beans, products };
@@ -599,7 +601,7 @@ export function mapCoffee(
     name: label(row, ar),
     roaster: label(one(row.roaster), ar) || sourceRoasterName(row.source_name),
     roasterId: row.roaster_id ?? null,
-    roasterSite:safeUrl(row.roaster_website_url),
+    roasterSite: safeUrl(row.roaster_website_url) ?? safeUrl(one(row.roaster)?.website_url),
     details:{region:row.origin_region??null,farm:row.farm??null,altitude:row.altitude_meters??null,weight:row.bag_weight_grams??null,roastDate:row.roast_date??null},
     beanId: kind === 'bean' ? row.id : (row.legacy_bean_id ?? null),
     reviewed: row.requires_review === false,

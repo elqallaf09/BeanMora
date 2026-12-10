@@ -86,34 +86,67 @@ export function CoffeeStories({ owner, login, stickers = [], openSticker }: {
 export function StoryModeration({ owner }: { owner: string }) {
   const i18nUi = useLabels();
   const ar = useContext(Language) === 'ar';
-  const [rows, setRows] = useState<CoffeeStory[]>([]), [open, setOpen] = useState(false), [authorized, setAuthorized] = useState(false), [error, setError] = useState(''), [busy, setBusy] = useState(false), [reason, setReason] = useState(''), [revision, setRevision] = useState(0);
+  const [rows, setRows] = useState<CoffeeStory[]>([]), [open, setOpen] = useState(false), [authorized, setAuthorized] = useState(false), [error, setError] = useState(''), [busy, setBusy] = useState(false), [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [rejection, setRejection] = useState<{ id: string; reason: string } | null>(null);
   useEffect(() => { if (!supabase) return; let active = true; void supabase.rpc('can_review_coffee_stories').then(result => { if (active) setAuthorized(result.data === true); }); return () => { active = false; }; }, [owner]);
   useEffect(() => {
     if (!supabase || !authorized || !open) return;
     let active = true; const db = supabase;
+    setLoading(true);
+    setError('');
     void (async () => {
       const reports = await db.from('reports').select('target_id').eq('target_type', 'story').eq('status', 'open').order('created_at').limit(100);
       if (reports.error) throw reports.error;
       const ids = [...new Set((reports.data ?? []).map(r => r.target_id))];
       const [unreviewed, reported] = await Promise.all([
-        db.from('coffee_stories').select('*').in('status', ['approved', 'pending']).is('reviewed_at', null).order('created_at').limit(50),
-        ids.length ? db.from('coffee_stories').select('*').in('id', ids).eq('status', 'approved') : Promise.resolve({ data: [], error: null }),
+        db.from('coffee_stories').select('*').neq('user_id', owner).in('status', ['approved', 'pending']).is('reviewed_at', null).order('created_at').limit(50),
+        ids.length ? db.from('coffee_stories').select('*').neq('user_id', owner).in('id', ids).eq('status', 'approved') : Promise.resolve({ data: [], error: null }),
       ]);
       if (unreviewed.error || reported.error) throw unreviewed.error ?? reported.error;
       if (active) setRows([...new Map([...(reported.data ?? []), ...(unreviewed.data ?? [])].map(row => [row.id, row as CoffeeStory])).values()]);
-    })().catch(() => { if (active) setError(ar ? 'تعذّر تحميل قائمة المراجعة.' : i18nUi('تعذّر تحميل قائمة المراجعة.', 'Could not load review queue.')); });
+    })().catch(() => { if (active) setError(ar ? 'تعذّر تحميل قائمة المراجعة.' : i18nUi('تعذّر تحميل قائمة المراجعة.', 'Could not load review queue.')); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [authorized, open, revision, ar, i18nUi]);
-  async function review(id: string, approve: boolean) {
-    if (!supabase || busy) return; setBusy(true); setError('');
-    try { const result = await supabase.rpc('review_coffee_story', { p_id: id, p_approve: approve, p_reason: reason.trim() }); if (result.error) throw result.error; setReason(''); setRevision(n => n + 1); }
-    catch { setError(ar ? 'تعذّر تأكيد المراجعة. أعد المحاولة.' : i18nUi('تعذّر تأكيد المراجعة. أعد المحاولة.', 'Could not confirm review. Try again.')); } finally { setBusy(false); }
+  }, [owner, authorized, open, revision, ar, i18nUi]);
+  async function review(story: CoffeeStory, approve: boolean) {
+    if (!supabase || !authorized || busy || story.user_id === owner) return;
+    const reason = !approve && rejection?.id === story.id ? rejection.reason.trim() : '';
+    if (!approve && reason.length < 3) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await supabase.rpc('review_coffee_story', { p_id: story.id, p_approve: approve, p_reason: reason });
+      if (result.error) throw result.error;
+      setRows(current => current.filter(row => row.id !== story.id));
+      setRejection(null);
+      setRevision(n => n + 1);
+    } catch {
+      setError(ar ? 'تعذّر تأكيد المراجعة. أعد المحاولة.' : i18nUi('تعذّر تأكيد المراجعة. أعد المحاولة.', 'Could not confirm review. Try again.'));
+    } finally { setBusy(false); }
   }
   if (!authorized) return null;
-  return <View style={{ gap: 10 }}><Action title={ar ? 'مراجعة قصص القهوة' : i18nUi('مراجعة قصص القهوة', 'Review coffee stories')} onPress={() => setOpen(!open)} />{open ? <>
-    {error ? <Txt style={styles.error}>{error}</Txt> : null}
-    <Txt style={styles.muted}>{ar ? 'راجع الوسائط نفسها قبل القرار. رفض محتوى خارج موضوع القهوة يسجّل مخالفة: تحذير أولًا ثم إيقاف عند التكرار.' : i18nUi('راجع الوسائط نفسها قبل القرار. رفض محتوى خارج موضوع القهوة يسجّل مخالفة: تحذير أولًا ثم إيقاف عند التكرار.', 'Inspect the media before deciding. Off-topic rejection records a strike: warning first, then suspension after repetition.')}</Txt>
-    {rows.map(story => <View key={story.id} style={[styles.card, { padding: 12, gap: 10 }]}><SocialMediaView source={'storage://coffee-stories/' + story.media_path} type={story.media_type} label={story.caption || 'Coffee story review'} /><Txt>{story.caption}</Txt>{/* Text and stickers are part of what members see, so the reviewer reads them too. */}{parseStoryOverlays(story.overlays)?.items.map((item, i) => <Txt key={i} style={styles.muted}>{(item.kind === 'text' ? i18nUi('نص على القصة: ', 'Text on story: ') + item.text : i18nUi('ملصق: ', 'Sticker: ') + item.label)}</Txt>)}<Field label={ar ? 'سبب المخالفة المؤكدة' : i18nUi('سبب المخالفة المؤكدة', 'Reason for confirmed violation')} value={reason} onChangeText={setReason} maxLength={1000} /><Action title={ar ? 'اعتماد القصة' : i18nUi('اعتماد القصة', 'Approve story')} disabled={busy} onPress={() => void review(story.id, true)} /><Action title={ar ? 'رفض: خارج موضوع القهوة' : i18nUi('رفض: خارج موضوع القهوة', 'Reject: off-topic')} disabled={busy || reason.trim().length < 3} onPress={() => void review(story.id, false)} /></View>)}
-    {!rows.length ? <Txt style={styles.muted}>{ar ? 'تمت مراجعة جميع القصص.' : i18nUi('تمت مراجعة جميع القصص.', 'All stories have been reviewed.')}</Txt> : null}
-  </> : null}</View>;
+  return <View style={{ gap: 10 }}>
+    <Action title={i18nUi('مراجعة قصص القهوة', 'Review coffee stories')} onPress={() => { setOpen(!open); setRejection(null); }} />
+    {open ? <>
+      {error ? <Txt style={styles.error}>{error}</Txt> : null}
+      <Txt style={styles.muted}>{i18nUi('راجع الوسائط نفسها قبل القرار. رفض محتوى خارج موضوع القهوة يسجّل مخالفة: تحذير أولًا ثم إيقاف عند التكرار.', 'Inspect the media before deciding. Off-topic rejection records a strike: warning first, then suspension after repetition.')}</Txt>
+      {rows.map(story => <View key={story.id} testID={`story-review-${story.id}`} style={[styles.card, { padding: 12, gap: 10 }]}>
+        <SocialMediaView source={'storage://coffee-stories/' + story.media_path} type={story.media_type} label={story.caption || 'Coffee story review'} />
+        <Txt>{story.caption}</Txt>
+        {parseStoryOverlays(story.overlays)?.items.map((item, i) => <Txt key={i} style={styles.muted}>
+          {item.kind === 'text' ? i18nUi('نص على القصة: ', 'Text on story: ') + item.text : i18nUi('ملصق: ', 'Sticker: ') + item.label}
+        </Txt>)}
+        {rejection?.id === story.id ? <>
+          <Field label={i18nUi('سبب المخالفة المؤكدة', 'Reason for confirmed violation')} value={rejection.reason}
+            onChangeText={reason => setRejection({ id: story.id, reason })} maxLength={1000} />
+          <Action title={i18nUi('تأكيد', 'Confirm')} disabled={busy || rejection.reason.trim().length < 3} onPress={() => void review(story, false)} />
+          <Action title={i18nUi('إلغاء', 'Cancel')} disabled={busy} onPress={() => setRejection(null)} />
+        </> : <>
+          <Action title={i18nUi('اعتماد القصة', 'Approve story')} disabled={busy} onPress={() => void review(story, true)} />
+          <Action title={i18nUi('رفض: خارج موضوع القهوة', 'Reject: off-topic')} disabled={busy} onPress={() => setRejection({ id: story.id, reason: '' })} />
+        </>}
+      </View>)}
+      {!loading && !rows.length && !error ? <Txt style={styles.muted}>{i18nUi('لا توجد نتائج', 'No results')}</Txt> : null}
+    </> : null}
+  </View>;
 }

@@ -61,17 +61,6 @@ export function GuidedBrew({
       : i18nUi(timeLabel(recipe,true),timeLabel(recipe,false));
   const target = manual?.time_max_seconds ?? recipe.seconds;
   const pours = scaledPours(recipe.pours, factor ?? 1);
-  const timed = pours.filter((p) => p.at !== null);
-  const currentPour = timed.reduce<number | null>(
-    (last, p) => (p.at! <= seconds ? p.number : last),
-    null,
-  );
-  const mismatch =
-    recipe.waterUnit === 'g' &&
-    recipe.water &&
-    recipe.pours.length > 0 &&
-    Math.abs(recipe.pours.reduce((sum, p) => sum + p.grams, 0) - recipe.water) >
-      0.1;
   function act(action: 'start' | 'pause' | 'finish' | 'reset') {
     const current = Date.now();
     setNow(current);
@@ -293,100 +282,6 @@ export function GuidedBrew({
           </>
         ) : null}
       </View>
-      {pours.length ? (
-        <View style={{ gap: 8 }}>
-          <Txt heading style={styles.subtitle}>
-            {ar ? 'خطة الصبات' : i18nUi('خطة الصبات', 'Pour plan')}
-          </Txt>
-          {manual?.example_pours ? (
-            <Txt style={styles.warning}>
-              {ar
-                ? 'الخطة مثال باستخدام حدود نطاق المصدر؛ اتبع النطاق والتدفق المذكورين.'
-                : i18nUi('الخطة مثال باستخدام حدود نطاق المصدر؛ اتبع النطاق والتدفق المذكورين.', 'This plan uses source-range endpoints as an example. Follow the published range and flow.')}
-            </Txt>
-          ) : null}
-          <Txt style={styles.muted}>
-            {ar
-              ? '«الميزان» هو إجمالي الماء التراكمي؛ + تعني كمية هذه الصبة فقط.'
-              : i18nUi('«الميزان» هو إجمالي الماء التراكمي؛ + تعني كمية هذه الصبة فقط.', 'Scale means cumulative water; + means only the water added in that pour.')}
-          </Txt>
-          {(ar ? manual?.pour_note_ar : manual?.pour_note) ? (
-            <Txt>{ar ? manual?.pour_note_ar : manual?.pour_note}</Txt>
-          ) : null}
-          {mismatch ? (
-            <Txt style={styles.warning}>
-              {ar
-                ? 'مجموع الصبات يختلف عن إجمالي المصدر؛ راجع الرابط قبل التحضير.'
-                : i18nUi('مجموع الصبات يختلف عن إجمالي المصدر؛ راجع الرابط قبل التحضير.', 'Pour amounts differ from the source total. Check the source before brewing.')}
-            </Txt>
-          ) : null}
-          {pours.map((p) => (
-            <View
-              key={p.number}
-              testID={`brew-pour-${p.number}`}
-              style={[
-                styles.card,
-                clock.mode === 'running' &&
-                  p.number === currentPour && {
-                    borderColor: colors.brown,
-                    backgroundColor: '#F1E2CC',
-                  },
-              ]}
-            >
-              <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                <Txt heading style={{ fontWeight: '700' }}>
-                  {manual?.dilution_pour_numbers?.includes(p.number)
-                    ? ar
-                      ? 'التخفيف بعد الكبس'
-                      : i18nUi('التخفيف بعد الكبس', 'Dilute after pressing')
-                    : p.bloom
-                      ? ar
-                        ? 'التزهير'
-                        : i18nUi('التزهير', 'Bloom')
-                      : ar
-                        ? `الصبة ${p.number}`
-                        : i18nUi(`الصبة ${p.number}`, `Pour ${p.number}`)}
-                </Txt>
-                <Txt style={{ fontFamily: undefined, writingDirection: 'ltr' }}>
-                  {p.at !== null
-                    ? formatTime(p.at)
-                    : ar
-                      ? 'حسب التدفق'
-                      : i18nUi('حسب التدفق', 'Follow flow')}
-                </Txt>
-              </View>
-              <View
-                style={[
-                  styles.row,
-                  { flexDirection: ar ? 'row-reverse' : 'row' },
-                ]}
-              >
-                <Txt
-                  style={{
-                    fontSize: 20,
-                    fontWeight: '700',
-                    writingDirection: 'ltr',
-                  }}
-                >
-                  +{p.grams} g
-                </Txt>
-                <Txt style={{ fontSize: 20, fontWeight: '700' }}>
-                  {ar ? '· الميزان:' : i18nUi('· الميزان:', '· Scale:')}
-                </Txt>
-                <Txt
-                  style={{
-                    fontSize: 20,
-                    fontWeight: '700',
-                    writingDirection: 'ltr',
-                  }}
-                >
-                  {p.cumulative} g
-                </Txt>
-              </View>
-            </View>
-          ))}
-        </View>
-      ) : null}
       <Action
         variant="primary"
         title={ar ? 'مشاركة الوصفة والإعدادات' : i18nUi('مشاركة الوصفة والإعدادات', 'Share recipe and settings')}

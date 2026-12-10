@@ -22,6 +22,6 @@ export function SettingsSocial({ owner }: { owner: string }) {
     <Txt style={styles.muted}>{ar ? 'المتابعون: الأشخاص الذين يتابعونك وتم قبولهم. إغلاق الرسائل يمنع الرسائل الجديدة. كل رسالة تختفي بعد ٢٤ ساعة من إرسالها.' : i18nUi('المتابعون: الأشخاص الذين يتابعونك وتم قبولهم. إغلاق الرسائل يمنع الرسائل الجديدة. كل رسالة تختفي بعد ٢٤ ساعة من إرسالها.', 'Followers means people following you whose requests are accepted. Turning messages off stops new messages. Each message expires 24 hours after sending.')}</Txt>
     {error ? <Txt accessibilityRole="alert" style={styles.error}>{error}</Txt> : null}
     {blocks.map(person => <Action key={person.id} compact title={(ar ? 'إلغاء حظر ' : i18nUi('إلغاء حظر ', 'Unblock ')) + person.name} onPress={() => { if (!supabase) return; void supabase.from('blocks').delete().eq('blocker_id', owner).eq('blocked_id', person.id).then(result => { if (result.error) setError(ar ? 'تعذّر إلغاء الحظر.' : i18nUi('تعذّر إلغاء الحظر.', 'Could not unblock.')); else setRevision(n => n + 1); }); }} />)}
-    <StoryModeration owner={owner} />
+    <StoryModeration key={owner} owner={owner} />
   </View>;
 }

@@ -844,6 +844,64 @@ export function EquipmentDetail({
   const ar = locale === 'ar';
   const sourceGuide = guide(item, ar);
   const g = ar ? sourceGuide : {...sourceGuide,intro:i18nUi('',sourceGuide.intro),pros:sourceGuide.pros.map(text=>i18nUi('',text)),cons:sourceGuide.cons.map(text=>i18nUi('',text)),care:i18nUi('',sourceGuide.care)};
+  const facts = reviewedFacts(item, locale);
+  return (
+    <ScrollView testID="equipment-detail-scroll" keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false} contentContainerStyle={detailStyles.page}>
+      <View testID="equipment-detail-hero" style={[detailStyles.hero, { flexDirection: ar ? 'row-reverse' : 'row' }]}>
+        <View style={detailStyles.photo}><EquipmentGallery compact item={item} /></View>
+        <View testID="equipment-detail-summary" style={detailStyles.copy}>
+          <Txt style={s.eyebrow}>{categoryLabel(equipmentKind(item), locale)}</Txt>
+          <Txt heading style={detailStyles.title}>{item.name}</Txt>
+          <Action selected title={ar ? 'إضافة إلى معداتي' : i18nUi('إضافة إلى معداتي', 'Add to my equipment')} onPress={myEquipment} />
+        </View>
+      </View>
+      <EquipmentUsage item={item} />
+      <Txt style={detailStyles.text}>{g.intro}</Txt>
+      <Txt style={s.editorial}>{ar
+        ? 'دليل BeanMora · المميزات والسلبيات تقييم تحريري، وآراء المشتركين أدناه.'
+        : i18nUi('دليل BeanMora · المميزات والسلبيات تقييم تحريري، وآراء المشتركين أدناه.', 'BeanMora guide · Strengths and tradeoffs are editorial; member opinions appear below.')}</Txt>
+      <DetailColumns minWidth={360} testID="equipment-pros-cons">
+        {[{ title: ar ? 'المميزات' : i18nUi('المميزات', 'Strengths'), entries: g.pros, color: '#EAF0E7' },
+          { title: ar ? 'السلبيات وما يجب مراعاته' : i18nUi('السلبيات وما يجب مراعاته', 'Tradeoffs'), entries: g.cons, color: '#F4EAE0' }].map(block =>
+          <View key={block.title} style={[styles.card, detailStyles.card, { backgroundColor: block.color, flex: 1 }]}>
+            <Txt heading style={detailStyles.heading}>{block.title}</Txt>
+            {block.entries.map(text => <Txt key={text} style={detailStyles.text}>• {text}</Txt>)}
+          </View>)}
+      </DetailColumns>
+      <DetailColumns testID="equipment-model-information">
+        {item.description || facts.length ? <View style={[styles.card, detailStyles.card]}>
+          <Txt heading style={detailStyles.heading}>{ar ? 'تفاصيل الموديل' : i18nUi('تفاصيل الموديل', 'Model details')}</Txt>
+          {item.description ? <Txt style={detailStyles.text}>{item.description}</Txt> : null}
+          {facts.map(fact => <View key={fact.key} style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8, borderTopWidth: 1, borderColor: colors.line, paddingTop: 6 }}>
+            <Txt style={[styles.label, { flex: 1 }]}>{fact.label}</Txt>
+            <Txt style={{ flex: 2, minWidth: 0, fontSize: 13, lineHeight: 20 }}>{fact.value}</Txt>
+          </View>)}
+        </View> : null}
+        <View style={[styles.card, detailStyles.card]}>
+          <Txt heading style={detailStyles.heading}>{ar ? 'الاستخدام والعناية' : i18nUi('الاستخدام والعناية', 'Use and care')}</Txt>
+          <Txt style={detailStyles.text}>{g.care}</Txt>
+          {item.sourceUrl ? <SourceLink compact title={ar ? 'مواصفات الأداة من المصدر' : i18nUi('مواصفات الأداة من المصدر', 'Manufacturer specifications')} url={item.sourceUrl} /> : null}
+          {item.verifiedAt ? <Txt style={s.editorial}>{ar ? 'آخر تحقق من المصدر: ' : i18nUi('آخر تحقق من المصدر: ', 'Source checked: ')}{new Date(item.verifiedAt).toLocaleDateString(locale + '-u-nu-latn')}</Txt> : null}
+          {reviewedSupportingSources(item).length ? <Disclosure title={ar ? 'مراجع المواصفات الإضافية' : i18nUi('مراجع المواصفات الإضافية', 'Supporting manufacturer sources')}>
+            {reviewedSupportingSources(item).map((url, index) => <SourceLink key={url} compact title={(ar ? 'مرجع الشركة ' : i18nUi('مرجع الشركة ', 'Manufacturer reference ')) + (index + 1)} url={url} />)}
+          </Disclosure> : null}
+        </View>
+      </DetailColumns>
+      {item.category !== 'grinder' ? <EquipmentBrewResources item={item} recipes={recipes} openRecipe={openRecipe} /> : null}
+      <EquipmentReviews key={item.id + (userId ?? 'guest')} modelId={item.id} userId={userId} login={login} />
+    </ScrollView>
+  );
+}
+
+function EquipmentBrewResources({ item, recipes, openRecipe }: {
+  item: EquipmentItem;
+  recipes: RecipeItem[];
+  openRecipe: (recipe: RecipeItem) => void;
+}) {
+  const i18nUi = useLabels();
+  const locale = useContext(Language);
+  const ar = locale === 'ar';
   const localRelated = recipes.filter(
     (r) =>
       r.equipment.some((e) => e.modelId === item.id) ||
@@ -898,50 +956,9 @@ export function EquipmentDetail({
     ).values(),
   ];
   return (
-    <ScrollView testID="equipment-detail-scroll" keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false} contentContainerStyle={detailStyles.page}>
-      <View testID="equipment-detail-hero" style={[detailStyles.hero, { flexDirection: ar ? 'row-reverse' : 'row' }]}>
-        <View style={detailStyles.photo}><EquipmentGallery compact item={item} /></View>
-        <View testID="equipment-detail-summary" style={detailStyles.copy}>
-          <Txt style={s.eyebrow}>{categoryLabel(equipmentKind(item), locale)}</Txt>
-          <Txt heading style={detailStyles.title}>{item.name}</Txt>
-          <Action selected title={ar ? 'إضافة إلى معداتي' : i18nUi('إضافة إلى معداتي', 'Add to my equipment')} onPress={myEquipment} />
-        </View>
-      </View>
-      <EquipmentUsage item={item} />
-      <Txt style={detailStyles.text}>{g.intro}</Txt>
-      <Txt style={s.editorial}>{ar
-        ? 'دليل BeanMora · المميزات والسلبيات تقييم تحريري، وآراء المشتركين أدناه.'
-        : i18nUi('دليل BeanMora · المميزات والسلبيات تقييم تحريري، وآراء المشتركين أدناه.', 'BeanMora guide · Strengths and tradeoffs are editorial; member opinions appear below.')}</Txt>
-      <DetailColumns minWidth={360} testID="equipment-pros-cons">
-        {[{ title: ar ? 'المميزات' : i18nUi('المميزات', 'Strengths'), entries: g.pros, color: '#EAF0E7' },
-          { title: ar ? 'السلبيات وما يجب مراعاته' : i18nUi('السلبيات وما يجب مراعاته', 'Tradeoffs'), entries: g.cons, color: '#F4EAE0' }].map(block =>
-          <View key={block.title} style={[styles.card, detailStyles.card, { backgroundColor: block.color, flex: 1 }]}>
-            <Txt heading style={detailStyles.heading}>{block.title}</Txt>
-            {block.entries.map(text => <Txt key={text} style={detailStyles.text}>• {text}</Txt>)}
-          </View>)}
-      </DetailColumns>
-      <DetailColumns testID="equipment-model-information">
-        {item.description || reviewedFacts(item, locale).length ? <View style={[styles.card, detailStyles.card]}>
-          <Txt heading style={detailStyles.heading}>{ar ? 'تفاصيل الموديل' : i18nUi('تفاصيل الموديل', 'Model details')}</Txt>
-          {item.description ? <Txt style={detailStyles.text}>{item.description}</Txt> : null}
-          {reviewedFacts(item, locale).map(fact => <View key={fact.key} style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8, borderTopWidth: 1, borderColor: colors.line, paddingTop: 6 }}>
-            <Txt style={[styles.label, { flex: 1 }]}>{fact.label}</Txt>
-            <Txt style={{ flex: 2, minWidth: 0, fontSize: 13, lineHeight: 20 }}>{fact.value}</Txt>
-          </View>)}
-        </View> : null}
-        <View style={[styles.card, detailStyles.card]}>
-          <Txt heading style={detailStyles.heading}>{ar ? 'الاستخدام والعناية' : i18nUi('الاستخدام والعناية', 'Use and care')}</Txt>
-          <Txt style={detailStyles.text}>{g.care}</Txt>
-          {item.sourceUrl ? <SourceLink compact title={ar ? 'مواصفات الأداة من المصدر' : i18nUi('مواصفات الأداة من المصدر', 'Manufacturer specifications')} url={item.sourceUrl} /> : null}
-          {item.verifiedAt ? <Txt style={s.editorial}>{ar ? 'آخر تحقق من المصدر: ' : i18nUi('آخر تحقق من المصدر: ', 'Source checked: ')}{new Date(item.verifiedAt).toLocaleDateString(locale + '-u-nu-latn')}</Txt> : null}
-          {reviewedSupportingSources(item).length ? <Disclosure title={ar ? 'مراجع المواصفات الإضافية' : i18nUi('مراجع المواصفات الإضافية', 'Supporting manufacturer sources')}>
-            {reviewedSupportingSources(item).map((url, index) => <SourceLink key={url} compact title={(ar ? 'مرجع الشركة ' : i18nUi('مرجع الشركة ', 'Manufacturer reference ')) + (index + 1)} url={url} />)}
-          </Disclosure> : null}
-        </View>
-      </DetailColumns>
+    <>
       <DetailColumns testID="equipment-brew-guides">
-        {item.methods.filter(isMethod).map(method => <Disclosure key={method} title={(ar ? 'دليل التحضير: ' : i18nUi('دليل التحضير: ', 'Brew guide: ')) + methods[locale][method]}>
+        {validMethods.map(method => <Disclosure key={method} title={(ar ? 'دليل التحضير: ' : i18nUi('دليل التحضير: ', 'Brew guide: ')) + methods[locale][method]}>
           <MethodGuide method={method} />
         </Disclosure>)}
       </DetailColumns>
@@ -950,8 +967,7 @@ export function EquipmentDetail({
         <DetailColumns testID="equipment-related-recipes">{related.slice(0, 8).map(r =>
           <Action compact key={r.id} title={r.title} onPress={() => openRecipe(r)} />)}</DetailColumns>
         : <Txt style={styles.muted}>{ar ? 'لا توجد وصفة مسجلة لهذه الأداة بعد.' : i18nUi('لا توجد وصفة مسجلة لهذه الأداة بعد.', 'No recipe is listed for this tool yet.')}</Txt>}
-      <EquipmentReviews key={item.id + (userId ?? 'guest')} modelId={item.id} userId={userId} login={login} />
-    </ScrollView>
+    </>
   );
 }
 
@@ -1664,12 +1680,6 @@ export function RoasterDetail({
             : i18nUi('لا توجد وصفات مرتبطة مسجلة حالياً.', 'No linked recipes are listed yet.')}
         </Txt>
       )}
-      {item.sourceUrl ? (
-        <SourceLink
-          title={ar ? 'مصدر معلومات المحمصة' : i18nUi('مصدر معلومات المحمصة', 'Roaster data source')}
-          url={item.sourceUrl}
-        />
-      ) : null}
       {item.verifiedAt ? (
         <Txt style={s.editorial}>
           {ar ? 'آخر تحقق: ' : i18nUi('آخر تحقق: ', 'Last checked: ')}

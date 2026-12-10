@@ -3,50 +3,78 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+
+type SendMode = "broadcast" | "preview";
+type Draft = { title: string; body: string; recipe: string };
+const empty: Draft = { title: "", body: "", recipe: "" };
 
 export function AnnouncementForm() {
   const t = useTranslations("announcementAdmin");
-  const [status, setStatus] = useState<"idle" | "busy" | "ok" | "error">(
-    "idle",
-  );
+  const [draft, setDraft] = useState<Draft>(empty);
+  const [confirming, setConfirming] = useState(false);
+  const [status, setStatus] = useState<
+    "idle" | "busy" | "published" | "previewQueued" | "deviceRequired" | "error"
+  >("idle");
   const sending = useRef(false);
-  const request = useRef<{ key: string; id: string } | null>(null);
+  const attempts = useRef<
+    Partial<Record<SendMode, { key: string; id: string }>>
+  >({});
+  const ready =
+    !!draft.title.trim() && !!draft.body.trim() && status !== "busy";
+
+  async function send(mode: SendMode) {
+    if (!ready || sending.current) return;
+    sending.current = true;
+    setConfirming(false);
+    setStatus("busy");
+    try {
+      const title = draft.title.trim(),
+        body = draft.body.trim(),
+        recipe = draft.recipe.trim();
+      const key = JSON.stringify([title, body, recipe]);
+      if (attempts.current[mode]?.key !== key)
+        attempts.current[mode] = { key, id: crypto.randomUUID() };
+      const { error } = await createClient().rpc(
+        mode === "broadcast"
+          ? "publish_announcement"
+          : "send_announcement_preview",
+        {
+          p_id: attempts.current[mode]!.id,
+          p_title: title,
+          p_body: body,
+          p_recipe_id: recipe || null,
+        },
+      );
+      if (error) {
+        setStatus(
+          error.message === "TEST_DEVICE_REQUIRED" ? "deviceRequired" : "error",
+        );
+        return;
+      }
+      delete attempts.current[mode];
+      if (mode === "broadcast") setDraft(empty);
+      setStatus(mode === "broadcast" ? "published" : "previewQueued");
+    } catch {
+      setStatus("error");
+    } finally {
+      sending.current = false;
+    }
+  }
+
   return (
     <form
       className="mb-8 grid max-w-xl gap-4"
-      onSubmit={async (event) => {
+      onSubmit={(event) => {
         event.preventDefault();
-        if (sending.current) return;
-        const form = event.currentTarget;
-        const fields = new FormData(form);
-        const title = String(fields.get("title") ?? "").trim();
-        const body = String(fields.get("body") ?? "").trim();
-        const recipe = String(fields.get("recipe") ?? "").trim();
-        if (!title || !body) {
-          setStatus("error");
-          return;
-        }
-        sending.current = true;
-        setStatus("busy");
-        try {
-          const key = JSON.stringify([title, body, recipe]);
-          if (request.current?.key !== key)
-            request.current = { key, id: crypto.randomUUID() };
-          const { error } = await createClient().rpc("publish_announcement", {
-            p_id: request.current.id,
-            p_title: title,
-            p_body: body,
-            p_recipe_id: recipe || null,
-          });
-          if (error) throw error;
-          request.current = null;
-          form.reset();
-          setStatus("ok");
-        } catch {
-          setStatus("error");
-        } finally {
-          sending.current = false;
-        }
+        if (ready) setConfirming(true);
       }}
     >
       <h2 className="text-xl font-semibold">{t("heading")}</h2>
@@ -54,39 +82,74 @@ export function AnnouncementForm() {
         <label>
           {t("title")}
           <input
-            className="block w-full rounded border p-2"
             name="title"
+            className="block w-full rounded border p-2"
             maxLength={80}
             required
+            value={draft.title}
+            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
           />
         </label>
         <label>
           {t("body")}
           <textarea
-            className="block w-full rounded border p-2"
             name="body"
             rows={4}
+            className="block w-full rounded border p-2"
             maxLength={500}
             required
+            value={draft.body}
+            onChange={(e) => setDraft({ ...draft, body: e.target.value })}
           />
         </label>
         <label>
           {t("recipe")}
           <input
-            className="block w-full rounded border p-2"
             name="recipe"
             dir="ltr"
+            className="block w-full rounded border p-2"
+            value={draft.recipe}
+            onChange={(e) => setDraft({ ...draft, recipe: e.target.value })}
           />
         </label>
-        <button
-          type="submit"
-          className="rounded bg-[var(--color-espresso)] p-3 text-white"
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!ready}
+          onClick={() => void send("preview")}
         >
+          {t("preview")}
+        </Button>
+        <Button type="submit" disabled={!ready}>
           {t("send")}
-        </button>
+        </Button>
       </fieldset>
-      {status === "ok" && <p role="status">{t("published")}</p>}
-      {status === "error" && <p role="alert">{t("error")}</p>}
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent>
+          <DialogTitle>{t("confirmHeading")}</DialogTitle>
+          <DialogDescription>{t("confirmAudience")}</DialogDescription>
+          <p className="break-words font-semibold">{draft.title}</p>
+          <p className="whitespace-pre-wrap break-words">{draft.body}</p>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirming(false)}
+            >
+              {t("cancel")}
+            </Button>
+            <Button type="button" onClick={() => void send("broadcast")}>
+              {t("confirmSend")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {(status === "published" || status === "previewQueued") && (
+        <p role="status">{t(status)}</p>
+      )}
+      {(status === "error" || status === "deviceRequired") && (
+        <p role="alert">{t(status)}</p>
+      )}
     </form>
   );
 }
