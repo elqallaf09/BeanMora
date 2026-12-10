@@ -402,9 +402,6 @@ export function EquipmentDirectory({
         }}
         ListHeaderComponent={
           <View style={{ gap: 12, paddingBottom: 4 }}>
-            <Txt style={s.eyebrow}>
-              {ar ? 'بين مورا · الأجهزة والأدوات' : i18nUi('بين مورا · الأجهزة والأدوات', 'BEANMORA · GEAR')}
-            </Txt>
             <Txt heading style={styles.title}>
               {ar ? 'المكاين والأدوات' : i18nUi('المكاين والأدوات', 'Machines & tools')}
             </Txt>

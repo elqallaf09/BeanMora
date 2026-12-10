@@ -47,7 +47,6 @@ export function RoastGuide() {
         <View style={{ flexDirection: 'row' }}>
           {levels.map(level => <View key={level.id} style={{ flex: 1 }}><Txt style={{ textAlign: 'center', fontSize: width < 360 ? 11 : 13 }}>{i18nUi(level.names[0],level.names[1])}</Txt></View>)}
         </View>
-        <Txt style={{ fontSize: 11, color: colors.muted }}>{ar ? 'صورة توضيحية مولّدة؛ ليست مقياس لون أو قراءة Agtron.' : i18nUi('صورة توضيحية مولّدة؛ ليست مقياس لون أو قراءة Agtron.', 'Generated illustration; not a color standard or Agtron reading.')}</Txt>
       </View>
       <TabRail testID="roast-level-tabs" equal value={selected} onChange={setSelected} items={levels.map(level => ({ id: level.id, label: i18nUi(level.names[0],level.names[1]) }))} />
       <View style={[styles.card, { gap: 12 }]}>
