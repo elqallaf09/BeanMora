@@ -53,7 +53,7 @@ test('universal Arabic strawberry search finds coffee notes, matching roasters a
     }
     return reply(route,path.endsWith('/beans')?[bean]:path.endsWith('/roasters')?[roaster]:[]);
   });
-  await page.goto('/');await page.getByRole('button',{name:'البحث',exact:true}).click();
+  await page.goto('/');await page.getByTestId('home-search-input').press('Enter');
   await page.getByLabel('البحث الشامل',{exact:true}).fill('فراولة');
   await expect.poll(()=>queries.at(-1)).toBe('فراولة');
   const results=page.getByTestId('universal-search-results');
