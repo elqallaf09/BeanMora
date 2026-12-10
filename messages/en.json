@@ -1,4 +1,13 @@
 {
+  "announcementAdmin": {
+    "heading": "New announcement",
+    "title": "Announcement title",
+    "body": "Message",
+    "recipe": "Public recipe ID (optional)",
+    "send": "Send to everyone",
+    "published": "Announcement published in the app. Device notifications are queued.",
+    "error": "Could not confirm publication. Check the message, recipe and connection, then retry."
+  },
   "brand": {
     "name": "BeanMora",
     "tagline": "Coffee Recipes & More"

@@ -49,6 +49,7 @@
     },
     "plugins": [
       "./plugins/with-auth-browser.cjs",
+      ["expo-notifications", { "defaultChannel": "announcements", "mode": "production" }],
       "expo-secure-store",
       "expo-apple-authentication",
       [

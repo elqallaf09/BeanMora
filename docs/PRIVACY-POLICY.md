@@ -1,6 +1,6 @@
 # BeanMora Privacy Policy / سياسة خصوصية BeanMora
 
-Effective date / تاريخ السريان: 24 November 2026 / 24 نوفمبر 2026
+Effective date / تاريخ السريان: 10 December 2026 / 10 ديسمبر 2026
 
 ## English
 
@@ -43,6 +43,8 @@ Reading a coffee bag photo works on your device by default. Smart reading is off
 ### xBloom recipes
 
 When you press **Open in xBloom** on a generated recipe, BeanMora saves that recipe (amounts, grind, temperatures, pours and the name you entered) to a BeanMora-owned xBloom account and opens its xBloom share link. This uses an unofficial xBloom interface and is not operated by xBloom. BeanMora keeps a record linking a fingerprint of the recipe to your account to reuse verified links for the same named recipe within your account and to apply a daily limit. The external recipe name includes a short technical fingerprint. Anyone with the share link may be able to view the recipe. Avoid personal information in recipe names. Deleting your BeanMora account removes its local sharing records but does not automatically delete recipes or links stored at xBloom; their retention period is not confirmed. Contact BeanMora support for assistance with external removal, which cannot be guaranteed. Your BeanMora account details are not sent to xBloom. The xBloom app and its services have their own privacy practices.
+
+If you opt in to BeanMora announcements, we store your device’s Expo push token and platform to send announcements through Expo and Apple or Google. This subscription is specific to the installation and is independent of your account. Turn off device announcements in BeanMora settings to remove the subscription. Announcements are also available in the app without push permission.
 
 ### Device storage and permissions
 
@@ -101,6 +103,8 @@ We update this policy when the service's data practices change. The effective da
 ### وصفات xBloom
 
 عند ضغطك «افتح في xBloom» على وصفة مولّدة، يحفظ BeanMora هذه الوصفة (الكميات والطحنة والحرارة والصبات والاسم الذي كتبته) في حساب xBloom يملكه BeanMora ويفتح رابط مشاركتها في xBloom. يتم ذلك عبر واجهة غير رسمية لا تديرها شركة xBloom. يحتفظ BeanMora بسجل يربط بصمة الوصفة بحسابك لإعادة استخدام الروابط المتحقق منها للوصفة نفسها بالاسم نفسه داخل حسابك ولتطبيق حد يومي. يتضمن اسم الوصفة الخارجي بصمة تقنية قصيرة. قد يتمكن أي شخص لديه رابط المشاركة من رؤية الوصفة؛ تجنّب إدخال معلومات شخصية في اسمها. حذف حساب BeanMora يزيل سجلات المشاركة المحلية المرتبطة به، لكنه لا يحذف تلقائيًا الوصفات أو الروابط المحفوظة لدى xBloom، ولم تُتحقق مدة احتفاظه بها. يمكنك التواصل مع دعم BeanMora للمساعدة في طلب الحذف الخارجي دون ضمان إتمامه. لا تُرسل بيانات حسابك في BeanMora إلى xBloom. لتطبيق xBloom وخدماته ممارسات خصوصية خاصة بها.
+
+عند تفعيل إشعارات إعلانات BeanMora، نخزّن رمز إشعارات الجهاز ونوع نظامه لإرسال الإعلانات عبر Expo وآبل أو غوغل. يرتبط الاشتراك بتثبيت التطبيق على الجهاز، بصورة مستقلة عن حسابك. يمكنك إلغاء الاشتراك من إعدادات BeanMora، وتبقى الإعلانات متاحة داخل التطبيق دون إذن الإشعارات.
 
 ### التخزين والأذونات على الجهاز
 

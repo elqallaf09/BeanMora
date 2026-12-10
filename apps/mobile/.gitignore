@@ -11,3 +11,6 @@ public/coffee-ocr/
 
 # Local Supabase CLI cache
 supabase/.temp/
+
+# EAS supplies the Firebase client configuration as a file variable.
+google-services.json

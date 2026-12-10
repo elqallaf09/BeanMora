@@ -51,6 +51,8 @@ import {
   RoasterDirectory,
   RoasterDetail,
 } from './src/ExploreScreens';
+import { AnnouncementCenter } from './src/AnnouncementCenter';
+import { PushPreference } from './src/AnnouncementSettings';
 import { SettingsScreen } from './src/SettingsScreen';
 import { ThemeProvider, useTheme } from './src/theme';
 import { SafeAreaView } from './src/native';
@@ -768,6 +770,8 @@ function Shell() {
             )}
           </View>
         ) : null}
+        <AnnouncementCenter visible={!login && !settingsOpen} openRecipe={id => void openMemberItem('recipe', id)} />
+        {configured && homeActive && !login && !settingsOpen && <PushPreference invitation />}
         {!homeActive && !['beans', 'favorites', 'recipes', 'search', 'assistant'].includes(tab) && !socialPage ? screenIntro : null}
         {configured && tab === 'equipment' ? (
           <View style={detail ? { display: 'none' } : { flex: 1 }}>
