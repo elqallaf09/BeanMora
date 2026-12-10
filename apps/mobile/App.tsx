@@ -145,8 +145,11 @@ function coffeeShareContent(coffee: CoffeeItem, locale: Locale) {
   const originAndProcess = [catalogName(coffee.origin, locale), processLabel(coffee.process, locale)]
     .filter(Boolean).join(' · ');
   const notes = coffee.flavors.map(note => flavorDisplay(note, locale)).join(locale === 'ar' ? '، ' : ', ');
-  const url = shareUrl(coffee.kind, coffee.id) ?? safeUrl(coffee.sourceUrl) ?? safeUrl(coffee.roasterSite);
-  const message = [title, originAndProcess, notes].filter(Boolean).join('\n');
+  // The link opens this coffee in BeanMora; the roaster's page stays in the text.
+  const source = safeUrl(coffee.sourceUrl) ?? safeUrl(coffee.roasterSite);
+  const app = shareUrl(coffee.kind, coffee.id);
+  const url = app ?? source;
+  const message = [title, originAndProcess, notes, app && source].filter(Boolean).join('\n');
   if (!url) return { title, message };
   return Platform.OS === 'android' ? { title, message: message + '\n' + url } : { title, message, url };
 }
