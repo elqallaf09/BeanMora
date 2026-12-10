@@ -1,11 +1,12 @@
 import { useLabels } from './ui';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { randomUUID } from 'expo-crypto';
 import { AppState, Modal, Pressable, ScrollView, StyleSheet, View } from './native';
 import { supabase } from './client';
 import { Action, Field, IconButton, Language, Txt, colors, styles } from './ui';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MemberAvatar } from './MemberAvatar';
+import { StoryAvatar } from './StoryAvatar';
 import { memberDirectory, type MemberIdentity } from './core/member-social';
 import { startDirect, sendDirect, editDirect, deleteDirect, type DirectConversation, type DirectMessage } from './core/community-social';
 import { RecordVoice, VoicePlayback, type VoiceDraft } from './VoiceMessage';
@@ -121,7 +122,7 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
     </View> : null}
     {!selected && !compose ? <View style={{ gap: 10 }}>{threads.map(thread => { const person = profiles[thread.user_a === owner ? thread.user_b : thread.user_a]; return person ? <Member key={thread.id} person={person} press={() => { setSelected({ id: thread.id, person }); setMessages([]); setOffset(0); setError(''); }} /> : null; })}{!threads.length ? <Txt style={styles.muted}>{ar ? 'لا توجد لديك محادثات بعد.' : i18nUi('لا توجد لديك محادثات بعد.', 'No conversations yet.')}</Txt> : null}<Action compact title={ar ? 'تحديث الرسائل' : i18nUi('تحديث الرسائل', 'Refresh messages')} onPress={() => setRevision(n => n + 1)} /></View> : null}
     {selected ? <>
-      <View style={[styles.row, { justifyContent: 'space-between' }]}><View style={{ flex: 1 }}><Member person={selected.person} press={() => openMember(selected.person.username)} /></View><IconButton name="more" label={ar ? 'خيارات الحساب' : i18nUi('خيارات الحساب', 'Member options')} onPress={() => { setActionError(''); setBlocking(true); }} /></View>
+      <View style={[styles.row, { justifyContent: 'space-between' }]}><View style={{ flex: 1 }}><Member person={selected.person} press={() => openMember(selected.person.username)} avatar={<StoryAvatar member={selected.person} owner={owner} />} /></View><IconButton name="more" label={ar ? 'خيارات الحساب' : i18nUi('خيارات الحساب', 'Member options')} onPress={() => { setActionError(''); setBlocking(true); }} /></View>
       {more ? <Action compact title={ar ? 'رسائل أقدم' : i18nUi('رسائل أقدم', 'Older messages')} onPress={() => setOffset(n => n + 50)} /> : null}
       {messages.filter(message => Date.parse(message.expires_at) > clock).map(message => <View key={message.id} testID={'direct-message-' + message.id} style={{ alignSelf: message.sender_id === owner ? (ar ? 'flex-start' : 'flex-end') : (ar ? 'flex-end' : 'flex-start'), maxWidth: '90%', padding: 12, gap: 5, borderRadius: 16, backgroundColor: message.sender_id === owner ? '#E6EFEA' : colors.paper, borderWidth: 1, borderColor: colors.line }}>
         <View style={{ alignSelf: ar ? 'flex-start' : 'flex-end' }}><IconButton size={17} name="more" label={ar ? 'خيارات الرسالة' : i18nUi('خيارات الرسالة', 'Message options')} onPress={() => { setOptions(message); setActionError(''); }} /></View>
@@ -167,6 +168,6 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
     </Modal>
   </ScrollView>;
 }
-function Member({ person, press }: { person: MemberIdentity; press: () => void }) {
-  return <View style={[styles.row, { paddingVertical: 6 }]}><MemberAvatar name={person.name} url={person.avatar_url} /><View style={{ flex: 1, minWidth: 0 }}><Action compact title={person.name + ' @' + person.username} onPress={press} /></View></View>;
+function Member({ person, press, avatar }: { person: MemberIdentity; press: () => void; avatar?: ReactNode }) {
+  return <View style={[styles.row, { paddingVertical: 6 }]}>{avatar ?? <MemberAvatar name={person.name} url={person.avatar_url} />}<View style={{ flex: 1, minWidth: 0 }}><Action compact title={person.name + ' @' + person.username} onPress={press} /></View></View>;
 }

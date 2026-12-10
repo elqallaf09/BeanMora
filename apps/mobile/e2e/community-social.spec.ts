@@ -608,3 +608,12 @@ test('Arabic text stories publish with a visible caption on a short screen', asy
   await expect(viewer.getByTestId('story-overlays')).toContainText('قهوة الصباح');
   await viewer.screenshot({ path: info.outputPath('story-text-viewer-ar-dark.png') });
 });
+
+test('a member with a live story shows a ring in the chat; pressing the photo plays the story', async ({ page }) => {
+  const f = await fixture(page);
+  f.stories.push({ id: 'abababab-abab-4bab-8bab-abababababab', user_id: other, media_path: other + '/story.png', media_type: 'image', category: 'coffee', caption: 'Friend morning pour', status: 'approved', created_at: date(), expires_at: tomorrow(), review_reason: null, reviewed_at: null });
+  await login(page); await direct(page);
+  await page.getByRole('button', { name: 'Story by Coffee Friend', exact: true }).first().click();
+  await expect(page.getByTestId('story-viewer')).toBeVisible();
+  await expect(page.getByTestId('story-viewer')).toContainText('Coffee Friend');
+});
