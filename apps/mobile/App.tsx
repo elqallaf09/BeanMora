@@ -784,9 +784,9 @@ function Shell() {
                 </View>
                 <View style={s.headerActions}>
                   <IconButton
-                    name="search"
-                    label={L('البحث', 'Search')}
-                    onPress={() => navigate('search')}
+                    name="xbloom"
+                    label={L('صانع وصفات xBloom', 'xBloom recipe maker')}
+                    onPress={() => navigate('recipes', 'xbloom')}
                   />
                   {width >= 600 ? (
                     <IconButton
