@@ -1,4 +1,5 @@
 import { setLanguage } from './settings';
+import { openBrew } from './navigation';
 import { test, expect } from '@playwright/test';
 
 const bean = {
@@ -105,7 +106,7 @@ test('an owned bag keeps the xBloom source water unit and present facts in Brew 
   await page.getByLabel('Password',{exact:true}).fill('isolated-fixture-password');
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await expect(page.getByTestId('account-screen')).toBeVisible();
-  await page.getByRole('button',{name:'Brew',exact:true}).click();
+  await openBrew(page);
   await expect(page.getByText('Last grind: 4.2',{exact:true})).toBeVisible();
   await expect(page.getByText('xBloom · Saved best recipe',{exact:true})).toBeVisible();
   const facts=page.getByTestId('bag-brew-facts');

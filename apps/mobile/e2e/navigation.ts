@@ -18,16 +18,35 @@ export async function openCoffeeShortcut(page: Page, label: string) {
   }
   const menu = page.getByTestId('library-navigation').getByRole('button', { name: /^(اختصارات القهوة|Coffee shortcuts)$/ });
   if (!(await menu.isVisible())) {
-    await page.getByTestId('bottom-navigation').getByRole('button', { name: /^(اكتشف|Discover)$/ }).click();
+    await goHome(page);
+    await page.getByTestId('home-scroll').getByRole('button', { name: label, exact: true }).click();
+    return;
   }
   await menu.click();
   await page.getByTestId('quick-library-menu').getByRole('button', { name: label, exact: true }).click();
 }
 
-/** The Brew tab opens My Coffee; the public recipe library is under Discover. */
+export async function goHome(page: Page) {
+  await page.getByTestId('bottom-navigation').getByRole('button', { name: /^(الرئيسية|Home)$/ }).click();
+  await expect(page.getByTestId('home-scroll')).toBeVisible();
+}
+
+/** Brew my coffee is a Home card now that the bottom bar has no Brew tab. */
+export async function openBrew(page: Page) {
+  await goHome(page);
+  await page.getByTestId('home-scroll').getByRole('button', { name: /^(حضّر قهوتي|Brew my coffee) — / }).click();
+}
+
+/** The coffee catalogue opens from the Home hero now that the bottom bar has no Discover tab. */
+export async function openDiscover(page: Page) {
+  await goHome(page);
+  await page.getByTestId('home-hero').getByRole('button', { name: /^(استكشف الآن|Explore now)$/ }).click();
+  await expect(page.getByTestId('screen-beans')).toBeVisible();
+}
+
 export async function openRecipeLibrary(page: Page, locale: 'ar' | 'en') {
-  await page.getByRole('button', { name: locale === 'ar' ? 'اكتشف' : 'Discover', exact: true }).last().click();
-  await page.getByRole('button', { name: locale === 'ar' ? 'مكتبة الوصفات' : 'Recipe library', exact: true }).click();
+  await goHome(page);
+  await page.getByTestId('home-scroll').getByRole('button', { name: locale === 'ar' ? 'مكتبة الوصفات' : 'Recipe library', exact: true }).click();
 }
 
 /** Home cards and the catalog menu both expose every brew method. */

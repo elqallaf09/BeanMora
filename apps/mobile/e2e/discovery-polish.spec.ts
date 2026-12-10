@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setLanguage } from "./settings";
+import { openBrew } from "./navigation";
 const coffeeId = "33333333-3333-4333-8333-333333333333";
 const secondId = "44444444-4444-4444-8444-444444444444";
 const png = Buffer.from(
@@ -104,7 +105,7 @@ test("brew changes coffee without owning a bag, offers all 15 methods and labels
   page,
 }) => {
   const scopes = await fixture(page);
-  await page.getByRole("button", { name: "Brew", exact: true }).click();
+  await openBrew(page);
   await page
     .getByRole("button", { name: "Choose coffee: First coffee", exact: true })
     .click();
