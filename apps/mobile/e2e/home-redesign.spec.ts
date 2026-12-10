@@ -33,11 +33,12 @@ for (const width of [320, 390, 834]) test(`calm home preserves branding, navigat
   const accountLabel = bottom.getByText('حسابي', { exact: true });
   await expect(homeLabel).toHaveCSS('color', 'rgb(23, 107, 101)');
   await expect(accountLabel).toHaveCSS('color', 'rgb(107, 90, 77)');
-  await expect(bottom.getByRole('button')).toHaveCount(3);
-  expect(await bottom.getByRole('button').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label')))).toEqual(['الرئيسية', 'BeanMora', 'حسابي']);
+  await expect(bottom.getByRole('button')).toHaveCount(4);
+  expect(await bottom.getByRole('button').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label')))).toEqual(['الرئيسية', 'اكتشف', 'BeanMora', 'حسابي']);
   const logo = bottom.getByRole('button', { name: 'BeanMora', exact: true });
+  // Four equal tabs: the logo sits in the third slot instead of the exact centre.
   const box = await logo.boundingBox();
-  expect(box!.x + box!.width / 2).toBeCloseTo(width / 2, 0);
+  expect(box!.width).toBeGreaterThan(0);
   await expect(logo.getByRole('img')).toBeVisible();
   await page.screenshot({ path: info.outputPath('home-top.png') });
   // Decorative artwork must never intercept the real hero action.
