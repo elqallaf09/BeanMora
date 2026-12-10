@@ -26,6 +26,7 @@ import { AvatarEditor } from "./AvatarEditor";
 import { MemberAvatar } from "./MemberAvatar";
 import { StoryAvatar } from "./StoryAvatar";
 import { ProfileCover } from "./ProfileCover";
+import { recordGuestView } from "./core/guest-views";
 import { ViewInsights } from "./ViewInsights";
 import { CommunityScreen } from "./CommunityScreen";
 import type { CoffeeItem, RecipeItem } from "./data";
@@ -300,7 +301,15 @@ export function MemberProfile({
   }, [username, userId, revision, ar, refreshKey]);
   const visited = useRef(new Set<string>());
   useEffect(() => {
-    if (!supabase || !userId || !data?.can_view || data.is_owner) return;
+    if (!supabase || !data?.can_view || data.is_owner) return;
+    if (!userId) {
+      // A visitor without an account still counts, without a name.
+      const guest = "guest:" + data.profile.id;
+      if (visited.current.has(guest)) return;
+      visited.current.add(guest);
+      void recordGuestView(supabase, "profile", data.profile.id).catch(() => visited.current.delete(guest));
+      return;
+    }
     const key = userId + ":" + data.profile.id;
     if (visited.current.has(key)) return;
     visited.current.add(key);

@@ -24,6 +24,7 @@ import { MemberAvatar } from "./MemberAvatar";
 import { supabase } from "./client";
 import { profileVisitors, type NamedViews } from "./core/member-social";
 import { storyViewers } from "./core/community-social";
+import { guestViews } from "./core/guest-views";
 
 /** Story lists stay inside the story's existing modal. Both queries enforce owner access. */
 export function ViewInsights({
@@ -73,10 +74,22 @@ export function ViewInsights({
       setBusy(true);
       setError("");
       try {
-        const next =
+        const signed =
           kind === "profile"
             ? await profileVisitors(supabase, owner, offset)
             : await storyViewers(supabase, owner, target, offset);
+        // Visitors without an account: no name, only when they came.
+        const guests = offset
+          ? { times: [] as string[], count: 0 }
+          : await guestViews(supabase, kind, kind === "profile" ? owner : target).catch(() => ({ times: [] as string[], count: 0 }));
+        const guestName = L("مستخدم غير مسجّل", "Visitor without an account", "未登録のユーザー");
+        const next = {
+          count: signed.count + guests.count,
+          rows: [
+            ...signed.rows,
+            ...guests.times.map((viewed_at, i) => ({ id: "guest-" + i, name: guestName, username: "", avatar_url: null, is_private: false, country: null, viewed_at }) as unknown as NamedViews["rows"][number]),
+          ].sort((a, b) => Date.parse(b.viewed_at) - Date.parse(a.viewed_at)),
+        };
         if (id === request.current)
           setResult((previous) => ({
             count: next.count,
@@ -233,8 +246,8 @@ export function ViewInsights({
             </View>
             <Txt style={styles.muted}>
               {L(
-                "الزوّار المسجلون خلال آخر 30 يوم. يظهر آخر وقت للزيارة.",
-                "Signed-in visitors from the last 30 days, with their latest visit.",
+                "الزوّار خلال آخر 30 يوم، ومنهم من زار بدون حساب. يظهر آخر وقت للزيارة.",
+                "Visitors from the last 30 days, including those without an account, with their latest visit.",
                 "過去30日間にログインして閲覧したユーザーと最終閲覧日時。",
               )}
             </Txt>
@@ -254,7 +267,7 @@ export function ViewInsights({
             <Pressable
               key={member.id}
               accessibilityRole={openMember ? "button" : undefined}
-              disabled={!openMember}
+              disabled={!openMember || !member.username}
               onPress={() => {
                 close();
                 openMember?.(member.username);
@@ -276,9 +289,17 @@ export function ViewInsights({
                 <Txt numberOfLines={1} style={{ fontWeight: "700" }}>
                   {member.name}
                 </Txt>
-                <Txt numberOfLines={1} style={styles.muted}>
-                  @{member.username}
-                </Txt>
+                {member.username ? (
+                  <Txt numberOfLines={1} style={styles.muted}>
+                    @{member.username}
+                  </Txt>
+                ) : (
+                  <Txt numberOfLines={1} style={styles.muted}>
+                    {isStory
+                      ? L("شاهد قصتك بدون حساب", "Viewed your story without an account", "アカウントなしでストーリーを閲覧")
+                      : L("زار ملفك بدون حساب", "Visited your profile without an account", "アカウントなしでプロフィールを閲覧")}
+                  </Txt>
+                )}
                 {!isStory ? (
                   <Txt style={styles.muted}>
                     {new Date(member.viewed_at).toLocaleString(

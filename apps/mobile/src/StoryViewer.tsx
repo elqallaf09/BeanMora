@@ -28,6 +28,7 @@ import { useContentMedia } from "./useContentMedia";
 import { ViewInsights } from "./ViewInsights";
 import { supabase } from "./client";
 import { recordStoryView } from "./core/community-social";
+import { recordGuestView } from "./core/guest-views";
 import type { CoffeeStory } from "./core/community-social";
 import type { MemberIdentity } from "./core/member-social";
 import { StoryOverlayLayer } from "./StoryOverlayLayer";
@@ -81,6 +82,14 @@ export function StoryViewer({
   const recorded = useRef(new Set<string>());
   const paused = held || busy || suspended || viewersOpen || !foreground;
   useEffect(() => {
+    if (supabase && !owner && current && readyId === current.id && !paused) {
+      // A visitor without an account still counts, without a name.
+      const guest = "guest:" + current.id;
+      if (recorded.current.has(guest)) return;
+      recorded.current.add(guest);
+      void recordGuestView(supabase, "story", current.id).catch(() => recorded.current.delete(guest));
+      return;
+    }
     if (
       !supabase ||
       !owner ||
