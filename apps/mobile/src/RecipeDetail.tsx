@@ -38,6 +38,7 @@ export function RecipeDetail({
   saving = false,
   saveError = false,
   accountSaved = false,
+  openRecipe,
 }: {
   recipe: RecipeItem;
   record: (seconds?: number) => void;
@@ -46,6 +47,7 @@ export function RecipeDetail({
   saving?: boolean;
   saveError?: boolean;
   accountSaved?: boolean;
+  openRecipe?: (recipe: RecipeItem) => void;
 }) {
   const recipe = withReviewedXBloomTemperatures(storedRecipe);
   const i18nUi = useLabels();
@@ -254,7 +256,7 @@ export function RecipeDetail({
         </View>
       </View>
       <View testID="recipe-secondary-details" style={s.section}>
-        {convertibleToXBloom(recipe) ? <XBloomConversion recipe={recipe} sourceUrl={primary?.url} /> : null}
+        {convertibleToXBloom(recipe) ? <XBloomConversion recipe={recipe} sourceUrl={primary?.url} openRecipe={openRecipe} /> : null}
         {primary && !convertibleToXBloom(recipe) ? (
           <SourceLink
             variant="primary"

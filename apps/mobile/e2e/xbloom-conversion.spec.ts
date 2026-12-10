@@ -26,10 +26,11 @@ async function reply(route: Route, data: unknown[]) {
     headers: { 'content-range': data.length ? `0-${data.length - 1}/${data.length}` : '*/0', 'access-control-expose-headers': 'content-range' },
     body: JSON.stringify(data) });
 }
-async function openHandRecipe(page: Page) {
+async function openHandRecipe(page: Page, saved: unknown[] = []) {
   const asked: string[] = [];
   await page.route('https://mobilefixture.supabase.co/**', route => {
     const url = decodeURIComponent(route.request().url()), path = new URL(route.request().url()).pathname;
+    if (url.includes('converted_from_recipe_id')) return reply(route, saved);
     if (!path.endsWith('/rpc/search_public_recipes') && !path.endsWith('/recipes')) return reply(route, []);
     const body = route.request().postData() ?? '';
     const forMachine = /xbloom/i.test(url + body) && !/iced-hand|Iced hand/i.test(url + body);
@@ -92,4 +93,19 @@ test('saving to xBloom while signed out asks to sign in in a dialog that leads t
   await detail.getByTestId('xbloom-generated').getByRole('button', { name: 'افتح في xBloom', exact: true }).click();
   await page.getByTestId('confirm-dialog').getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
   await expect(page.getByTestId('recipe-detail')).toHaveCount(0);
+});
+
+test('a conversion is kept for everyone: a saved one opens ready, a new one asks a guest to sign in to save it', async ({ page }) => {
+  const ready = { ...machine(9, 47), id: 'eeeeeeee-eeee-4eee-8eee-000000000009', title: 'Iced hand recipe fixture · xBloom Studio', title_ar: 'وصفة يدوية مثلجة للاختبار · xBloom Studio',
+    recipe_type: 'community', source_brew_parameters: { ...machine(9, 47).source_brew_parameters, cup_type: 'xPod', converted_from_recipe_id: hand.id } };
+  await openHandRecipe(page, [ready]);
+  const detail = page.getByTestId('recipe-detail');
+  await detail.getByRole('button', { name: 'حوّلها لوصفة xBloom' }).click();
+  await expect(detail.getByTestId('xbloom-saved-conversions')).toContainText('Studio · xPod');
+  await detail.getByRole('button', { name: 'حوّل الوصفة', exact: true }).click();
+  await expect(detail.getByTestId('xbloom-generated')).toBeVisible();
+  await expect(detail.getByText('سجّل دخولك لنحفظها في صفحة البن ويجدها الجميع جاهزة.', { exact: true })).toBeVisible();
+  await detail.getByRole('button', { name: 'xPod', exact: true }).click();
+  await detail.getByRole('button', { name: 'افتح وصفة xBloom الجاهزة', exact: true }).click();
+  await expect(page.getByText('وصفة يدوية مثلجة للاختبار · xBloom Studio', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });

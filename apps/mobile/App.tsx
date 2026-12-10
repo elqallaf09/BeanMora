@@ -963,6 +963,7 @@ function Shell() {
                   toggleSaved={() =>
                     void shelf.toggle(detail.item as RecipeItem)
                   }
+                  openRecipe={openRecipe}
                 />
               ) : detail?.type === 'equipment' ? (
                 <EquipmentDetail
