@@ -63,11 +63,11 @@ test('suggested serving style is labelled in results and recipe detail', async (
   await chooseEnglish(page);
   await openRecipeLibrary(page, 'en');
   await page.getByRole('button', { name: 'Serving: Hot', exact: true }).click();
-  await expect(page.getByText('Hot · Suggested', { exact: true })).toBeVisible();
+  await expect(page.getByText('Hot · Suggested', { exact: true }).filter({ visible: true })).toBeVisible();
   await page.getByRole('button', { name: suggested.title, exact: true }).click();
-  await expect(page.getByText('Serving style is suggested from the preparation method; the publisher did not specify it.', { exact: true })).toBeVisible();
-  await expect(page.getByText('18 g', { exact: true })).toBeVisible();
-  await expect(page.getByText('288 g', { exact: true })).toBeVisible();
+  await expect(page.getByText('Serving style is suggested from the preparation method; the publisher did not specify it.', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('18 g', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('288 g', { exact: true }).filter({ visible: true })).toBeVisible();
 });
 
 for (const { locale, width } of [{ locale: 'ar', width: 320 }, { locale: 'en', width: 768 }] as const) {
@@ -249,7 +249,7 @@ test('scanner shows the printed short year in Arabic and suppresses stale freshn
   await page.goto('/');
   await page.getByRole('button', { name: 'حسابي', exact: true }).click();
   await signIn(page);
-  await expect(page.getByTestId('account-screen')).toBeVisible();
+  await expect(page.getByTestId('account-screen').filter({ visible: true })).toBeVisible();
   await openRecipeLibrary(page, 'ar');
   await page.getByRole('button', { name: 'صوّر البن واختر الوصفة', exact: true }).click();
   const panel = page.getByTestId('coffee-label-scanner');
@@ -298,7 +298,7 @@ test('a bag that names only its roaster is looked up online and the member picks
   await page.goto('/');
   await page.getByRole('button', { name: 'حسابي', exact: true }).click();
   await signIn(page);
-  await expect(page.getByTestId('account-screen')).toBeVisible();
+  await expect(page.getByTestId('account-screen').filter({ visible: true })).toBeVisible();
   await openRecipeLibrary(page, 'ar');
   await page.getByRole('button', { name: 'صوّر البن واختر الوصفة', exact: true }).click();
   const panel = page.getByTestId('coffee-label-scanner');
@@ -348,13 +348,13 @@ test('bag serving filters find a recipe beyond page one and Arabic decimal weigh
     return reply(route, path.endsWith('/beans') ? [bean] : path.endsWith('/recipes') ? [records[0]] : []);
   });
   await page.goto('/'); await page.getByRole('button', { name: 'حسابي', exact: true }).click(); await signIn(page);
-  await expect(page.getByTestId('account-screen')).toBeVisible();
+  await expect(page.getByTestId('account-screen').filter({ visible: true })).toBeVisible();
   await openBrew(page);
   await page.getByRole('button', { name: 'بارد ومثلّج', exact: true }).click();
-  await expect(page.getByText('وصفة بومب 100', { exact: true })).toBeVisible();
+  await expect(page.getByText('وصفة بومب 100', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText('وصفة بومب 0', { exact: true })).toHaveCount(0);
   expect(calls.at(-1)?.searchParams.get('offset')).toBe('0');
-  await expect(page.getByText('وصفة بومب 101', { exact: true })).toBeVisible();
+  await expect(page.getByText('وصفة بومب 101', { exact: true }).filter({ visible: true })).toBeVisible();
   await page.getByRole('button', { name: 'الرئيسية', exact: true }).click();
   await page.getByRole('button', { name: /^أكياسي —/ }).click();
   await page.getByRole('button', { name: 'تعديل بيانات الكيس', exact: true }).click();
@@ -362,7 +362,7 @@ test('bag serving filters find a recipe beyond page one and Arabic decimal weigh
   await page.getByLabel('وزن الكيس الأصلي (غرام)', { exact: true }).fill('٢٥٠٫٥');
   await page.getByLabel('الكمية المتبقية (غرام)', { exact: true }).fill('٣٠٠');
   await page.getByRole('button', { name: 'حفظ', exact: true }).click();
-  await expect(page.getByText('أدخل وزنًا صحيحًا؛ المتبقي لا يتجاوز وزن الكيس الأصلي.', { exact: true })).toBeVisible();
+  await expect(page.getByText('أدخل وزنًا صحيحًا؛ المتبقي لا يتجاوز وزن الكيس الأصلي.', { exact: true }).filter({ visible: true })).toBeVisible();
   expect(writes).toHaveLength(0);
   await page.getByLabel('الكمية المتبقية (غرام)', { exact: true }).fill('١٨٫٥');
   await page.getByRole('button', { name: 'حفظ', exact: true }).click();
@@ -412,7 +412,7 @@ for (const reader of ['device', 'smart'] as const) {
     await page.goto('/');
     await page.getByRole('button', { name: 'حسابي', exact: true }).click();
     await signIn(page);
-    await expect(page.getByTestId('account-screen')).toBeVisible();
+    await expect(page.getByTestId('account-screen').filter({ visible: true })).toBeVisible();
     async function editBag() {
       await page.getByRole('button', { name: 'الرئيسية', exact: true }).click();
       await page.getByRole('button', { name: /^أكياسي —/ }).click();
@@ -473,7 +473,7 @@ test('device storage failure is visible and does not report a recipe as saved', 
   await page.goto('/'); await openRecipeLibrary(page, 'ar');
   await page.getByRole('button', { name: 'وصفة بومب 0', exact: true }).click();
   await page.getByRole('button', { name: 'حفظ الوصفة على الجهاز', exact: true }).click();
-  await expect(page.getByText(/تعذّر الحفظ/)).toBeVisible();
+  await expect(page.getByText(/تعذّر الحفظ/).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'حفظ الوصفة على الجهاز', exact: true })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'إزالة الوصفة من المحفوظة', exact: true })).toHaveCount(0);
 });
