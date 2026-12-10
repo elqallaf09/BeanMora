@@ -50,6 +50,8 @@ test('a hand pour-over recipe converts into an xBloom recipe with its own amount
   // A source that says it gave no grind shows no grind card.
   await expect(detail.getByTestId('recipe-source-facts')).not.toContainText('Not stated');
   await detail.getByRole('button', { name: 'حوّلها لوصفة xBloom' }).click();
+  // A filter recipe has no separate source button; the source sits in the conversion card.
+  await expect(detail.getByRole('button', { name: 'فتح مصدر الوصفة', exact: true })).toHaveCount(0);
   await detail.getByRole('button', { name: 'حوّل الوصفة', exact: true }).click();
   const card = detail.getByTestId('xbloom-generated');
   await expect(card).toBeVisible();

@@ -19,7 +19,7 @@ for (const file of [
   'sensory.ts','core/flavor-vocabulary.ts',
   'core/catalog-names.ts', 'core/catalog-foreign-titles.ts', 'localizedContent.ts',
   'foreignTitles.ts',
-  'copy.ts',
+  'copy.ts', 'grindText.ts',
   'localeText.ts', 'japaneseLabels.ts',
   'recipeDiscovery.ts',
   'recipeQuickFacts.ts',

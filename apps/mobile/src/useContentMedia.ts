@@ -31,7 +31,10 @@ export function useContentMedia(value: string | null, expiresAt?: string) {
         schedule(cached.until);
         return;
       }
-      const ttl = expiresAt ? Math.min(3600, Math.floor((Date.parse(expiresAt) - Date.now()) / 1000)) : 300;
+      // A video streams in pieces while it plays, so its address must outlive
+      // the playback; a short one expired mid-video and the player gave up.
+      const fallback = /\.(?:mp4|mov|m4v|webm)$/i.test(value!) ? 3600 : 300;
+      const ttl = expiresAt ? Math.min(3600, Math.floor((Date.parse(expiresAt) - Date.now()) / 1000)) : fallback;
       if (ttl <= 0) { if (active) setResolved({ source: value, url: null }); return; }
       void resolveContentMedia(client, value, catalogScope, ttl)
         .then((url) => {

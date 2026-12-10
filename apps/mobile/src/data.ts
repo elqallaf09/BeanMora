@@ -1,6 +1,7 @@
 import { withReviewedXBloomTemperatures } from './reviewedXBloomTemperatures';
 import { cleanCatalogName, sourceRoasterName } from './localizedContent';
 import { contentLocale, type Locale } from './localeText';
+import { grindText } from './grindText';
 import { catalogName, localizeStep } from './localizedContent';
 import { sourceBrew, type SourceBrew } from './sourceBrew';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -361,7 +362,7 @@ export function mapRecipe(
     sourceBrew: source,
     discovery,
     grindSetting:
-      row.grinder_setting ||
+      grindText(row.grinder_setting, locale) ||
       profile?.grindSetting ||
       (source.grind_size !== undefined ? String(source.grind_size) : null),
     author: discovery.creatorName || catalogName(row.source_author_name, locale) || null,

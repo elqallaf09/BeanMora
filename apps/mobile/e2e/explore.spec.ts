@@ -556,6 +556,7 @@ test('full recipe pagination retries a failed page and includes every source and
       .getByTestId('recipe-source-facts')
       .getByText('99.44°C across pours', { exact: true }),
   ).toBeVisible();
+  // This recipe cannot be converted to xBloom, so its source stays a button.
   await expect(
     page.getByRole('button', { name: 'Open recipe source', exact: true }),
   ).toBeVisible();
