@@ -1,0 +1,154 @@
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { Image, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from './native';
+import { supabase } from './client';
+import { RECIPE_FIELDS, mapRecipe, type RecipeItem, type RecipeRow } from './data';
+import { methodLabel } from './localizedContent';
+import { RecipeVisual } from './RecipeVisual';
+import { useContentMedia } from './useContentMedia';
+import { Icon, Language, Txt, colors, styles, useLabels } from './ui';
+
+type Media = { url: string; media_type: 'image' | 'video' };
+type PostTile = { kind: 'post'; id: string; user_id: string; brew_method: string | null; body: string | null; created_at: string; media: Media; likes: number };
+type RecipeTile = { kind: 'recipe'; id: string; recipe: RecipeItem };
+type Tile = PostTile | RecipeTile;
+type Filter = 'all' | 'video' | string;
+
+const POSTS = 120;
+// Popular posts rise, but a like loses half its weight every three days.
+export function discoverScore(likes: number, createdAt: string, now = Date.now()) {
+  const days = Math.max(0, (now - Date.parse(createdAt)) / 86_400_000);
+  return (1 + likes) * Math.pow(0.5, days / 3);
+}
+
+/** Instagram-style grid of the community's public coffee photos and videos. */
+export function DiscoverGrid({ userId, openPost, openRecipe }: { userId: string | null; openPost: (id: string) => void; openRecipe: (recipe: RecipeItem) => void }) {
+  const locale = useContext(Language);
+  const ar = locale === 'ar';
+  const i18nUi = useLabels();
+  const { width } = useWindowDimensions();
+  const [posts, setPosts] = useState<PostTile[]>([]);
+  const [recipes, setRecipes] = useState<RecipeTile[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const db = supabase;
+    if (!db) { setLoading(false); return; }
+    let alive = true;
+    setLoading(true);
+    setError('');
+    void (async () => {
+      try {
+        const [postResult, blockResult, recipeResult] = await Promise.all([
+          db.from('posts').select('id,user_id,brew_method,body,created_at,media:post_media(url,media_type)')
+            .eq('visibility', 'public').eq('is_hidden', false).order('created_at', { ascending: false }).limit(POSTS),
+          userId ? db.from('blocks').select('blocked_id').eq('blocker_id', userId) : Promise.resolve({ data: [], error: null }),
+          db.from('recipes').select(RECIPE_FIELDS).eq('visibility', 'public').order('created_at', { ascending: false }).limit(60),
+        ]);
+        if (postResult.error || blockResult.error) throw postResult.error ?? blockResult.error;
+        const blocked = new Set((blockResult.data ?? []).map(row => (row as { blocked_id: string }).blocked_id));
+        const rows = ((postResult.data ?? []) as unknown as (Omit<PostTile, 'kind' | 'media' | 'likes'> & { media: Media[] | null })[])
+          .filter(row => !blocked.has(row.user_id) && row.media?.length);
+        const ids = rows.map(row => row.id);
+        const [likeResult, profileResult] = await Promise.all([
+          ids.length ? db.from('post_likes').select('post_id').in('post_id', ids) : Promise.resolve({ data: [], error: null }),
+          rows.length ? db.from('profiles').select('id,name,username').in('id', [...new Set(rows.map(row => row.user_id))]) : Promise.resolve({ data: [], error: null }),
+        ]);
+        const likes = new Map<string, number>();
+        for (const row of (likeResult.data ?? []) as { post_id: string }[]) likes.set(row.post_id, (likes.get(row.post_id) ?? 0) + 1);
+        const now = Date.now();
+        const tiles: PostTile[] = rows.map((row): PostTile => ({ kind: 'post', id: row.id, user_id: row.user_id, brew_method: row.brew_method, body: row.body, created_at: row.created_at, media: row.media![0], likes: likes.get(row.id) ?? 0 }))
+          .sort((a, b) => discoverScore(b.likes, b.created_at, now) - discoverScore(a.likes, a.created_at, now));
+        const covers: RecipeTile[] = recipeResult.error ? [] : ((recipeResult.data ?? []) as unknown as RecipeRow[])
+          .flatMap(row => { const recipe = mapRecipe(row, locale); return recipe && (recipe.coverUrl || recipe.coffeeImages?.length) ? [{ kind: 'recipe' as const, id: recipe.id, recipe }] : []; });
+        if (!alive) return;
+        setPosts(tiles);
+        setRecipes(covers);
+        setNames(Object.fromEntries(((profileResult.data ?? []) as { id: string; name: string | null; username: string | null }[]).map(p => [p.id, [p.name, p.username].filter(Boolean).join(' ')])));
+      } catch {
+        if (alive) setError(ar ? 'تعذّر تحميل اكتشف. أعد المحاولة.' : i18nUi('تعذّر تحميل اكتشف. أعد المحاولة.', 'Could not load Explore. Try again.'));
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [userId, locale, revision]);
+
+  const methodsInUse = useMemo(() => [...new Set([...posts.map(p => p.brew_method), ...recipes.map(r => r.recipe.method)].filter((m): m is string => !!m))], [posts, recipes]);
+  const tiles = useMemo(() => {
+    const text = query.trim().toLowerCase();
+    const method = (tile: Tile) => tile.kind === 'post' ? tile.brew_method : tile.recipe.method;
+    const matches = (tile: Tile) => {
+      if (filter === 'video' && (tile.kind !== 'post' || tile.media.media_type !== 'video')) return false;
+      if (filter !== 'all' && filter !== 'video' && method(tile) !== filter) return false;
+      if (!text) return true;
+      const hay = tile.kind === 'post'
+        ? [tile.body, names[tile.user_id], methodLabel(tile.brew_method, locale)]
+        : [tile.recipe.title, tile.recipe.author, methodLabel(tile.recipe.method, locale)];
+      return hay.some(value => value?.toLowerCase().includes(text));
+    };
+    const own = posts.filter(matches);
+    // Recipe covers fill the grid until members have posted enough of their own.
+    const fill = own.length >= 24 || filter === 'video' ? [] : recipes.filter(matches).slice(0, 24 - own.length);
+    return [...own, ...fill] as Tile[];
+  }, [posts, recipes, names, query, filter, locale]);
+
+  const size = (Math.min(width, 1120) - 4) / 3;
+  const row = ar ? 'row-reverse' as const : 'row' as const;
+  const chip = (value: Filter, label: string) => {
+    const on = filter === value;
+    return <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => setFilter(on && value !== 'all' ? 'all' : value)}
+      style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: on ? colors.teal : colors.line, backgroundColor: on ? colors.chip : colors.paper }}>
+      <Txt style={{ fontSize: 14, fontWeight: on ? '700' : '500', color: on ? colors.teal : colors.ink }}>{label}</Txt>
+    </Pressable>;
+  };
+
+  return <ScrollView testID="screen-discover" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 120 }}
+    refreshControl={<RefreshControl refreshing={loading && (posts.length > 0 || recipes.length > 0)} onRefresh={() => setRevision(n => n + 1)} />}>
+    <View style={{ paddingHorizontal: 14, paddingTop: 8, gap: 10 }}>
+      <View style={{ flexDirection: row, alignItems: 'center', gap: 8, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 14, minHeight: 44 }}>
+        <Icon name="search" size={18} color={colors.muted} />
+        <TextInput value={query} onChangeText={setQuery} accessibilityLabel={ar ? 'ابحث في اكتشف' : i18nUi('ابحث في اكتشف', 'Search Explore')} placeholder={ar ? 'ابحث' : i18nUi('ابحث', 'Search')} placeholderTextColor={colors.muted} returnKeyType="search"
+          style={{ flex: 1, fontSize: 16, color: colors.ink, textAlign: ar ? 'right' : 'left', paddingVertical: 10 }} />
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, flexDirection: row, paddingBottom: 4 }}>
+        {chip('all', ar ? 'لك' : i18nUi('لك', 'For you'))}
+        {posts.some(p => p.media.media_type === 'video') ? chip('video', ar ? 'فيديو' : i18nUi('فيديو', 'Video')) : null}
+        {methodsInUse.map(m => chip(m, methodLabel(m, locale)))}
+      </ScrollView>
+    </View>
+    {error ? <Txt accessibilityRole="alert" style={[styles.error, { padding: 14 }]}>{error}</Txt> : null}
+    {!loading && !error && !tiles.length ? <Txt style={[styles.muted, { padding: 24, textAlign: 'center' }]}>
+      {ar ? 'لا توجد صور أو فيديوهات هنا بعد. شارك تجربتك من BeanMora.' : i18nUi('لا توجد صور أو فيديوهات هنا بعد. شارك تجربتك من BeanMora.', 'No photos or videos here yet. Share yours from BeanMora.')}
+    </Txt> : null}
+    <View testID="discover-grid" style={{ flexDirection: row, flexWrap: 'wrap', gap: 2, marginTop: 8, alignSelf: 'center', width: size * 3 + 4 }}>
+      {tiles.map(tile => tile.kind === 'post'
+        ? <PostCell key={'p' + tile.id} tile={tile} size={size} label={tile.body || names[tile.user_id] || (ar ? 'منشور قهوة' : i18nUi('منشور قهوة', 'Coffee post'))} onPress={() => openPost(tile.id)} />
+        : <Pressable key={'r' + tile.id} testID="discover-recipe" accessibilityRole="button" accessibilityLabel={tile.recipe.title} onPress={() => openRecipe(tile.recipe)} style={{ width: size, height: size, overflow: 'hidden', backgroundColor: colors.cream }}>
+          <RecipeVisual recipe={tile.recipe} />
+        </Pressable>)}
+    </View>
+  </ScrollView>;
+}
+
+function PostCell({ tile, size, label, onPress }: { tile: PostTile; size: number; label: string; onPress: () => void }) {
+  const url = useContentMedia(tile.media.url);
+  const video = tile.media.media_type === 'video';
+  return <Pressable testID="discover-post" accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: size, height: size, overflow: 'hidden', backgroundColor: colors.cream }}>
+    {url ? video ? <VideoFrame url={url} /> : <Image source={{ uri: url }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : null}
+    {video ? <View pointerEvents="none" style={{ position: 'absolute', top: 6, right: 6 }}><Icon name="play" size={18} color="#FFFFFF" /></View> : null}
+  </Pressable>;
+}
+
+// A paused, muted player shows the video's first frame without playing it in the grid.
+function VideoFrame({ url }: { url: string }) {
+  const player = useVideoPlayer(url, p => { p.muted = true; });
+  return <View pointerEvents="none" style={{ width: '100%', height: '100%' }}>
+    <VideoView player={player} nativeControls={false} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+  </View>;
+}

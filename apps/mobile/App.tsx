@@ -81,6 +81,7 @@ import { MyBags } from './src/MyBags';
 import { BestSetup } from './src/BestSetup';
 import { RoastLab } from './src/RoastLabScreen';
 import { CommunityScreen } from './src/CommunityScreen';
+import { DiscoverGrid } from './src/DiscoverGrid';
 import { DirectMessages } from './src/DirectMessages';
 import type { MemberIdentity } from './src/core/member-social';
 import { BrewMyCoffee } from './src/BrewMyCoffee';
@@ -107,6 +108,7 @@ import {
 } from './src/ui';
 
 type Tab =
+  | 'discover'
   | 'assistant'
   | 'members'
   | 'memberProfile'
@@ -584,6 +586,7 @@ function Shell() {
     : showBottomNavigation ? (['top', 'left', 'right'] as const) : undefined;
   const nav: { tab: Tab; icon: IconName; label: string }[] = [
     { tab: 'home', icon: 'home', label: L('الرئيسية', 'Home') },
+    { tab: 'discover', icon: 'search', label: L('اكتشف', 'Explore') },
     {
       tab: 'community',
       icon: 'globe',
@@ -601,7 +604,7 @@ function Shell() {
   const homeActive = tab === 'home' && !detail && !recording;
   const socialPage = ['account', 'community', 'members', 'memberProfile', 'messages'].includes(tab);
   // Discover and Brew live on Home, so every library page keeps Home selected.
-  const selectedNavTab = tab === 'account' ? 'account' : socialPage ? 'community' : 'home';
+  const selectedNavTab = tab === 'account' ? 'account' : tab === 'discover' ? 'discover' : socialPage ? 'community' : 'home';
   const extraLibraryItems: { id: Tab; label: string; compactLabel?: string; icon: IconName }[] = [
     {id:'assistant',label:L('خبير القهوة', 'Coffee expert'),icon:'comment'},
     {id:'capsules',label:L('الكبسولات', 'Capsules'),icon:'espresso'},
@@ -797,7 +800,7 @@ function Shell() {
         ) : null}
         <AnnouncementCenter visible={!login && !settingsOpen} openRecipe={id => void openMemberItem('recipe', id)} />
         {configured && homeActive && !login && !settingsOpen && <PushPreference invitation />}
-        {!homeActive && !['beans', 'favorites', 'recipes', 'search', 'assistant'].includes(tab) && !socialPage ? screenIntro : null}
+        {!homeActive && !['beans', 'favorites', 'recipes', 'search', 'assistant', 'discover'].includes(tab) && !socialPage ? screenIntro : null}
         {configured && tab === 'equipment' ? (
           <View style={detail ? { display: 'none' } : { flex: 1 }}>
             <ScreenTransition>
@@ -1007,7 +1010,9 @@ function Shell() {
                   openRecipe={openRecipe}
                   openCoffee={openCoffee}
                 />
-              ) : tab === 'messages' ? <DirectMessages key={(userId ?? 'guest') + directRevision} owner={userId} recipient={directTarget} sharedPost={directPost} login={() => requestLogin()} openPost={showCommunityPost} openMember={showMember} /> : tab === 'members' ? (<MemberDirectory open={showMember}/>) : tab === 'memberProfile' ? (<ScrollView contentContainerStyle={{padding:18,gap:14}}><Action title={L('حسابات BeanMora', 'BeanMora accounts')} onPress={()=>navigate('members')}/><MemberProfile refreshKey={profileRevision} key={(userId??'guest')+memberUsername} userId={userId} username={memberUsername} openMember={showMember} openItem={(kind,id)=>void openMemberItem(kind,id)} manage={manageMember} login={()=>requestLogin()} messages={showMessages} shareDirect={shareToDirect} recipes={data?.recipes ?? []} coffees={data?.coffees ?? []} openRoast={id => showRoasts(id ?? null, "public")}/></ScrollView>) : tab === 'community' ? (
+              ) : tab === 'messages' ? <DirectMessages key={(userId ?? 'guest') + directRevision} owner={userId} recipient={directTarget} sharedPost={directPost} login={() => requestLogin()} openPost={showCommunityPost} openMember={showMember} /> : tab === 'members' ? (<MemberDirectory open={showMember}/>) : tab === 'memberProfile' ? (<ScrollView contentContainerStyle={{padding:18,gap:14}}><Action title={L('حسابات BeanMora', 'BeanMora accounts')} onPress={()=>navigate('members')}/><MemberProfile refreshKey={profileRevision} key={(userId??'guest')+memberUsername} userId={userId} username={memberUsername} openMember={showMember} openItem={(kind,id)=>void openMemberItem(kind,id)} manage={manageMember} login={()=>requestLogin()} messages={showMessages} shareDirect={shareToDirect} recipes={data?.recipes ?? []} coffees={data?.coffees ?? []} openRoast={id => showRoasts(id ?? null, "public")}/></ScrollView>) : tab === 'discover' ? (
+                <DiscoverGrid userId={userId} openPost={showCommunityPost} openRecipe={openRecipe} />
+              ) : tab === 'community' ? (
                 <CommunityScreen
                   key={userId ?? 'guest'}
                   userId={userId}
