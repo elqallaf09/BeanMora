@@ -1,4 +1,6 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { SignInRequest } from './signInRequest';
+import { ConfirmDialog } from './ConfirmDialog';
 import { View, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet } from './native';
 import { Action, Field, Icon, Language, Txt, colors, styles, useLabels } from './ui';
 import { SelectionMenu } from './SelectionMenu';
@@ -320,7 +322,9 @@ export function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm,
   const [sharing, setSharing] = useState(false);
   const [link, setLink] = useState('');
   const [shareError, setShareError] = useState(''); const [more, setMore] = useState(false);
-  useEffect(() => { setLink(''); setShareError(''); setMore(false); }, [g]);
+  const [askSignIn, setAskSignIn] = useState(false);
+  const requestSignIn = useContext(SignInRequest);
+  useEffect(() => { setLink(''); setShareError(''); setMore(false); setAskSignIn(false); }, [g]);
   const openLink = useOpenRecipeLink();
   const open = (url: string) => openLink(url).catch(() => setShareError(L('تعذّر فتح الرابط. تأكد من أن تطبيق xBloom مثبّت.', 'Could not open the link. Check that the xBloom app is installed.')));
   async function share() {
@@ -333,8 +337,9 @@ export function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm,
       setLink(url); void open(url);
     } catch (failure) {
       const reason = failure instanceof XBloomShareError ? failure.reason : 'unavailable';
-      setShareError(reason === 'signin' ? L('سجّل دخولك أولًا لنحفظ لك الوصفة في xBloom.', 'Sign in first so we can save the recipe to xBloom.')
-        : reason === 'rate' ? L('وصلت الحد اليومي للحفظ في xBloom. أدخلها يدويًا أو حاول غدًا.', 'Daily xBloom save limit reached. Enter it manually or try tomorrow.')
+      // Signing in is something the member can do right away, so ask in a dialog instead of a line of red text.
+      if (reason === 'signin') { setAskSignIn(true); return; }
+      setShareError(reason === 'rate' ? L('وصلت الحد اليومي للحفظ في xBloom. أدخلها يدويًا أو حاول غدًا.', 'Daily xBloom save limit reached. Enter it manually or try tomorrow.')
         : reason === 'busy' ? L('جارٍ حفظ الوصفة. انتظر قليلًا ثم حاول.', 'This recipe is being saved. Wait a moment and retry.')
         : reason === 'network' ? L('تعذّر الاتصال. تأكد من الإنترنت وحاول مجددًا.', 'Could not connect. Check your connection and retry.')
         : L('الحفظ في xBloom غير متاح حاليًا. أدخل الوصفة يدويًا من الأرقام فوق.', 'Saving to xBloom is unavailable right now. Enter the recipe manually from the numbers above.'));
@@ -422,6 +427,11 @@ export function GeneratedCard({ generated: g, ar, action, onAction, coffee, rpm,
     {link ? <Txt style={styles.muted}>{L('حُفظت الوصفة. يمكنك فتح رابطها مرة أخرى.', 'Recipe saved. You can reopen its link.')}</Txt>
       : <Txt style={styles.muted}>{L('نحفظ الوصفة في xBloom ونفتحها لك في تطبيقهم، والتطبيق هو الذي يرسلها إلى المكينة. ربط غير رسمي.', 'We save the recipe to xBloom and open it in their app, which sends it to the machine. Unofficial integration.')}</Txt>}
     {shareError ? <Txt accessibilityRole="alert" style={styles.error}>{shareError}</Txt> : null}
+    <ConfirmDialog visible={askSignIn} title={L('سجّل الدخول أولًا', 'Sign in first')}
+      message={L('لحفظ الوصفة في xBloom وفتحها في تطبيقهم، سجّل الدخول إلى حسابك في BeanMora. ستعود إلى هذه الوصفة بعد الدخول.', 'To save this recipe to xBloom and open it in their app, sign in to your BeanMora account. You will come back to this recipe afterwards.')}
+      confirmLabel={L('تسجيل الدخول', 'Sign in')} cancelLabel={L('ليس الآن', 'Not now')}
+      onCancel={() => setAskSignIn(false)}
+      onConfirm={() => { setAskSignIn(false); if (requestSignIn) requestSignIn(); else setShareError(L('سجّل دخولك أولًا لنحفظ لك الوصفة في xBloom.', 'Sign in first so we can save the recipe to xBloom.')); }} />
     {action && onAction ? <Action title={action} onPress={onAction} /> : null}
   </View>;
 }
