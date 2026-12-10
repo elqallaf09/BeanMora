@@ -23,6 +23,7 @@ async function fixture(page: Page) {
     if (path.endsWith('/rpc/search_member_profiles')) return reply(route,[friend]);
     if (path.endsWith('/rpc/record_profile_visit')) { visits.push(route.request().postDataJSON().p_profile_id); return reply(route,true); }
     if (path.endsWith('/rpc/record_coffee_story_view')) { views.push(route.request().postDataJSON().p_story_id); return reply(route,true); }
+    if (path.endsWith('/rpc/guest_views_for')) return reply(route, route.request().postDataJSON().p_kind === 'profile' ? [{ viewed_at: new Date(Date.now() - 60000).toISOString(), total: 1 }] : []);
     if (path.endsWith('/profile_visits') || path.endsWith('/coffee_story_views')) return reply(route,[{ member: friend, viewed_at: new Date().toISOString() }],1);
     if (path.endsWith('/coffee_stories')) return reply(route, stories);
     if (path.startsWith('/storage/v1/object/sign/coffee-stories/')) return reply(route,{signedURL:'/object/sign/fixture/' + (path.endsWith('.webm') ? 'video.webm':'photo.png')});
@@ -98,8 +99,10 @@ for (const ar of [false,true]) test(`independent list privacy, unique header lin
   await expect(editor).toHaveCount(0);
   await expect.poll(()=>f.profile.hide_followers).toBe(true); expect(f.profile.hide_following).toBe(false);
   await page.getByTestId('profile-visitors').click();
-  await expect(page.getByTestId('view-insights-count')).toContainText('1');
+  await expect(page.getByTestId('view-insights-count')).toContainText('2');
   await expect(page.getByTestId('view-insights-panel').getByText('@visitor',{exact:true})).toBeVisible();
+  // A visitor without an account shows without a name.
+  await expect(page.getByTestId('view-insights-panel').getByText(ar?'زار ملفك بدون حساب':'Visited your profile without an account',{exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath(`profile-visitors-${ar?'ar':'en'}.png`)});
   await page.getByRole('button',{name:ar?'إغلاق المشاهدين':'Close viewers',exact:true}).click();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
