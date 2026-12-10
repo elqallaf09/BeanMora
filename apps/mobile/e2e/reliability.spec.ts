@@ -1,6 +1,6 @@
 import { setLanguage } from './settings';
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { openRecipeLibrary } from './navigation';
+import { openBrew, openRecipeLibrary } from './navigation';
 
 // Only isolated API responses and accounts; live SQL is checked separately.
 const bean = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', slug: 'offline-coffee', name_ar: 'بن اختبار الاتصال', name_en: 'Connection test coffee', requires_review: false, is_published: true, suitable_for_v60: true, flavors: [], roaster: { name_ar: 'محمصة التجربة', name_en: 'Test roaster' } };
@@ -326,7 +326,7 @@ test('bag serving filters find a recipe beyond page one and Arabic decimal weigh
   });
   await page.goto('/'); await page.getByRole('button', { name: 'حسابي', exact: true }).click(); await signIn(page);
   await expect(page.getByTestId('account-screen')).toBeVisible();
-  await page.getByRole('button', { name: 'تحضير', exact: true }).click();
+  await openBrew(page);
   await page.getByRole('button', { name: 'بارد ومثلّج', exact: true }).click();
   await expect(page.getByText('وصفة بومب 100', { exact: true })).toBeVisible();
   await expect(page.getByText('وصفة بومب 0', { exact: true })).toHaveCount(0);

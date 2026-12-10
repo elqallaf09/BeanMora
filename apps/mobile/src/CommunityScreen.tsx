@@ -563,7 +563,7 @@ export function CommunityScreen({
             ))}
           </View> : null}
           {compose && userId ? (
-            <PostComposer key={editingPost?.id ?? 'new'} owner={userId} post={editingPost} close={() => { setCompose(false); setEditingPost(null); }} saved={() => { setCompose(false); setEditingPost(null); setRevision(r => r + 1); setMessage(ar ? 'تم حفظ المنشور.' : i18nUi('تم حفظ المنشور.', 'Post saved.')); }} />
+            <PostComposer key={editingPost?.id ?? 'new'} owner={userId} name={profiles[userId]?.name ?? ''} avatar={profiles[userId]?.avatar_url ?? null} post={editingPost} close={() => { setCompose(false); setEditingPost(null); }} saved={() => { setCompose(false); setEditingPost(null); setRevision(r => r + 1); setMessage(ar ? 'تم حفظ المنشور.' : i18nUi('تم حفظ المنشور.', 'Post saved.')); }} />
           ) : (!embedded || authorId === userId) && !postId ? (
             <Pressable
               accessibilityRole="button"
@@ -580,12 +580,9 @@ export function CommunityScreen({
                 name={userId ? (profiles[userId]?.name ?? '') : '☕'}
                 url={userId ? profiles[userId]?.avatar_url : null}
               />
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, justifyContent: 'center' }}>
                 <Txt style={s.cardTitle}>
-                  {ar ? 'كيف كان كوبك اليوم؟' : i18nUi('كيف كان كوبك اليوم؟', 'What’s brewing?')}
-                </Txt>
-                <Txt style={styles.muted}>
-                  {ar ? 'شارك تجربتك' : i18nUi('شارك تجربتك', 'Share a brew or a thought.')}
+                  {ar ? 'شارك تجربتك' : i18nUi('شارك تجربتك', 'Share your experience')}
                 </Txt>
               </View>
               <Icon name="arrow" size={18} color={colors.teal} />

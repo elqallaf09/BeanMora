@@ -1,6 +1,6 @@
 import { setLanguage } from './settings';
 import { test, expect, type Route } from '@playwright/test';
-import { chooseMethod, openRecipeLibrary } from './navigation';
+import { chooseMethod, openDiscover, openRecipeLibrary } from './navigation';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -145,7 +145,7 @@ for (const width of [320, 390, 1536]) {
       await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': `0-${data.length - 1}/${data.length}` }, body: JSON.stringify(data) });
     });
     await page.goto('/');
-    await page.getByRole('button', { name: 'اكتشف', exact: true }).click();
+    await openDiscover(page);
     await chooseMethod(page, 'ar', 'كيمكس');
     await expect(page.getByRole('heading', { name: 'دليل الكيمكس', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'وصفات هذه الطريقة', exact: true }).click();

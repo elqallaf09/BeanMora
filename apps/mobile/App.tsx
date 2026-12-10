@@ -582,13 +582,11 @@ function Shell() {
     : showBottomNavigation ? (['top', 'left', 'right'] as const) : undefined;
   const nav: { tab: Tab; icon: IconName; label: string }[] = [
     { tab: 'home', icon: 'home', label: L('الرئيسية', 'Home') },
-    { tab: 'beans', icon: 'search', label: L('اكتشف', 'Discover') },
     {
       tab: 'community',
       icon: 'globe',
       label: 'BeanMora',
     },
-    { tab: 'brewFlow', icon: 'plus', label: L('تحضير', 'Brew') },
     { tab: 'account', icon: 'user', label: t.account },
   ];
   const columns = width >= 850 ? 4 : width >= 600 ? 3 : 2;
@@ -600,8 +598,8 @@ function Shell() {
   }, [coffees, savedIds, tab]);
   const homeActive = tab === 'home' && !detail && !recording;
   const socialPage = ['account', 'community', 'members', 'memberProfile', 'messages'].includes(tab);
-  const selectedNavTab = tab === 'home' || tab === 'brewFlow' || tab === 'account'
-    ? tab : socialPage ? 'community' : 'beans';
+  // Discover and Brew live on Home, so every library page keeps Home selected.
+  const selectedNavTab = tab === 'account' ? 'account' : socialPage ? 'community' : 'home';
   const extraLibraryItems: { id: Tab; label: string; compactLabel?: string; icon: IconName }[] = [
     {id:'assistant',label:L('خبير القهوة', 'Coffee expert'),icon:'comment'},
     {id:'capsules',label:L('الكبسولات', 'Capsules'),icon:'espresso'},

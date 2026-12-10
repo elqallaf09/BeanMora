@@ -878,8 +878,8 @@ for (const scenario of [
       name: "BeanMora",
       exact: true,
     });
-    const brew = page.getByRole("button", {
-      name: ar ? "تحضير" : "Brew",
+    const brew = page.getByTestId("bottom-navigation").getByRole("button", {
+      name: ar ? "حسابي" : "Account",
       exact: true,
     });
     const navBox = (await communityNav.boundingBox())!;

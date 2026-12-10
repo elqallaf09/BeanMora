@@ -1,7 +1,7 @@
 import { openCoffeeShortcut } from './navigation';
 import { setLanguage } from './settings';
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { openRecipeLibrary } from './navigation';
+import { openBrew, openDiscover, openRecipeLibrary } from './navigation';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -129,7 +129,7 @@ for (const locale of ['ar', 'en'] as const) {
     await page.getByRole('button', { name: coffeeName, exact: true }).click();
     await expect(page.getByRole('heading', { name: coffeeName })).toBeVisible();
     await page.getByRole('button', { name: locale === 'ar' ? 'رجوع' : 'Back', exact: true }).click();
-    await page.getByRole('button', { name: locale === 'ar' ? 'تحضير' : 'Brew', exact: true }).click();
+    await openBrew(page);
     await expect(page.getByRole('heading', { name: locale === 'ar' ? 'حضّر قهوتي' : 'Brew my coffee', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: (locale === 'ar' ? 'اختيار البن: ' : 'Choose coffee: ') + coffeeName, exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: locale === 'ar' ? 'ابدأ بهذه الوصفة' : 'Start this recipe', exact: true })).toBeVisible();
@@ -141,7 +141,7 @@ for (const locale of ['ar', 'en'] as const) {
     await page.getByRole('button', { name: locale === 'ar' ? 'رجوع' : 'Back', exact: true }).click();
     await expect(page.getByRole('heading', { name: locale === 'ar' ? recipe.title_ar : recipe.title, exact: true })).toBeVisible();
     await page.getByRole('button', { name: locale === 'ar' ? 'رجوع' : 'Back', exact: true }).click();
-    await page.getByRole('button', { name: locale === 'ar' ? 'اكتشف' : 'Discover', exact: true }).click();
+    await openDiscover(page);
     await expect(page.getByRole('button', { name: locale === 'ar' ? 'لك أنت' : 'For you', exact: true })).toHaveCount(0);
     await openCoffeeShortcut(page, locale === 'ar' ? 'البن المحفوظ' : 'Saved coffees');
     await expect(page.getByTestId('method-guide')).toHaveCount(0);

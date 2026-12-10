@@ -30,11 +30,11 @@ for (const width of [320, 390, 834]) test(`calm home preserves branding, navigat
   const bottom = page.getByTestId('bottom-navigation');
   await expect(bottom).toHaveCSS('background-color', 'rgb(243, 233, 220)');
   const homeLabel = bottom.getByText('الرئيسية', { exact: true });
-  const discoverLabel = bottom.getByText('اكتشف', { exact: true });
+  const accountLabel = bottom.getByText('حسابي', { exact: true });
   await expect(homeLabel).toHaveCSS('color', 'rgb(23, 107, 101)');
-  await expect(discoverLabel).toHaveCSS('color', 'rgb(107, 90, 77)');
-  await expect(bottom.getByRole('button')).toHaveCount(5);
-  expect(await bottom.getByRole('button').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label')))).toEqual(['الرئيسية', 'اكتشف', 'BeanMora', 'تحضير', 'حسابي']);
+  await expect(accountLabel).toHaveCSS('color', 'rgb(107, 90, 77)');
+  await expect(bottom.getByRole('button')).toHaveCount(3);
+  expect(await bottom.getByRole('button').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label')))).toEqual(['الرئيسية', 'BeanMora', 'حسابي']);
   const logo = bottom.getByRole('button', { name: 'BeanMora', exact: true });
   const box = await logo.boundingBox();
   expect(box!.x + box!.width / 2).toBeCloseTo(width / 2, 0);
@@ -43,8 +43,8 @@ for (const width of [320, 390, 834]) test(`calm home preserves branding, navigat
   // Decorative artwork must never intercept the real hero action.
   await page.getByTestId('home-hero').getByRole('button', { name: 'استكشف الآن', exact: true }).click();
   await expect(page.getByTestId('screen-beans')).toBeVisible();
-  await expect(homeLabel).toHaveCSS('color', 'rgb(107, 90, 77)');
-  await expect(discoverLabel).toHaveCSS('color', 'rgb(23, 107, 101)');
+  // Library pages open from Home, so Home stays selected.
+  await expect(homeLabel).toHaveCSS('color', 'rgb(23, 107, 101)');
   await bottom.getByRole('button', { name: 'الرئيسية', exact: true }).click();
   await page.getByTestId('home-library').scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('home-library.png') });
