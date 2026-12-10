@@ -54,7 +54,6 @@ export function RecipeDetail({
   const t = copy[locale];
   const { width } = useWindowDimensions();
   const desktop = Platform.OS === "web" && width >= 1024;
-  const manual = recipe.sourceBrew.manual;
   const waterMismatch = recipe.sourceBrew.pour_sum_matches_stated_water === false || (
     recipe.waterUnit === "g" && recipe.water != null && recipe.pours.length > 0 &&
     Math.abs(recipe.pours.reduce((sum, pour) => sum + pour.grams, 0) - recipe.water) > 0.1
@@ -229,22 +228,12 @@ export function RecipeDetail({
               {i18nUi("مجموع الصبات يختلف عن إجمالي المصدر؛ راجع الرابط قبل التحضير.", "Pour amounts differ from the source total. Check the source before brewing.")}
             </Txt>
           ) : null}
-          {recipe.incomplete ? (
-            <Txt style={styles.warning}>
-              {manual?.parameter_only_source
-                ? ar
-                  ? "المصدر ينشر مقادير التحضير دون إجراء تفصيلي."
-                  : i18nUi("المصدر ينشر مقادير التحضير دون إجراء تفصيلي.", "The source publishes brewing amounts without a full procedure.")
-                : ar
-                  ? "بعض التفاصيل غير منشورة؛ افتح المصدر قبل التحضير."
-                  : i18nUi("بعض التفاصيل غير منشورة؛ افتح المصدر قبل التحضير.", "Some details are not published; check the source before brewing.")}
-            </Txt>
-          ) : null}
         </View>
         <View testID="recipe-preparation" style={[s.section, desktop && s.column]}>
           {/* xBloom brews on the machine itself, so its recipes have no timer. */}
           {recipe.method !== "xbloom" ? <GuidedBrew key={recipe.id} recipe={recipe} record={record} /> : null}
-          <View testID="recipe-instructions" style={{ gap: 8 }}>
+          {/* A recipe without written steps shows no steps section at all. */}
+          {recipe.steps.length ? <View testID="recipe-instructions" style={{ gap: 8 }}>
             <Txt heading style={styles.subtitle}>
               {t.instructions}
             </Txt>
@@ -260,10 +249,8 @@ export function RecipeDetail({
                   <Txt>{step.description}</Txt>
                 </View>
               ))
-            ) : (
-              <Txt style={styles.warning}>{t.noSteps}</Txt>
-            )}
-          </View>
+            ) : null}
+          </View> : null}
         </View>
       </View>
       <View testID="recipe-secondary-details" style={s.section}>
