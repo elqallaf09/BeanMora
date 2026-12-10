@@ -326,12 +326,8 @@ export function RecipeCatalog({
                 </View>
               ) : null}
             </View>
-            {!universal ? <Txt style={styles.muted}>
-              {i18nUi(isXBloomHub
-                ? 'طحنة، حرارة وصبات — كل إعدادات كوبك في مكان واحد.'
-                : 'ابحث في المكتبة كاملة، وافتح كل وصفة لتفاصيلها ومصدرها.', isXBloomHub
-                ? 'Grind, temperature and pours, all ready to explore.'
-                : 'Search the full library and open a recipe for its details and sources.')}
+            {!universal && isXBloomHub ? <Txt style={styles.muted}>
+              {i18nUi('طحنة، حرارة وصبات — كل إعدادات كوبك في مكان واحد.', 'Grind, temperature and pours, all ready to explore.')}
             </Txt> : null}
             <View
               style={{
