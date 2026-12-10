@@ -199,6 +199,8 @@ function Shell() {
   const [addMenu, setAddMenu] = useState(false);
   const [equipmentToAdd,setEquipmentToAdd]=useState<EquipmentItem|null>(null);
   const [tab, setTab] = useState<Tab>('home');
+  // Pages for adding something open from elsewhere and show a back arrow instead of the brand.
+  const formPage = tab === 'addBean' || tab === 'addRecipe';
   const [method, setMethod] = useState<Method>();
   const [search, setSearch] = useState('');
   const [roastId, setRoastId] = useState<string | null>(null);
@@ -213,6 +215,7 @@ function Shell() {
     item: { ...detailSnapshot.item, ...detailSnapshot.item.localeContent?.[contentLocale(locale)] },
   } as Detail) : null, [detailSnapshot, locale]);
   const [parents, setParents] = useState<Detail[]>([]);
+  const previousTab = useRef<Tab | null>(null);
   const [equipmentCategory, setEquipmentCategory] = useState('all');
   const [recording, setRecording] = useState(false);
   const [measuredSeconds, setMeasuredSeconds] = useState<number>();
@@ -334,6 +337,7 @@ function Shell() {
   const detailCoffeeSaved = detail?.type === 'coffee' && savedIds.includes(detail.item.beanId ?? detail.item.id);
   function navigate(next: Tab, recipeMethod?: Method) {
     Keyboard.dismiss();
+    if (next !== tab) previousTab.current = tab;
     if (next !== 'account') loginReturn.current = null;
     setDetail(null);
     setParents([]);
@@ -379,6 +383,7 @@ function Shell() {
       setDetail(parents[parents.length - 1]);
       setParents((p) => p.slice(0, -1));
     } else if (detail) setDetail(null);
+    else if (formPage) navigate(previousTab.current && previousTab.current !== tab ? previousTab.current : 'home');
     else if (recipeCoffee) {
       openCoffee(recipeCoffee);
       setRecipeCoffee(null);
@@ -777,6 +782,13 @@ function Shell() {
                   }
                 />
               </>
+            ) : formPage ? (
+              // Add-a-coffee or add-a-recipe pages need a way back to where they were opened.
+              <>
+                <IconButton name="back" label={t.back} onPress={back} />
+                <View style={{ flex: 1 }} />
+                <IconButton name="gear" label={L('الإعدادات', 'Settings')} onPress={() => setSettingsOpen(true)} />
+              </>
             ) : (
               <>
                 <IconButton name="gear" label={L('الإعدادات', 'Settings')} onPress={() => setSettingsOpen(true)} />
@@ -835,6 +847,31 @@ function Shell() {
         ) : null}
         {/* The recipe list stays mounted (hidden) while a recipe is open, so
             going back returns to the same place in the list. */}
+        {configured && tab === 'roasters' && !recording ? (
+          <View style={detail ? { display: 'none' } : { flex: 1 }}>
+            <ScreenTransition>
+              <ScreenBoundary locale={locale} home={() => navigate('home')}>
+                <KeyboardAvoidingView
+                  testID={detail ? undefined : 'screen-roasters'}
+                  style={{ flex: 1 }}
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                  enabled={Platform.OS === 'ios' && !login}
+                >
+                  <RoasterDirectory
+                    userId={userId}
+                    login={() => requestLogin()}
+                    addCoffee={() => navigate('addBean')}
+                    coffees={data?.coffees ?? []}
+                    search={search}
+                    onSearchChange={setSearch}
+                    onScopeChange={openSearchScope}
+                    open={(item) => openDetail({ type: 'roaster', item })}
+                  />
+                </KeyboardAvoidingView>
+              </ScreenBoundary>
+            </ScreenTransition>
+          </View>
+        ) : null}
         {configured && tab === 'recipes' && !recording ? (
           <View style={detail ? { display: 'none' } : { flex: 1 }}>
             <ScreenTransition>
@@ -859,7 +896,7 @@ function Shell() {
             </ScreenTransition>
           </View>
         ) : null}
-        {(tab !== 'equipment' && tab !== 'recipes') || detail || recording || !configured ? (
+        {(tab !== 'equipment' && tab !== 'recipes' && tab !== 'roasters') || detail || recording || !configured ? (
         <ScreenTransition
           key={
             recording ? 'record' : detail ? detail.type + detail.item.id : tab
@@ -970,16 +1007,7 @@ function Shell() {
                   initialSection={roastSection}
                 />
               ) : tab === 'roasters' ? (
-                <RoasterDirectory
-                  userId={userId}
-                  login={() => requestLogin()}
-                  addCoffee={() => navigate('addBean')}
-                  coffees={data?.coffees ?? []}
-                  search={search}
-                  onSearchChange={setSearch}
-                  onScopeChange={openSearchScope}
-                  open={(item) => openDetail({ type: 'roaster', item })}
-                />
+                null
               ) : tab === 'savedRecipes' ? (
                 <RecipeShelf
                   recipes={shelf.recipes}
