@@ -883,7 +883,8 @@ for (const scenario of [
       exact: true,
     });
     const navBox = (await communityNav.boundingBox())!;
-    expect(Math.abs(navBox.x + navBox.width / 2 - width / 2)).toBeLessThan(1);
+    // Four tabs: BeanMora is the third slot, just past the centre.
+    expect(navBox.x + navBox.width / 2).toBeGreaterThan(width / 2);
     expect((await brew.boundingBox())!.x).toBeGreaterThan(navBox.x);
     expect(
       await page.evaluate(
