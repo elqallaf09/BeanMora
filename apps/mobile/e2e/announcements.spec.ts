@@ -1,53 +1,25 @@
 import { expect, test } from "@playwright/test";
 import { openSettings } from "./settings";
 
-test("a guest can read every announcement in order without enabling push", async ({
-  page,
-}) => {
-  const posts = [
-    {
-      id: "00000000-0000-4000-8000-000000000001",
-      seq: 1,
-      title: "أخبار بين مورا",
-      body: "أضفنا وصفة ترشيح جديدة.",
-      recipe_id: null,
-    },
-    {
-      id: "00000000-0000-4000-8000-000000000002",
-      seq: 2,
-      title: "الإعلان الثاني",
-      body: "تتوفر الآن وصفة أخرى.",
-      recipe_id: null,
-    },
-  ];
-  let registeredDevices = 0;
-  const cursors: number[] = [];
+test("opening and reloading the app does not fetch or display announcements", async ({ page }) => {
+  let feedRequests = 0;
   await page.route("https://mobilefixture.supabase.co/**", async (route) => {
-    const url = new URL(route.request().url());
-    let rows: typeof posts = [];
-    if (url.pathname.endsWith("/announcements")) {
-      const cursor = Number(url.searchParams.get("seq")?.replace("gt.", ""));
-      cursors.push(cursor);
-      rows = posts.filter((post) => post.seq > cursor).slice(0, 1);
+    if (new URL(route.request().url()).pathname.endsWith("/announcements")) {
+      feedRequests++;
+      await route.fulfill({ json: { id: "00000000-0000-4000-8000-000000000001", seq: 1, title: "أخبار بين مورا", body: "قهوة", recipe_id: null } });
+      return;
     }
-    if (/\/rpc\/sync_announcement_(installation|device)$/.test(url.pathname))
-      registeredDevices++;
-    await route.fulfill({ json: rows });
+    await route.fulfill({ json: [] });
   });
   await page.goto("/");
-  const read = page.getByRole("button", { name: "قراءة الإعلان" });
-  for (const post of posts) {
-    await expect(page.getByText(post.title, { exact: true })).toBeVisible();
-    await read.click();
-    await expect(page.getByText(post.body, { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "تم", exact: true }).click();
-  }
-  await expect(read).toHaveCount(0);
-  cursors.length = 0;
+  await openSettings(page);
   await page.reload();
-  await expect.poll(() => cursors).toContain(2);
-  await expect(read).toHaveCount(0);
-  expect(registeredDevices).toBe(0);
+  const panel = await openSettings(page);
+  await panel.getByRole("button", { name: "تم", exact: true }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByText("أخبار بين مورا", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "قراءة الإعلان" })).toHaveCount(0);
+  expect(feedRequests).toBe(0);
 });
 
 test("admin cancel sends nothing; a preview keeps the draft and confirm sends once", async ({

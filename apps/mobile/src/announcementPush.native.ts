@@ -97,7 +97,7 @@ export async function pairTestDevice(): Promise<string | null> {
   return token;
 }
 
-export function watchPush(opened: (id: string) => void, received: () => void) {
+export function watchPush(opened: (id: string) => void) {
   let disposed = false;
   const subscriptions: { remove(): void }[] = [];
   if (publicSupabase && !isRunningInExpoGo())
@@ -105,16 +105,12 @@ export function watchPush(opened: (id: string) => void, received: () => void) {
       .then((n) => {
         if (disposed) return;
         n.setNotificationHandler({
-          handleNotification: async (notification) => {
-            const isPreview =
-              notification.request.content.data?.announcementPreview === true;
-            return {
-              shouldShowBanner: isPreview,
-              shouldShowList: isPreview,
-              shouldPlaySound: isPreview,
-              shouldSetBadge: false,
-            };
-          },
+          handleNotification: async () => ({
+            shouldShowBanner: false,
+            shouldShowList: false,
+            shouldPlaySound: false,
+            shouldSetBadge: false,
+          }),
         });
         const handle = (response: NotificationResponse | null) => {
           const data = response?.notification.request.content.data;
@@ -130,7 +126,6 @@ export function watchPush(opened: (id: string) => void, received: () => void) {
         };
         subscriptions.push(
           n.addNotificationResponseReceivedListener(handle),
-          n.addNotificationReceivedListener(received),
           n.addPushTokenListener((token) => {
             void syncPush(undefined, token).catch(() => {});
           }),

@@ -20,6 +20,10 @@ function fixture(platform) {
   const pairings = [];
   const permissions = { granted: false, allow: false, failSync: false };
   const expo = {
+    setNotificationHandler: (handler) => { expo.handler = handler; },
+    addNotificationResponseReceivedListener: () => ({ remove() {} }),
+    addPushTokenListener: () => ({ remove() {} }),
+    getLastNotificationResponse: () => null,
     AndroidImportance: { DEFAULT: 3 },
     setNotificationChannelAsync: async () => {
       events.push("channel");
@@ -79,12 +83,25 @@ function fixture(platform) {
     events,
     changes,
     pairings,
+    watch: exports.watchPush,
+    expo,
     sync: exports.syncPush,
     pair: exports.pairTestDevice,
   };
 }
 
 for (const platform of ["ios", "android"]) {
+  test(platform + ": foreground broadcasts and previews stay silent", async () => {
+    const f = fixture(platform);
+    const stop = f.watch(() => assert.fail("Receipt must not navigate"));
+    await new Promise(setImmediate);
+    for (const data of [{ announcementId: "broadcast" }, { announcementPreview: true }]) {
+      assert.deepEqual(await f.expo.handler.handleNotification({ request: { content: { data } } }), {
+        shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false,
+      });
+    }
+    stop();
+  });
   test(
     platform +
       ": only an opted-in installation can pair its own token for previews",
