@@ -203,7 +203,11 @@ export type IconName =
   | 'star'
   | 'gear'
   | 'apple'
-  | 'google';
+  | 'google'
+  | 'send'
+  | 'mic'
+  | 'stop'
+  | 'compose';
 export function Icon({
   name,
   size = 24,
@@ -260,6 +264,10 @@ export function Icon({
       <Path d="M5 16c2-2 1-4 1-6a6 6 0 0 1 12 0c0 2-1 4 1 6l1 2H4ZM10 21h4M12 2v2" />
     ),
     back: <Path d="m15 4-8 8 8 8" />,
+    send: <Path d="M21 3 3 10.5l7 2.5 2.5 7L21 3ZM10 13l5-5" />,
+    mic: <><Rect x="9" y="2.5" width="6" height="12" rx="3" /><Path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-3.5 0h7" /></>,
+    stop: <Rect x="6" y="6" width="12" height="12" rx="2.5" />,
+    compose: <Path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4Z" />,
     arrow: <Path d="M3 12h18m-6-6 6 6-6 6" />,
     share: <Path d="M5 13v8h14v-8M12 16V3m-4 4 4-4 4 4" />,
     bean: (
