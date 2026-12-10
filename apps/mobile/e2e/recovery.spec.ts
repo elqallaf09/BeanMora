@@ -257,18 +257,20 @@ for (const width of [320, 768, 1536])
     await expect(
       detail.getByText(/Water:|Pour [123]|Jeed roastery|OMNI|Original/),
     ).toHaveCount(0);
+    // xBloom brews on the machine, so its recipe page has no timer.
     await expect(
       detail.getByRole('button', { name: 'ابدأ التحضير', exact: true }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     expect(await detail.evaluate((el) => el.scrollHeight)).toBeLessThan(
       width < 600 ? 1850 : 1450,
     );
     for (const name of ['عن الوصفة وإعدادات المصدر', 'دليل طريقة التحضير']) {
       await expect(detail.getByRole('button', { name, exact: true })).toHaveCount(0);
     }
-    for (const name of ['فتح الوصفة في xBloom', 'التعليقات', 'سجّل نتيجة تحضيري']) {
+    for (const name of ['فتح الوصفة في xBloom', 'التعليقات']) {
       await expect(detail.getByRole('button', { name, exact: true })).toBeVisible();
     }
+    await expect(detail.getByRole('button', { name: 'سجّل نتيجة تحضيري', exact: true })).toHaveCount(0);
     await noPageOverflow(page);
     expect(errors).toEqual([]);
   });

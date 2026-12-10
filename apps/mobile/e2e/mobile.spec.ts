@@ -136,10 +136,7 @@ for (const locale of ['ar', 'en'] as const) {
     await openRecipeLibrary(page, locale);
     await page.getByRole('button', { name: locale === 'ar' ? recipe.title_ar : recipe.title, exact: true }).click();
     await expect(page.getByText('A written test instruction')).toBeVisible();
-    await page.getByRole('button', { name: locale === 'ar' ? 'سجّل نتيجة تحضيري' : 'Record my brew', exact: true }).click();
-    await expect(page.getByLabel(locale === 'ar' ? 'البريد الإلكتروني' : 'Email', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: locale === 'ar' ? 'رجوع' : 'Back', exact: true }).click();
-    await expect(page.getByRole('heading', { name: locale === 'ar' ? recipe.title_ar : recipe.title, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: locale === 'ar' ? 'سجّل نتيجة تحضيري' : 'Record my brew', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: locale === 'ar' ? 'رجوع' : 'Back', exact: true }).click();
     await openDiscover(page);
     await expect(page.getByRole('button', { name: locale === 'ar' ? 'لك أنت' : 'For you', exact: true })).toHaveCount(0);

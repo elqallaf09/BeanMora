@@ -231,25 +231,6 @@ function authReply(route: Route, path: string) {
   if (path.endsWith('/user')) return reply(route, user);
   return null;
 }
-test('guest login returns to the chosen brew review without writing a result automatically', async ({ page }) => {
-  let writes = 0;
-  await page.route('https://mobilefixture.supabase.co/**', route => {
-    const path = new URL(route.request().url()).pathname;
-    const auth = authReply(route, path); if (auth) return auth;
-    if (route.request().method() === 'POST' && path.includes('record_brew')) writes++;
-    return reply(route, path.endsWith('/recipes') || path.endsWith('/rpc/search_public_recipes') ? [records[0]] : [], 200, 1);
-  });
-  await page.goto('/'); await openRecipeLibrary(page, 'ar');
-  await page.getByRole('button', { name: 'وصفة بومب 0', exact: true }).click();
-  await page.getByRole('button', { name: 'سجّل نتيجة تحضيري', exact: true }).click();
-  await page.getByRole('button', { name: 'رجوع', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'وصفة بومب 0', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'سجّل نتيجة تحضيري', exact: true }).click();
-  await signIn(page);
-  await expect(page.getByRole('heading', { name: 'كيف كان الكوب؟', exact: true })).toBeVisible();
-  expect(writes).toBe(0);
-});
-
 test('scanner shows the printed short year in Arabic and suppresses stale freshness advice', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-01T12:00:00Z'));
   let roastDate = '١ ديسمبر ٢٥';
