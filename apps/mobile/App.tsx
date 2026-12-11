@@ -1116,6 +1116,7 @@ function Shell() {
                 />
               ) : tab === 'home' ? (
                 <Home
+                  openRecipe={openRecipe}
                   openSection={openLibraryItem}
                   add={() => { Keyboard.dismiss(); setAddMenu(true); }}
                   search={openSearchScope}

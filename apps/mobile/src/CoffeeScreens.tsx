@@ -1,4 +1,5 @@
 import { SearchScopePicker, type SearchScope, type OpenSearchScope } from './SearchScopePicker';
+import { HomeLiveSearch } from './HomeLiveSearch';
 import { DetailColumns, detailStyles } from './DetailLayout';
 import { contentLocale } from './localeText';
 import { TabRail } from './TabRail';
@@ -274,6 +275,7 @@ export function Home({
   openSection,
   search,
   add,
+  openRecipe,
 }: {
   intro?: ReactNode;
   data: Bundle | null;
@@ -292,6 +294,7 @@ export function Home({
   openSection: (id: string) => void;
   search: OpenSearchScope;
   add: () => void;
+  openRecipe?: (item: RecipeItem) => void;
 }) {
   const locale = useContext(Language);
   const ar = locale === 'ar';
@@ -451,6 +454,9 @@ export function Home({
             ))}
           </View>
         ) : null}
+        {openRecipe ? <HomeLiveSearch query={query} scope={scope} recipes={data?.recipes ?? []} coffees={coffees}
+          openRecipe={item => { recent.add(query.trim()); openRecipe(item); }} openCoffee={item => { recent.add(query.trim()); openCoffee(item); }}
+          openRoaster={name => { recent.add(name); search('roasters', name); }} showAll={() => runSearch(query.trim())} /> : null}
         <SearchScopePicker value={scope} onChange={setScope} />
         <View
           testID="home-hero"

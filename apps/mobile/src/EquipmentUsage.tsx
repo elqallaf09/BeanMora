@@ -496,12 +496,6 @@ export function EquipmentUsage({ item }: { item: EquipmentItem }) {
           </Txt>
         </View>
       ))}
-      {item.sourceUrl ? (
-        <SourceLink
-          title={ar ? "الموديل لدى المصنع" : i18nUi("الموديل لدى المصنع", "Model at the manufacturer")}
-          url={item.sourceUrl}
-        />
-      ) : null}
       {kind === "capsule" ? (
         <SourceLink
           title={

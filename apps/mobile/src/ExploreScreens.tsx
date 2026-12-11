@@ -799,7 +799,7 @@ function guide(item: EquipmentItem, ar: boolean): Guide {
   return ar
     ? {
         intro:
-          'دليل عام لاختيار الأداة؛ مواصفات هذا الموديل موضحة في المصدر أدناه.',
+          'دليل عام لاختيار الأداة؛ راجع تعليمات المصنع لمواصفات هذا الموديل.',
         pros: [
           'اختيار إعدادات تتناسب مع أسلوب التحضير.',
           'إعادة التجربة وتعديل متغير واحد كل مرة.',
@@ -812,7 +812,7 @@ function guide(item: EquipmentItem, ar: boolean): Guide {
       }
     : {
         intro:
-          'A general selection guide; exact model specifications are available in the source below.',
+          'A general selection guide; see the manufacturer’s instructions for this model’s specifications.',
         pros: [
           'Choose settings for your brewing style.',
           'Repeat a brew and change one variable at a time.',
@@ -881,7 +881,6 @@ export function EquipmentDetail({
         <View style={[styles.card, detailStyles.card]}>
           <Txt heading style={detailStyles.heading}>{ar ? 'الاستخدام والعناية' : i18nUi('الاستخدام والعناية', 'Use and care')}</Txt>
           <Txt style={detailStyles.text}>{g.care}</Txt>
-          {item.sourceUrl ? <SourceLink compact title={ar ? 'مواصفات الأداة من المصدر' : i18nUi('مواصفات الأداة من المصدر', 'Manufacturer specifications')} url={item.sourceUrl} /> : null}
           {item.verifiedAt ? <Txt style={s.editorial}>{ar ? 'آخر تحقق من المصدر: ' : i18nUi('آخر تحقق من المصدر: ', 'Source checked: ')}{new Date(item.verifiedAt).toLocaleDateString(locale + '-u-nu-latn')}</Txt> : null}
           {reviewedSupportingSources(item).length ? <Disclosure title={ar ? 'مراجع المواصفات الإضافية' : i18nUi('مراجع المواصفات الإضافية', 'Supporting manufacturer sources')}>
             {reviewedSupportingSources(item).map((url, index) => <SourceLink key={url} compact title={(ar ? 'مرجع الشركة ' : i18nUi('مرجع الشركة ', 'Manufacturer reference ')) + (index + 1)} url={url} />)}
