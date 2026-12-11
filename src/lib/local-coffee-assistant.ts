@@ -200,8 +200,10 @@ function referenceText(matches: AssistantMatch[], ar: boolean, compare: boolean,
       if (grouped && steps.length) lines.push('', L('طريقة التحضير', 'How to brew'));
       if (!compare) for (const step of steps.slice(0, 12)) {
         if (!step || typeof step !== 'object') continue;
-        const english = String(step.description_en || step.description_ar || '').slice(0,600);
-        const arabic = String(step.description_ar || step.description_en || '').slice(0,600);
+        // The app no longer sends people to the source for the pouring pattern.
+        const note = /\s*(?:Check the original link for pouring pattern\.|راجع نمط الصب في رابط المصدر\.)\s*$/u;
+        const english = String(step.description_en || step.description_ar || '').slice(0,600).replace(note, '');
+        const arabic = String(step.description_ar || step.description_en || '').slice(0,600).replace(note, '');
         if (english.trim()) lines.push('• ' + L(arabic,english));
       }
       if (!compare && !steps.length) lines.push(L('خطوات هذه الوصفة غير منشورة؛ افتح المصدر.', 'Steps are not published for this recipe; open its source.'));

@@ -4,7 +4,7 @@ import { View } from './native';
 import appConfig from '../app.json';
 import { Txt, styles, useCopy } from './ui';
 
-export function AppVersion({ light = false, showCredit = false }: { light?: boolean; showCredit?: boolean }) {
+export function AppVersion({ light = false, showCredit = true }: { light?: boolean; showCredit?: boolean }) {
   const t = useCopy();
   return (
     <View style={{ gap: 4 }}>
@@ -14,7 +14,7 @@ export function AppVersion({ light = false, showCredit = false }: { light?: bool
       {showCredit ? (
         <View testID="app-version-credit">
           <Txt style={[styles.muted, { textAlign: 'center', writingDirection: 'ltr', fontSize: 12, lineHeight: 18 }, light && { color: '#FFFDF7' }]}>
-            powerd by M.Qallaf
+            Powered by M.Qallaf
           </Txt>
         </View>
       ) : null}

@@ -407,16 +407,16 @@ export function mapRecipe(
       }),
     steps: [...(row.steps ?? [])]
       .sort((a, z) => a.step_number - z.step_number)
-      .map((s) => ({
-        number: s.step_number,
-        ...localizeStep(
+      .map((s) => {
+        const step = localizeStep(
           (ar ? s.title_ar || s.title : s.title || s.title_ar) ?? '',
           (ar
             ? s.description_ar || s.description
             : s.description || s.description_ar) ?? '',
           locale,
-        ),
-      })),
+        );
+        return { number: s.step_number, ...step, description: withoutPourPatternNote(step.description) };
+      }),
   };
   if (includeTranslations) {
     const otherLocale = locale === 'ar' ? 'en' : 'ar';
@@ -898,4 +898,11 @@ export async function loadData(
       result.profile.successfulRecipeIds.push(a.recipe_id);
   }
   return result;
+}
+
+// Imported xBloom steps ended with "check the source link for the pouring
+// pattern"; the app no longer sends people away for it, in any language.
+const POUR_PATTERN_NOTE = /\s*(?:Check the original link for pouring pattern\.|راجع نمط الصب في رابط المصدر\.)\s*$/u;
+export function withoutPourPatternNote(text: string): string {
+  return text.replace(POUR_PATTERN_NOTE, '');
 }

@@ -488,11 +488,6 @@ export function AccountScreen({
                 ]}
               />
             </View>
-            {mode === 'login' && providers.includes('google') ? (
-              <View testID="login-provider-guidance"><Txt style={s.fieldHint}>
-                {L('حسابك عبر Google؟ تابع باستخدام Google، أو اضغط «تعيين أو استرجاع كلمة المرور» لإنشاء كلمة مرور خاصة بـBeanMora.', 'Google account? Continue with Google, or choose “Set or reset password” to create a BeanMora password.')}
-              </Txt></View>
-            ) : null}
             <Txt style={s.label}>{t.password}</Txt>
             <View style={s.field}>
               <Icon name="lock" size={21} color={colors.muted} />
