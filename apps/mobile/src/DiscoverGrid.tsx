@@ -224,7 +224,7 @@ export function DiscoverGrid({ userId, openPost, openRecipe, login }: { userId: 
       style={({ pressed }) => ({ position: 'absolute', bottom: 18, [ar ? 'left' : 'right']: 18, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5 })}>
       <Icon name="plus" size={26} color="#FFFFFF" />
     </Pressable>
-    {reels ? <ReelsViewer reels={reels.list} start={reels.start} userId={userId} close={() => setReels(null)} openComments={openPost} login={login} /> : null}
+    {reels ? <ReelsViewer reels={reels.list} start={reels.start} userId={userId} close={() => setReels(null)} login={login} /> : null}
     {composing && userId ? <PostComposer owner={userId} name={me.name} avatar={me.avatar} close={() => setComposing(false)} saved={() => { setComposing(false); void postSource.reload(); }} /> : null}
   </View>;
 }

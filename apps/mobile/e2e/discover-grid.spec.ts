@@ -59,7 +59,7 @@ test('Explore offers a + button; a guest is asked to sign in before sharing', as
   await expect(page.getByLabel('البريد الإلكتروني', { exact: true })).toBeVisible();
 });
 
-test('a video opens full screen like Reels: swipe, like asks a guest to sign in, comments open the post, share is there', async ({ page }) => {
+test('a video opens full screen like Reels: swipe, like asks a guest to sign in, comments open over the video, share is there', async ({ page }) => {
   const second = '44444444-4444-4444-8444-444444444444';
   const videos = [
     post(espresso, 'b', 'espresso', 'شوت إسبريسو', at(2), [{ url: 'storage://post-media/b/shot.webm', media_type: 'video' }]),
@@ -72,6 +72,7 @@ test('a video opens full screen like Reels: swipe, like asks a guest to sign in,
     if (p.startsWith('/storage/v1/object/sign/post-media/')) return json({ signedURL: '/object/sign/fixture/shot.webm?token=isolated' });
     if (p.endsWith('/rest/v1/posts')) return json(videos);
     if (p.endsWith('/rest/v1/post_likes')) return json([{ post_id: espresso }]);
+    if (p.endsWith('/rest/v1/comments') && new URL(r.request().url()).searchParams.get('select')?.includes('body')) return json([{ id: 'c1', user_id: 'a', parent_comment_id: null, body: 'شكلها لذيذة', created_at: new Date().toISOString() }]);
     if (p.endsWith('/rest/v1/comments')) return json([{ post_id: espresso }, { post_id: espresso }]);
     if (p.endsWith('/rest/v1/profiles')) return json([{ id: 'a', name: 'سارة', username: 'sara' }, { id: 'b', name: 'خالد', username: 'khalid' }]);
     return json([]);
@@ -93,7 +94,14 @@ test('a video opens full screen like Reels: swipe, like asks a guest to sign in,
   await viewer.getByTestId('reel').nth(1).scrollIntoViewIfNeeded();
   await expect(viewer.getByTestId('reel').nth(1)).toBeInViewport();
   await expect(viewer.getByTestId('reel').nth(1)).toContainText('صبّة بطيئة');
+  // Comments open over the video, like Instagram, without leaving it.
   await viewer.getByTestId('reel').nth(1).getByRole('button', { name: 'التعليقات', exact: true }).click();
-  await expect(viewer).toHaveCount(0);
-  await expect(page.getByText('صبّة بطيئة').first()).toBeVisible();
+  const sheet = viewer.getByTestId('reel-comments');
+  await expect(sheet).toBeVisible();
+  await expect(viewer).toBeVisible();
+  await expect(sheet.getByTestId('reel-comment')).toContainText('شكلها لذيذة');
+  await expect(sheet.getByRole('button', { name: 'إرسال التعليق', exact: true })).toBeDisabled();
+  await viewer.getByRole('button', { name: 'إغلاق التعليقات', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(viewer).toBeVisible();
 });
