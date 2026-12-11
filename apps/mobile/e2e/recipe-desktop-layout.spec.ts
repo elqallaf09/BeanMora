@@ -139,6 +139,22 @@ for (const [locale, width] of [['ar', 320], ['ar', 430], ['en', 390]] as const) 
   });
 }
 
+test('the brew share button sends the same message and BeanMora link as the header', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: async (payload: ShareData) => {
+      document.body.dataset.sharedSettings = payload.text;
+    } });
+  });
+  await openRecipe(page, 'ar', 390, { ...recipe, sources: [{ source_name: 'Fixture', source_url: 'https://example.com/source-page', data_confidence: 'official' }] });
+  await page.getByTestId('app-header').getByRole('button', { name: 'مشاركة', exact: true }).click();
+  const header = await page.locator('body').getAttribute('data-shared-settings');
+  expect(header).toContain('/recipe/');
+  expect(header).not.toContain('example.com');
+  await page.locator('body').evaluate(body => { delete body.dataset.sharedSettings; });
+  await page.getByTestId('guided-brew').getByRole('button', { name: 'مشاركة الوصفة والإعدادات', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-shared-settings', header!);
+});
+
 test('resize preserves a running brew and saving still works', async ({ page }) => {
   await page.clock.install();
   await openRecipe(page, 'ar', 1440);
