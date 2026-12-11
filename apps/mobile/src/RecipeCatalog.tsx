@@ -438,7 +438,7 @@ export function RecipeCatalog({
             ) : null}
             {!universal ? <>
               {method === 'xbloom' && libraryTotal !== null ? <Txt style={styles.muted}>{i18nUi('إجمالي وصفات xBloom: ', 'All xBloom recipes: ') + libraryTotal.toLocaleString('en-US') + (filters.servingStyle === 'cold_or_iced' ? i18nUi(' · المعروض: البارد والمثلج', ' · Showing cold & iced') : filters.servingStyle === 'hot' ? i18nUi(' · المعروض: الساخن', ' · Showing hot') : '')}</Txt> : null}
-              {method === 'xbloom' || (!method && !locked && !coffee) ? <XBloomPlanner openRecipe={open} coffees={scanCoffees} initialOpen={method === 'xbloom'} seed={xbloomSeed} /> : null}
+              {method === 'xbloom' || (!method && !locked && !coffee) ? <XBloomPlanner openRecipe={open} coffees={scanCoffees} seed={xbloomSeed} /> : null}
               {!coffee && method !== 'xbloom' ? <ScanCoffeeButton openRecipe={open} method={method} coffees={scanCoffees} /> : null}
               {!locked ? (
                 <MethodPicker
