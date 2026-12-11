@@ -233,7 +233,8 @@ export function Icon({
     pause: <><Path d="M8 5v14M16 5v14" /></>,
     sound: <><Path d="M4 9v6h4l5 4V5L8 9H4Z" /><Path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></>,
     mute: <><Path d="M4 9v6h4l5 4V5L8 9H4Z" /><Path d="m17 9.5 5 5M22 9.5l-5 5" /></>,
-    inbox: <><Path d="m4 4-2 10v6h20v-6L20 4H4Z" /><Path d="M2 14h6l2 3h4l2-3h6" /></>,
+    // Messages: a chat bubble holding a coffee bean, BeanMora's own mark for talking coffee.
+    inbox: <><Path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-4.5 3.5V17H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" /><Ellipse cx="12" cy="10.5" rx="3" ry="4.2" transform="rotate(-30 12 10.5)" /><Path d="M13.6 7.2c-1.6 1.2-1.7 3.4-3.2 6.6" /></>,
     story: <><Circle cx="12" cy="12" r="9" strokeDasharray="4 3" /><Rect x="6" y="8" width="12" height="9" rx="2" /><Circle cx="12" cy="12.5" r="2.5" /><Path d="m9 8 1-2h4l1 2" /></>,
     trash: <><Path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></>,
     comment: <Path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />,
