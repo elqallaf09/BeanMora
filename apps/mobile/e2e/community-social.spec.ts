@@ -675,7 +675,7 @@ test('own profile shows what is missing and adds equipment in one tap from a she
   await page.route('https://mobilefixture.supabase.co/rest/v1/user_bean_inventory*', r => r.fulfill({ contentType: 'application/json', body: '[]' }));
   await login(page);
   const setup = page.getByTestId('profile-setup');
-  await expect(setup).toContainText('0 of 4');
+  await expect(setup).toContainText('0 of 2');
   await setup.getByRole('button', { name: 'Add Your grinder and gear', exact: true }).click();
   const sheet = page.getByTestId('quick-add-sheet');
   await expect(sheet.getByLabel('Search by name', { exact: true })).toHaveAttribute('placeholder', 'Type the equipment name…');

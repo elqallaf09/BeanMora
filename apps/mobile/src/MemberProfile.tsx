@@ -687,8 +687,6 @@ export function MemberProfile({
       {own && userId ? (
         <ProfileSetup
           steps={[
-            { key: "photo", done: !!p.avatar_url, label: L("صورتك", "Your photo"), onPress: () => { setEditing(true); setNotice(""); } },
-            { key: "bio", done: !!p.bio?.trim(), label: L("نبذة عنك", "A short bio"), onPress: () => { setEditing(true); setNotice(""); } },
             { key: "equipment", done: (data.equipment?.length ?? 0) > 0, label: L("مطحنتك ومعداتك", "Your grinder and gear"), onPress: () => setQuickAdd("equipment") },
             { key: "beans", done: (data.beans?.length ?? 0) > 0, label: L("البن اللي عندك", "The coffee you have"), onPress: () => setQuickAdd("bean") },
           ]}
