@@ -858,9 +858,6 @@ export function EquipmentDetail({
       </View>
       <EquipmentUsage item={item} />
       <Txt style={detailStyles.text}>{g.intro}</Txt>
-      <Txt style={s.editorial}>{ar
-        ? 'دليل BeanMora · المميزات والسلبيات تقييم تحريري، وآراء المشتركين أدناه.'
-        : i18nUi('دليل BeanMora · المميزات والسلبيات تقييم تحريري، وآراء المشتركين أدناه.', 'BeanMora guide · Strengths and tradeoffs are editorial; member opinions appear below.')}</Txt>
       <DetailColumns minWidth={360} testID="equipment-pros-cons">
         {[{ title: ar ? 'المميزات' : i18nUi('المميزات', 'Strengths'), entries: g.pros, color: '#EAF0E7' },
           { title: ar ? 'السلبيات وما يجب مراعاته' : i18nUi('السلبيات وما يجب مراعاته', 'Tradeoffs'), entries: g.cons, color: '#F4EAE0' }].map(block =>
@@ -887,7 +884,8 @@ export function EquipmentDetail({
           </Disclosure> : null}
         </View>
       </DetailColumns>
-      {item.category !== 'grinder' ? <EquipmentBrewResources item={item} recipes={recipes} openRecipe={openRecipe} /> : null}
+      {/* A grinder or a scale has no brew method of its own: no brew guides or recipes. */}
+      {item.category !== 'grinder' && item.category !== 'scale' ? <EquipmentBrewResources item={item} recipes={recipes} openRecipe={openRecipe} /> : null}
       <EquipmentReviews key={item.id + (userId ?? 'guest')} modelId={item.id} userId={userId} login={login} />
     </ScrollView>
   );

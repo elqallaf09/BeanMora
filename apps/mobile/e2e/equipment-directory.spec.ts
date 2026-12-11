@@ -212,3 +212,21 @@ test('grinders show model facts and care without brewer recipes or preparation g
   await expect(detail.getByText('وصفات مناسبة لطريقة الأداة', { exact: true })).toBeVisible();
   await expect.poll(() => recipeReads).toContain('in.(espresso)');
 });
+
+test('scales show no brew guides, method recipes or editorial note', async ({ page }) => {
+  const scale = { ...models[0], name: 'Acaia Lunar 2021', category: 'scale', suitable_brew_methods: ['espresso', 'v60'] };
+  await page.route('https://mobilefixture.supabase.co/**', route => {
+    const url = new URL(route.request().url());
+    return route.fulfill({ json: url.pathname.endsWith('/equipment_models') ? [scale] : [] });
+  });
+  await page.goto('/');
+  await setLanguage(page, 'en');
+  await page.getByRole('button', { name: 'Equipment', exact: true }).click();
+  await page.getByRole('button', { name: scale.name, exact: true }).click();
+  await setLanguage(page, 'ar');
+  const detail = page.getByTestId('equipment-detail-scroll');
+  await expect(detail.getByText('الاستخدام والعناية', { exact: true })).toBeVisible();
+  await expect(detail.getByTestId('equipment-brew-guides')).toHaveCount(0);
+  await expect(detail.getByText('وصفات مناسبة لطريقة الأداة', { exact: true })).toHaveCount(0);
+  await expect(detail.getByText(/دليل BeanMora/)).toHaveCount(0);
+});
