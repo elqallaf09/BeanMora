@@ -4,7 +4,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from './native';
 import { BrewLoader } from './BrewLoader';
-import { Action, Field, Language, Txt, colors, styles } from './ui';
+import { Action, Field, IconButton, Language, Txt, colors, styles } from './ui';
 import type { CoffeeItem, RecipeItem } from './data';
 import type { Method } from './core/engine';
 import { contentLocale } from './localeText';
@@ -23,7 +23,9 @@ import { CoffeeLabelCropper } from './CoffeeLabelCropper';
 import { inventoryLabelFields, readInventoryLabel, type InventoryLabel } from './inventoryLabel';
 import { RecipeVisual } from './RecipeVisual';
 
-export function ScanCoffeeButton({ openRecipe, coffees = [], method, model = 'all', serving = '', cup, onMatches, onInvent }: {
+export function ScanCoffeeButton({ openRecipe, coffees = [], method, model = 'all', serving = '', cup, onMatches, onInvent, icon = false }: {
+  /** A camera icon for a search field instead of the full-width button. */
+  icon?: boolean;
   openRecipe: (recipe: RecipeItem) => void; coffees?: CoffeeItem[]; method?: Method; model?: XBloomModel; serving?: LabelServing; cup?: 'Omni' | 'xPod';
   /** Hand every close match to a recipe generator instead of opening one. */
   onMatches?: (recipes: RecipeItem[], coffeeName: string) => void;
@@ -34,7 +36,8 @@ export function ScanCoffeeButton({ openRecipe, coffees = [], method, model = 'al
   const ar = useContext(Language) === 'ar';
   const [visible, setVisible] = useState(false);
   return <>
-    <Action title={ar ? 'صوّر البن واختر الوصفة' : i18nUi('صوّر البن واختر الوصفة', 'Scan coffee for a recipe')} onPress={() => setVisible(true)} />
+    {icon ? <IconButton name="camera" label={i18nUi('صوّر كيس البن', 'Scan a coffee bag')} onPress={() => setVisible(true)} />
+      : <Action title={ar ? 'صوّر البن واختر الوصفة' : i18nUi('صوّر البن واختر الوصفة', 'Scan coffee for a recipe')} onPress={() => setVisible(true)} />}
     {visible ? <CoffeeLabelScanner coffees={coffees} method={method} model={model} initialServing={serving} cup={cup} close={() => setVisible(false)}
       openRecipe={recipe => { setVisible(false); openRecipe(recipe); }}
       onMatches={onMatches ? (recipes, name) => { setVisible(false); onMatches(recipes, name); } : undefined}

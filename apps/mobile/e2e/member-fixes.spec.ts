@@ -391,6 +391,7 @@ test("adding catalog gear shows its photo in my equipment and account collection
     page.getByRole("img", { name: model.name, exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Account", exact: true }).click();
+  await page.getByTestId("profile-sections").getByRole("button", { name: "Equipment", exact: true }).click();
   await expect(
     page
       .getByTestId("member-profile")

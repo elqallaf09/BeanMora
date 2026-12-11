@@ -4,7 +4,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { randomUUID } from 'expo-crypto';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Image, Platform, Pressable, View } from './native';
+import { Image, Platform, Pressable, View, useWindowDimensions } from './native';
 import { prepareStoryPhoto } from './storyPhoto';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Language, Txt, colors, styles } from './ui';
@@ -42,14 +42,19 @@ export async function chooseSocialMedia(type: 'image' | 'video', camera = false)
   return { id: randomUUID(), uri: asset.uri, bytes, type, ...format, ...(frames ? { frames } : {}) };
 }
 
-export function SocialMediaView({ source, type, label }: { source: string; type: 'image' | 'video'; label: string }) {
+/** `feed` shows the media edge to edge in a post, like Instagram: square photos, 4:5 videos. */
+export function SocialMediaView({ source, type, label, feed = false }: { source: string; type: 'image' | 'video'; label: string; feed?: boolean }) {
+  const { width } = useWindowDimensions();
+  const side = Math.min(width, 560);
   const i18nUi = useLabels();
   const url = useContentMedia(source);
   const ar = useContext(Language) === 'ar';
   if (!url) return <Txt style={styles.muted}>{ar ? 'جارٍ تحميل الوسائط…' : i18nUi('جارٍ تحميل الوسائط…', 'Loading media…')}</Txt>;
+  if (feed) return type === 'video' ? <Video key={url} url={url} label={label} height={Math.round(side * 1.25)} />
+    : <Image source={{ uri: url }} accessibilityLabel={label} resizeMode="cover" style={{ width: '100%', height: side, backgroundColor: colors.cream }} />;
   return type === 'video' ? <Video key={url} url={url} label={label} /> : <Image source={{ uri: url }} accessibilityLabel={label} resizeMode="contain" style={{ width: '100%', height: 260, borderRadius: 14, backgroundColor: colors.cream }} />;
 }
-function Video({ url, label }: { url: string; label: string }) {
+function Video({ url, label, height }: { url: string; label: string; height?: number }) {
   const i18nUi = useLabels();
   const player = useVideoPlayer(url);
   const ar = useContext(Language) === 'ar';
@@ -61,7 +66,7 @@ function Video({ url, label }: { url: string; label: string }) {
     if (event.status === 'error' && !retried.current) { retried.current = true; void player.replaceAsync(url).catch(() => setFailed(true)); return; }
     setFailed(event.status === 'error');
   }); return () => listener.remove(); }, [player, url]);
-  return <View accessibilityLabel={label} style={{ gap: 6 }}><VideoView accessibilityLabel={label} player={player} nativeControls contentFit="contain" style={{ width: '100%', height: 260, borderRadius: 14 }} />{failed ? <Txt accessibilityRole="alert" style={styles.error}>{ar ? 'تعذّر تشغيل الفيديو على هذا الجهاز.' : i18nUi('تعذّر تشغيل الفيديو على هذا الجهاز.', 'This video could not be played on this device.')}</Txt> : null}</View>;
+  return <View accessibilityLabel={label} style={{ gap: 6 }}><VideoView accessibilityLabel={label} player={player} nativeControls contentFit={height ? 'cover' : 'contain'} style={{ width: '100%', height: height ?? 260, borderRadius: height ? 0 : 14 }} />{failed ? <Txt accessibilityRole="alert" style={styles.error}>{ar ? 'تعذّر تشغيل الفيديو على هذا الجهاز.' : i18nUi('تعذّر تشغيل الفيديو على هذا الجهاز.', 'This video could not be played on this device.')}</Txt> : null}</View>;
 }
 export function MediaIcon({ type, camera, color }: { type: 'image' | 'video'; camera: boolean; color: string }) {
   const { dark } = useTheme();

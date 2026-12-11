@@ -50,7 +50,8 @@ for (const width of [320, 430, 834]) test(`home actions open destinations after 
   }).toBeLessThan(2);
   await page.getByTestId('brew-method-espresso').click();
   await expect(page.getByTestId('screen-recipes')).toBeVisible();
-  await expect.poll(() => queries.at(-1)?.p_method).toBe('espresso');
+  // An empty method tab also asks which other methods have recipes, so the method query is not always last.
+  await expect.poll(() => queries.some(q => q.p_method === 'espresso')).toBe(true);
   await expect(page.getByTestId('home-scroll')).toHaveCount(0);
   await settleScreen(page, 'screen-recipes');
   await page.screenshot({ path: info.outputPath('espresso-recipes.png'), animations: 'disabled' });

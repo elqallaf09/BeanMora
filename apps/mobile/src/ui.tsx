@@ -211,7 +211,8 @@ export type IconName =
   | 'send'
   | 'mic'
   | 'stop'
-  | 'compose';
+  | 'compose'
+  | 'camera';
 export function Icon({
   name,
   size = 24,
@@ -230,6 +231,7 @@ export function Icon({
     capsule: <><Ellipse cx="12" cy="5" rx="9" ry="2.5" /><Path d="M4 6l3 14q5 3 10 0l3-14M8 9l1.5 9M16 9l-1.5 9" /></>,
     roaster: <><Rect x="3" y="8" width="18" height="13" rx="3" /><Circle cx="12" cy="14" r="4" /><Path d="M8 5V2m4 3V1m4 4V2M5 21v2m14-2v2" /></>,
     close: <Path d="m6 6 12 12M18 6 6 18" />,
+    camera: <><Path d="m8 6 1.2-2.2h5.6L16 6h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" /><Circle cx="12" cy="13" r="3.6" /></>,
     pause: <><Path d="M8 5v14M16 5v14" /></>,
     sound: <><Path d="M4 9v6h4l5 4V5L8 9H4Z" /><Path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></>,
     mute: <><Path d="M4 9v6h4l5 4V5L8 9H4Z" /><Path d="m17 9.5 5 5M22 9.5l-5 5" /></>,
