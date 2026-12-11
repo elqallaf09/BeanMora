@@ -63,7 +63,9 @@ test('suggested serving style is labelled in results and recipe detail', async (
   await chooseEnglish(page);
   await openRecipeLibrary(page, 'en');
   await page.getByRole('button', { name: 'Serving: Hot', exact: true }).click();
-  await expect(page.getByText('Hot · Suggested', { exact: true }).filter({ visible: true })).toBeVisible();
+  const servingIcon = page.getByTestId('recipe-serving-icon').filter({ visible: true }).first();
+  await expect(servingIcon).toHaveAttribute('aria-label', 'Hot');
+  await expect(servingIcon).toContainText('Suggested');
   await page.getByRole('button', { name: suggested.title, exact: true }).click();
   await expect(page.getByText('Serving style is suggested from the preparation method; the publisher did not specify it.', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText('18 g', { exact: true }).filter({ visible: true })).toBeVisible();
