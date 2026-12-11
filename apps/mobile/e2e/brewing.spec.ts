@@ -159,9 +159,12 @@ for (const width of [320, 390, 1536]) {
     await page.getByLabel('جرعة البن للحساب (g)').fill('20');
     // Freeze time before starting so the stopwatch and its display ticks share a baseline.
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    // The timer card draws the brew: a dripper for pour-over, ready before starting.
+    await expect(page.getByTestId('brew-animation').filter({ visible: true })).toContainText('جاهز');
     await page.getByRole('button', { name: 'ابدأ التحضير', exact: true }).click();
     await expect(page.getByRole('button', { name: 'إيقاف مؤقت', exact: true })).toBeVisible();
     await page.clock.runFor(65000);
+    await expect(page.getByTestId('brew-animation').filter({ visible: true })).not.toContainText('جاهز');
     await expect(page.getByTestId('brew-elapsed')).toHaveText('1:05');
     await page.getByRole('button', { name: 'إيقاف مؤقت', exact: true }).click();
     await page.clock.fastForward(10000);
