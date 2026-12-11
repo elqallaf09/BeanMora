@@ -3287,5 +3287,15 @@
   "jam": "果酱",
   "Read bag details": "读取咖啡袋信息",
   "Photograph the roast date and net weight. Review the values in My Bags before saving.": "请拍摄烘焙日期和净重，保存前在“我的咖啡袋”中核对。",
-  "Could not read the roast date or weight. Take a closer photo or enter them manually.": "未能读取烘焙日期或净重。请靠近一些重新拍摄，或手动输入。"
+  "Could not read the roast date or weight. Take a closer photo or enter them manually.": "未能读取烘焙日期或净重。请靠近一些重新拍摄，或手动输入。",
+  "Commented on your post": "评论了你的帖子",
+  "Replied to your comment": "回复了你的评论",
+  "Sent you a private message": "给你发了一条私信",
+  "Receive message, comment and reply notifications on this device?": "在此设备上接收私信、评论和回复通知吗？",
+  "Enable activity notifications": "开启互动通知",
+  "Turn off activity notifications": "关闭互动通知",
+  "Turn off announcement notifications": "关闭公告通知",
+  "Mark displayed as read": "将显示的通知标为已读",
+  "member": "成员",
+  "Messages and comments": "私信和评论"
 }

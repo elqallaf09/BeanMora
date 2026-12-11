@@ -3287,5 +3287,15 @@
   "jam": "ジャム",
   "Read bag details": "袋の情報を読み取る",
   "Photograph the roast date and net weight. Review the values in My Bags before saving.": "焙煎日と内容量を撮影してください。保存する前に「マイバッグ」で値を確認してください。",
-  "Could not read the roast date or weight. Take a closer photo or enter them manually.": "焙煎日や内容量を読み取れませんでした。近くから撮影するか、手動で入力してください。"
+  "Could not read the roast date or weight. Take a closer photo or enter them manually.": "焙煎日や内容量を読み取れませんでした。近くから撮影するか、手動で入力してください。",
+  "Commented on your post": "あなたの投稿にコメントしました",
+  "Replied to your comment": "あなたのコメントに返信しました",
+  "Sent you a private message": "あなたにメッセージを送りました",
+  "Receive message, comment and reply notifications on this device?": "この端末でメッセージ、コメント、返信の通知を受け取りますか？",
+  "Enable activity notifications": "交流の通知をオンにする",
+  "Turn off activity notifications": "交流の通知をオフにする",
+  "Turn off announcement notifications": "お知らせ通知をオフにする",
+  "Mark displayed as read": "表示中の通知を既読にする",
+  "member": "メンバー",
+  "Messages and comments": "メッセージとコメント"
 }

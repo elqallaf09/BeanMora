@@ -776,7 +776,7 @@ test("two members reply to the intended commenter and keep the thread after relo
     await friendPost.getByLabel("Write a comment").fill("Thank you!");
     await friendPost.getByRole("button", { name: "Send reply" }).click();
     await expect(friendPost.getByText("@owner Thank you!", { exact: true })).toBeVisible();
-    expect(comments[2]).toMatchObject({ parent_comment_id: comments[0].id, user_id: other });
+    expect(comments[2]).toMatchObject({ parent_comment_id: comments[0].id, reply_to_comment_id: comments[1].id, user_id: other });
   } finally {
     await friendContext.close();
   }

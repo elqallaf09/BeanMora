@@ -3287,5 +3287,15 @@
   "jam": "confiture",
   "Read bag details": "Lire les informations du paquet",
   "Photograph the roast date and net weight. Review the values in My Bags before saving.": "Photographiez la date de torréfaction et le poids net. Vérifiez les valeurs dans Mes cafés avant de les enregistrer.",
-  "Could not read the roast date or weight. Take a closer photo or enter them manually.": "Impossible de lire la date de torréfaction ou le poids. Photographiez l’étiquette de plus près ou saisissez ces valeurs."
+  "Could not read the roast date or weight. Take a closer photo or enter them manually.": "Impossible de lire la date de torréfaction ou le poids. Photographiez l’étiquette de plus près ou saisissez ces valeurs.",
+  "Commented on your post": "A commenté votre publication",
+  "Replied to your comment": "A répondu à votre commentaire",
+  "Sent you a private message": "Vous a envoyé un message privé",
+  "Receive message, comment and reply notifications on this device?": "Recevoir les notifications de messages, commentaires et réponses sur cet appareil ?",
+  "Enable activity notifications": "Activer les notifications d’activité",
+  "Turn off activity notifications": "Désactiver les notifications d’activité",
+  "Turn off announcement notifications": "Désactiver les notifications d’annonces",
+  "Mark displayed as read": "Marquer les notifications affichées comme lues",
+  "member": "membre",
+  "Messages and comments": "Messages et commentaires"
 }

@@ -686,3 +686,50 @@ test('own profile shows what is missing and adds equipment in one tap from a she
   await sheet.getByRole('tab', { name: 'Coffee', exact: true }).click();
   await expect(sheet.getByLabel('Search by name', { exact: true })).toHaveValue('');
 });
+
+test('phone bell routes private messages and both kinds of post activity and clears unread badges', async ({ page }) => {
+  const f = await fixture(page);
+  f.messages.push({ id: galleryId, conversation_id: thread, sender_id: other, kind: 'text',
+    body: 'A private coffee question', created_at: date(), expires_at: tomorrow() });
+  const items = ['direct_message', 'comment', 'reply'].map((type, index) => ({
+    id: [legacyPost, privatePost, galleryId][index], type, is_read: false, actor_id: other,
+    entity_type: index ? 'post' : 'conversation', entity_id: index ? ownPost : thread, created_at: date(),
+  }));
+  await page.route('https://mobilefixture.supabase.co/rest/v1/**', async r => {
+    const req = r.request(), url = new URL(req.url());
+    if (url.pathname.endsWith('/unread_activity_counts')) {
+      const unread = items.filter(row => !row.is_read);
+      return r.fulfill({ json: { total: unread.length, messages: unread.filter(n => n.type === 'direct_message').length } });
+    }
+    if (url.pathname.endsWith('/direct_conversations') && url.searchParams.get('id') === 'eq.' + thread)
+      return r.fulfill({ json: { id: thread, user_a: uid, user_b: other } });
+    if (!url.pathname.endsWith('/notifications')) return r.fallback();
+    expect(url.searchParams.get('user_id')).toBe('eq.' + uid);
+    if (req.method() === 'GET') return r.fulfill({ json: items });
+    expect(req.method()).toBe('PATCH');
+    expect(req.postDataJSON()).toEqual({ is_read: true });
+    for (const item of items) {
+      if (url.searchParams.get('id')?.includes(item.id) || url.searchParams.get('entity_id') === 'eq.' + item.entity_id)
+        item.is_read = true;
+    }
+    return r.fulfill({ status: 204 });
+  });
+  await login(page);
+  const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+  await expect(bell).toBeInViewport();
+  await expect(page.getByTestId('bell-unread')).toHaveText('3');
+  await expect(page.getByTestId('inbox-unread')).toHaveText('1');
+  await bell.click();
+  await expect(page.getByText('A private coffee question', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: /@friend .*Sent you a private message/ }).click();
+  await expect(page.getByText('A private coffee question', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('inbox-unread')).toHaveCount(0);
+  await expect(page.getByTestId('bell-unread')).toHaveText('2');
+  for (const label of [/@friend .*Commented on your post/, /@friend .*Replied to your comment/]) {
+    await bell.click();
+    await page.getByRole('button', { name: label }).click();
+    await expect(page.getByTestId('post-comments-' + ownPost)).toContainText('A test coffee comment');
+  }
+  await expect(page.getByTestId('bell-unread')).toHaveCount(0);
+  expect(items.every(n => n.is_read)).toBe(true);
+});

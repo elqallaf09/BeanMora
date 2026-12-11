@@ -12,7 +12,9 @@ import { memberDirectory, type MemberIdentity } from './core/member-social';
 import { startDirect, sendDirect, editDirect, deleteDirect, type DirectConversation, type DirectMessage } from './core/community-social';
 import { RecordVoice, VoicePlayback, type VoiceDraft } from './VoiceMessage';
 
-export function DirectMessages({ owner, recipient, sharedPost, login, openPost, openMember }: {
+export function DirectMessages({ owner, initialThread, onRead, recipient, sharedPost, login, openPost, openMember }: {
+  initialThread?: { id: string; person: MemberIdentity } | null;
+  onRead?: () => void;
   owner: string | null; recipient?: MemberIdentity | null; sharedPost?: string | null;
   login: () => void; openPost: (id: string) => void; openMember: (username: string) => void;
 }) {
@@ -22,7 +24,7 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
   const [latest, setLatest] = useState<Record<string, Pick<DirectMessage, 'conversation_id' | 'sender_id' | 'kind' | 'body' | 'created_at'>>>({});
   const [memberMenu, setMemberMenu] = useState(false);
   const thread = useRef<ScrollView>(null);
-  const [selected, setSelected] = useState<{ id: string; person: MemberIdentity } | null>(null);
+  const [selected, setSelected] = useState<{ id: string; person: MemberIdentity } | null>(initialThread ?? null);
   const [messages, setMessages] = useState<DirectMessage[]>([]), [offset, setOffset] = useState(0), [more, setMore] = useState(false);
   const [query, setQuery] = useState(''), [people, setPeople] = useState<MemberIdentity[]>([]), [compose, setCompose] = useState(Boolean(sharedPost));
   const [body, setBody] = useState(''), [voice, setVoice] = useState<VoiceDraft | null>(null), [postToShare, setPostToShare] = useState(sharedPost ?? null);
@@ -75,6 +77,7 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
   useEffect(() => {
     if (!selected || !owner || !supabase) return;
     const db = supabase; let active = true, loading = false;
+    let acknowledged = '';
     const load = async () => {
       if (loading || AppState.currentState !== 'active') return;
       loading = true;
@@ -84,13 +87,25 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
           db.rpc('can_direct_message', { p_recipient: selected.person.id }),
         ]);
         if (result.error) throw result.error;
-        if (active) { setMessages(((result.data ?? []) as DirectMessage[]).reverse()); setMore((result.data?.length ?? 0) === offset + 50); setAllowed(permission.data === true); }
+        if (!active || AppState.currentState !== 'active') return;
+        const items = (result.data ?? []) as DirectMessage[];
+        setMessages([...items].reverse());
+        setMore(items.length === offset + 50);
+        setAllowed(permission.data === true);
+        // A message arriving during the read must stay unread until it is displayed.
+        const incoming = items.find(item => item.sender_id !== owner);
+        if (incoming && incoming.id !== acknowledged) {
+          const { error } = await db.from('notifications').update({ is_read: true })
+            .eq('user_id', owner).eq('type', 'direct_message').eq('entity_id', selected.id)
+            .eq('is_read', false).lte('created_at', incoming.created_at);
+          if (active && !error) { acknowledged = incoming.id; onRead?.(); }
+        }
       } catch { if (active) fail(); } finally { loading = false; }
     };
     void load(); const timer = setInterval(() => void load(), 5000);
     const listener = AppState.addEventListener('change', status => { if (status === 'active') void load(); });
     return () => { active = false; clearInterval(timer); listener.remove(); };
-  }, [selected, owner, offset, revision]);
+  }, [selected, owner, offset, revision, onRead]);
   async function send() {
     if (!owner || !supabase || !selected || sending.current || recording || !allowed) return;
     sending.current = true; setBusy(true); setError('');

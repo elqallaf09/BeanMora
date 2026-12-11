@@ -57,6 +57,7 @@ export function ReelComments({ postId, author, userId, login, close, counted }: 
     if (!body || body === handle || body.length > 2000 || busy || !supabase) return;
     setBusy(true); setError('');
     const { error: failed } = await supabase.from('comments').insert({ user_id: userId, post_id: postId, recipe_id: null,
+      ...(reply?.parent_comment_id ? { reply_to_comment_id: reply.id } : {}),
       parent_comment_id: reply ? reply.parent_comment_id ?? reply.id : null, body, content_language: ar ? 'ar' : 'en', is_hidden: false });
     setBusy(false);
     if (failed) { setError(T('تعذّر إرسال التعليق. حاول مرة أخرى.', 'Could not send the comment. Try again.')); return; }

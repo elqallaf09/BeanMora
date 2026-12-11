@@ -15,6 +15,7 @@ type AnyRow = any;
 const TYPE_ICON: Record<string, LucideIcon> = {
   like: Heart,
   comment: MessageCircle,
+  direct_message: MessageCircle,
   reply: MessageCircle,
   follow: UserPlus,
   recipe_save: Sparkles,
@@ -30,6 +31,7 @@ const TYPE_ICON: Record<string, LucideIcon> = {
 const TYPE_KEY: Record<string, string> = {
   like: "notificationsPage.typeLike",
   comment: "notificationsPage.typeComment",
+  direct_message: "notificationsPage.typeDirectMessage",
   reply: "notificationsPage.typeReply",
   follow: "notificationsPage.typeFollow",
   recipe_save: "notificationsPage.typeRecipeSave",
@@ -46,7 +48,7 @@ function targetHref(n: AnyRow): string {
   if (n.entity_type === "recipe" && n.entity_id) return `/recipes/${n.entity_id}`;
   if (n.entity_type === "post" && n.entity_id) return `/community/${n.entity_id}`;
   if (n.entity_type === "profile" && n.actor?.username) return `/profile/${n.actor.username}`;
-  if (n.type === "follow" && n.actor?.username) return `/profile/${n.actor.username}`;
+  if ((n.type === "follow" || n.type === "direct_message") && n.actor?.username) return `/profile/${n.actor.username}`;
   if (n.entity_type === "xbloom_sync_job") return "/xbloom";
   if (n.entity_type === "roasted_product" && n.entity_id) return `/products/${n.entity_id}`;
   return "/community";
@@ -67,7 +69,7 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
 
   const { data: notificationsRaw } = await supabase
     .from("notifications")
-    .select("id, type, entity_type, entity_id, is_read, created_at, actor:profiles(name, username, avatar_url)")
+    .select("id, type, entity_type, entity_id, is_read, created_at, actor:profiles!notifications_actor_id_fkey(name, username, avatar_url)")
     .eq("user_id", user!.id)
     .order("created_at", { ascending: false })
     .limit(50);
