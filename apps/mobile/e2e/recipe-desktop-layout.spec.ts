@@ -130,9 +130,10 @@ for (const [locale, width] of [['ar', 320], ['ar', 430], ['en', 390]] as const) 
     await expectNoOverflow(page);
     await page.getByTestId('app-header').getByRole('button', { name: locale === 'ar' ? 'مشاركة' : 'Share', exact: true }).click();
     const text = await page.locator('body').getAttribute('data-shared-settings');
-    for (const value of [locale === 'ar' ? recipe.title_ar : recipe.title, '20 g', '160 ml', '37', '90°C', '150 g', '60 ml', '3 ml/s', source]) {
+    for (const value of [locale === 'ar' ? recipe.title_ar : recipe.title, '20 g', '160 ml', '37', '90°C', '150 g', '60 ml', '3 ml/s']) {
       expect(text).toContain(value);
     }
+    expect(text).not.toContain(source);
     expect(text).toContain(locale === 'ar' ? 'الثلج: 150 g' : 'Ice: 150 g');
     expect(text).not.toContain('—');
   });

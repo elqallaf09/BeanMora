@@ -256,19 +256,13 @@ export function RecipeDetail({
         </View>
       </View>
       <View testID="recipe-secondary-details" style={s.section}>
-        {convertibleToXBloom(recipe) ? <XBloomConversion recipe={recipe} sourceUrl={primary?.url} openRecipe={openRecipe} /> : null}
-        {primary && !convertibleToXBloom(recipe) ? (
+        {convertibleToXBloom(recipe) ? <XBloomConversion recipe={recipe} openRecipe={openRecipe} /> : null}
+        {/* Source pages are not linked from the recipe; only an official xBloom
+            recipe keeps its button, since it opens the recipe in the xBloom app. */}
+        {primary && !convertibleToXBloom(recipe) && isXBloomRecipeUrl(primary.url) && !recipe.sourceBrew.adapted ? (
           <SourceLink
             variant="primary"
-            title={
-              isXBloomRecipeUrl(primary.url) && !recipe.sourceBrew.adapted
-                ? ar
-                  ? "فتح الوصفة في xBloom"
-                  : i18nUi("فتح الوصفة في xBloom", "Open recipe in xBloom")
-                : ar
-                  ? "فتح مصدر الوصفة"
-                  : i18nUi("فتح مصدر الوصفة", "Open recipe source")
-            }
+            title={ar ? "فتح الوصفة في xBloom" : i18nUi("فتح الوصفة في xBloom", "Open recipe in xBloom")}
             url={primary.url}
           />
         ) : null}

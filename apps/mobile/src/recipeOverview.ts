@@ -5,7 +5,6 @@ import { localeLabel, type Locale } from './localeText';
 import { doseLabel, manualRecipeFacts, temperatureLabel, timeLabel, waterLabel } from './manualBrew';
 import { withReviewedXBloomTemperatures } from './reviewedXBloomTemperatures';
 import { isXBloomRecipeUrl } from './xbloomRecipeUrl';
-import { safeUrl } from './guards';
 
 export interface RecipeOverviewFact { icon: IconName; label: string; value: string }
 
@@ -62,7 +61,6 @@ export function recipeShareMessage(stored: RecipeItem, locale: Locale) {
       if (settings.length) lines.push(localeLabel(locale, 'صبة', 'Pour') + ' ' + (index + 1) + ': ' + settings.join(' · '));
     });
   }
-  const url = safeUrl(preferredRecipeSource(recipe)?.url);
-  if (url) lines.push(url);
+  // Only the app's own link is shared (added by the caller), not the source page.
   return lines.join('\n');
 }
