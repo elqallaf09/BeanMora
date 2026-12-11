@@ -158,8 +158,9 @@ test('xBloom planner applies machine and cup choices and opens the selected sour
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'xBloom', exact: true }).first().click();
+  // The generator stays closed until the person opens it.
+  await page.getByTestId('xbloom-planner').getByRole('button', { name: 'اصنع وصفة xBloom لبنّك', exact: true }).click();
   const planner = page.getByTestId('xbloom-planner');
-  // The generator is open by default on the xBloom tab.
   await planner.getByLabel('اسم البن أو المحمصة (اختياري)', { exact: true }).fill('فراولة');
   // The generator always ends with a recipe built from published ones.
   // Each choice is one line; its questions open in a bottom sheet.
@@ -210,6 +211,8 @@ test('a search with no published match hands the coffee to the generator, which 
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'xBloom', exact: true }).first().click();
+  // The generator stays closed until the person opens it.
+  await page.getByTestId('xbloom-planner').getByRole('button', { name: 'اصنع وصفة xBloom لبنّك', exact: true }).click();
   // A note with too few published recipes is invented on top of the general base, and says so.
   await page.getByTestId('xbloom-planner').getByRole('button', { name: 'الإيحاء: بدون', exact: true }).click();
   await page.getByTestId('xbloom-sheet').getByRole('button', { name: 'جوز الهند', exact: true }).click();
@@ -245,6 +248,8 @@ test('a scanned bag with no published recipe nearby still gets a recipe from its
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'xBloom', exact: true }).first().click();
+  // The generator stays closed until the person opens it.
+  await page.getByTestId('xbloom-planner').getByRole('button', { name: 'اصنع وصفة xBloom لبنّك', exact: true }).click();
   const planner = page.getByTestId('xbloom-planner');
   await planner.getByRole('button', { name: 'صوّر البن واختر الوصفة', exact: true }).click();
   const panel = page.getByTestId('coffee-label-scanner');
@@ -279,6 +284,8 @@ test('Yemen is suggested for Yemeni Haraz, can be overridden, and reaches recipe
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'xBloom', exact: true }).first().click();
+  // The generator stays closed until the person opens it.
+  await page.getByTestId('xbloom-planner').getByRole('button', { name: 'اصنع وصفة xBloom لبنّك', exact: true }).click();
   const planner = page.getByTestId('xbloom-planner'), sheet = page.getByTestId('xbloom-sheet');
   await planner.getByLabel('اسم البن أو المحمصة (اختياري)', { exact: true }).fill('يمني حراز');
   await planner.getByRole('button', { name: 'المنشأ: اليمن', exact: true }).click();

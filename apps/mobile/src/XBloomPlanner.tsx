@@ -234,7 +234,7 @@ export function XBloomPlanner({ openRecipe, coffees = [], onDraft, initialOpen =
   const none = L('بدون', 'None');
   const closeSheet = () => setSheet('');
   return <Disclosure title={onDraft ? L('أنشئ وصفة xBloom لبنّك', 'Create an xBloom recipe for your coffee') : L('اصنع وصفة xBloom لبنّك', 'Make an xBloom recipe for your coffee')}
-    testID="xbloom-planner" initial={initialOpen} openSignal={seed?.nonce} remember={onDraft ? undefined : "xbloom-planner"}>
+    testID="xbloom-planner" initial={initialOpen} openSignal={seed?.nonce} >
     <Field label={L('اسم البن أو المحمصة (اختياري)', 'Coffee or roaster (optional)')} value={p.coffee} onChangeText={v => change('coffee', v)} maxLength={160} />
     <ScanCoffeeButton method="xbloom" coffees={coffees} openRecipe={choose} model={p.model} serving={p.serving} cup={p.cup} onMatches={(recipes, name) => generate(recipes, name || p.coffee)} onInvent={inventFromBag} />
     <View style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 16, paddingHorizontal: 12, backgroundColor: colors.paper }}>

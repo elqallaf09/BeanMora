@@ -10,7 +10,7 @@ const recipe = {
   pours: [], steps: [], sources: [], equipment: [],
 };
 
-test('the xBloom maker stays closed after visiting a recipe; the header shortcut opens it again', async ({ page }) => {
+test('the xBloom maker is closed until opened, and closed again after visiting a recipe or coming back', async ({ page }) => {
   await page.route('https://mobilefixture.supabase.co/**', route => {
     const url = new URL(route.request().url());
     const recipes = url.pathname.endsWith('/recipes') || url.pathname.endsWith('/rpc/search_public_recipes');
@@ -22,14 +22,13 @@ test('the xBloom maker stays closed after visiting a recipe; the header shortcut
   const shortcut = page.getByTestId('app-header').getByRole('button', { name: 'صانع وصفات xBloom', exact: true });
   await shortcut.click();
   const maker = page.getByTestId('xbloom-planner').getByRole('button', { name: 'اصنع وصفة xBloom لبنّك', exact: true });
-  await expect(maker).toContainText('−');
-  await maker.click();
   await expect(maker).toContainText('+');
+  await maker.click();
+  await expect(maker).toContainText('−');
   await page.getByRole('button', { name: recipe.title_ar, exact: true }).first().click();
   await expect(page.getByTestId('recipe-detail')).toBeVisible();
   await page.getByRole('button', { name: 'رجوع', exact: true }).click();
-  await expect(maker).toContainText('+');
   await page.getByTestId('bottom-navigation').getByRole('button', { name: 'الرئيسية', exact: true }).click();
   await shortcut.click();
-  await expect(maker).toContainText('−');
+  await expect(maker).toContainText('+');
 });
