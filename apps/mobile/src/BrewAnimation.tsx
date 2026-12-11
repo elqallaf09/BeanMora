@@ -1,8 +1,8 @@
 import { useContext, useEffect, useRef } from 'react';
-import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { Animated, Easing, View } from './native';
 import { formatTime } from './manualBrew';
-import { pourState, type Pour } from './brewAnimationModel';
+import { pourState, type Pour, type PourMotion } from './brewAnimationModel';
 export { animationKind } from './brewAnimationModel';
 import { Language, Txt, useLabels } from './ui';
 
@@ -29,11 +29,52 @@ function Drop({ active, x, top, fall, delay = 0, color = '#7A3E22FF', width = 5 
     transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, fall] }) }] }} />;
 }
 
+
+const MOTION_STEPS = 48;
+function motionPoints(motion: PourMotion) {
+  return Array.from({ length: MOTION_STEPS + 1 }, (_, i) => {
+    const f = i / MOTION_STEPS;
+    const turns = motion === 'spiral' ? 2.5 : motion === 'center' ? 3 : 2;
+    const r = motion === 'spiral' ? 0.12 + f * 0.72 : motion === 'circles' ? 0.5 : motion === 'edges' ? 0.82 : 0.1;
+    const a = f * turns * Math.PI * 2;
+    return { x: Math.cos(a) * r, y: Math.sin(a) * r };
+  });
+}
+export function motionLabel(motion: PourMotion, T: (a: string, e: string) => string) {
+  return motion === 'spiral' ? T('بحركة حلزونية من المنتصف للخارج', 'In a spiral, center outward')
+    : motion === 'circles' ? T('بحركة دائرية', 'In circles')
+    : motion === 'edges' ? T('على الأطراف', 'Around the edges') : T('في المنتصف', 'In the center');
+}
+/** The bed seen from above, with a dot tracing where the kettle should go. */
+function PourGuide({ motion, active }: { motion: PourMotion; active: boolean }) {
+  const t = useLoop(true, motion === 'center' ? 1800 : 3200);
+  const pts = motionPoints(motion), R = 30, input = pts.map((_, i) => i / MOTION_STEPS);
+  const path = pts.map((p, i) => (i ? 'L' : 'M') + (R + p.x * R).toFixed(1) + ' ' + (R + p.y * R).toFixed(1)).join(' ');
+  return <View testID="pour-guide" style={{ width: R * 2, height: R * 2, opacity: active ? 1 : 0.55 }}>
+    <Svg width={R * 2} height={R * 2}>
+      <Circle cx={R} cy={R} r={R - 1} fill="#6B3A22" stroke="#FFFFFF59" strokeWidth={1.5} />
+      <Path d={path} fill="none" stroke="#9FD8E6" strokeOpacity={0.45} strokeWidth={1.5} strokeDasharray="3 3" />
+    </Svg>
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: R - 5, top: R - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: '#9FD8E6FF',
+      transform: [
+        { translateX: t.interpolate({ inputRange: input, outputRange: pts.map(p => p.x * R) }) },
+        { translateY: t.interpolate({ inputRange: input, outputRange: pts.map(p => p.y * R) }) },
+      ] }} />
+  </View>;
+}
+
+function Ice({ coffeeTop }: { coffeeTop: number }) {
+  const cubes = [[70, 236, -12], [96, 240, 8], [122, 234, -4], [140, 242, 14]];
+  return <G>{cubes.map(([x, y, r], i) => <Rect key={i} x={x} y={y} width={18} height={18} rx={4} transform={`rotate(${r} ${x + 9} ${y + 9})`}
+    fill={y < coffeeTop ? '#E8F6FA99' : '#E8F6FA4D'} stroke="#FFFFFFB3" strokeWidth={1} />)}</G>;
+}
+
 /** The brew timer drawn as the brew itself: an espresso cup filling under the
  * portafilter, or a dripper with the kettle pouring each of the recipe's pours. */
-export function BrewAnimation({ kind, seconds, running, target, pours, water, yieldGrams }: {
+export function BrewAnimation({ kind, seconds, running, target, pours, water, yieldGrams, motions = {}, ice = null }: {
   kind: 'espresso' | 'pour'; seconds: number; running: boolean; target: number | null;
   pours: Pour[]; water: number | null; yieldGrams: number | null;
+  motions?: Record<number, PourMotion>; ice?: { grams: string | null } | null;
 }) {
   const i18nUi = useLabels();
   const ar = useContext(Language) === 'ar';
@@ -89,6 +130,12 @@ export function BrewAnimation({ kind, seconds, running, target, pours, water, yi
   }
   if (done) { title = T('الوقت الإرشادي انتهى', 'Guide time reached'); line = ''; }
   if (seconds === 0 && !running) { title = T('جاهز', 'Ready'); line = state.timed.length ? T('ابدأ مع أول صبة', 'Start with the first pour') : ''; }
+  // The current pour's motion, or the next one's while waiting, when the recipe states it.
+  const guided = state.current !== null && state.current >= 0 ? state.timed[state.current] : !done ? state.next : null;
+  const motion = guided ? motions[guided.number] ?? null : null;
+  if (motion && running && state.current !== null && state.current >= 0) line = T('اسكب الآن · ', 'Pour now · ') + motionLabel(motion, T);
+  const iceLine = ice && seconds === 0 && !running
+    ? (ice.grams ? T('ضع ', 'Put ') + ice.grams + T(' g ثلج في الوعاء', ' g of ice in the server') : T('ضع الثلج في الوعاء', 'Put the ice in the server')) : '';
   return <View testID="brew-animation" style={{ alignItems: 'center', gap: 4 }}>
     <View style={{ width: 220, height: 230 }}>
       {pouring ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 104, width: 6, height: 92, borderRadius: 3, backgroundColor: '#9FD8E6CC' }} /> : null}
@@ -102,11 +149,19 @@ export function BrewAnimation({ kind, seconds, running, target, pours, water, yi
         </G>
         <Rect x={70} y={186} width={80} height={8} rx={3} fill="#C9B9A6" />
         <Path d="M58 200h104v52q0 10-10 10h-84q-10 0-10-10z" fill="#FFFFFF1A" stroke="#FFFFFF73" strokeWidth={2} />
-        <G clipPath="url(#bm-server)"><Rect x={56} y={cupTop} width={108} height={70} fill="#5B2E1A" /></G>
+        <G clipPath="url(#bm-server)">
+          <Rect x={56} y={cupTop} width={108} height={70} fill={ice ? '#5B2E1AE6' : '#5B2E1A'} />
+          {ice ? <Ice coffeeTop={cupTop} /> : null}
+        </G>
       </Svg>
       <Drop active={running && drained > 2 && !done} x={108} top={146} fall={40} width={4} />
+      {motion ? <View style={{ position: 'absolute', top: 100, [ar ? 'left' : 'right']: -8, alignItems: 'center', gap: 2 }}>
+        <PourGuide motion={motion} active={pouring} />
+        <Txt style={{ color: '#EADFD2FF', fontSize: 10 }}>{T('من فوق', 'From above')}</Txt>
+      </View> : null}
     </View>
     <Txt style={{ color: '#FFFFFFFF', fontWeight: '700', textAlign: 'center' }}>{title}</Txt>
     {line ? <Txt style={{ color: '#EADFD2FF', fontSize: 12, textAlign: 'center' }}>{line}</Txt> : null}
+    {iceLine ? <Txt style={{ color: '#9FD8E6FF', fontSize: 12, textAlign: 'center' }}>{iceLine}</Txt> : null}
   </View>;
 }
