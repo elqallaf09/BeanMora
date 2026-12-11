@@ -10,6 +10,7 @@ export type PushState = "new" | "off" | "on" | "denied" | "unavailable";
 const projectId = appConfig.expo.extra.eas.projectId;
 const preference = "announcements.opt-in." + projectId;
 const tokenKey = "announcements.token." + projectId;
+const ownerKey = tokenKey + ".account";
 let pending: Promise<unknown> = Promise.resolve();
 
 async function synchronize(
@@ -20,6 +21,28 @@ async function synchronize(
   if (choice) await SecureStore.setItemAsync(preference, choice);
   const desired = choice ?? (await SecureStore.getItemAsync(preference));
   const previous = await SecureStore.getItemAsync(tokenKey);
+  const rotatingKey = tokenKey + ".previous";
+  const priorRotation = await SecureStore.getItemAsync(rotatingKey);
+  const proofKey = tokenKey + ".proof";
+  let proof = await SecureStore.getItemAsync(proofKey);
+  const session = (await supabase?.auth.getSession())?.data.session;
+  const account = session && !session.user.is_anonymous ? session.user.id : "guest";
+  const previousAccount = await SecureStore.getItemAsync(ownerKey);
+  const apply = async (old: string | null, next: string | null) => {
+    const { error } = await publicSupabase!.rpc("sync_announcement_installation", {
+      p_previous: old, p_token: next, p_platform: Platform.OS, p_proof: proof,
+    });
+    if (error) throw error;
+  };
+
+  // Unlink the old account and its queued private pushes before requesting an
+  // Expo token. Older installs have no account marker and are reconciled once.
+  if (previousAccount !== account) {
+    for (const old of new Set([previous, priorRotation])) {
+      if (old) await apply(old, null);
+    }
+    await SecureStore.setItemAsync(ownerKey, account);
+  }
   let token: string | null = null;
   let state: PushState = desired ? "off" : "new";
   if (desired === "on") {
@@ -41,35 +64,24 @@ async function synchronize(
   if (token || previous) {
     // Remember the new token before sending: a server commit can outlive a
     // dropped connection. Keep the previous token through a rotation as well.
-    const rotatingKey = tokenKey + ".previous";
     if (previous && token && previous !== token)
       await SecureStore.setItemAsync(rotatingKey, previous);
     if (token && token !== previous)
       await SecureStore.setItemAsync(tokenKey, token);
     const rotating = await SecureStore.getItemAsync(rotatingKey);
-    const proofKey = tokenKey + ".proof";
-    let proof = await SecureStore.getItemAsync(proofKey);
     if (!proof) {
       proof = randomUUID();
       await SecureStore.setItemAsync(proofKey, proof);
     }
-    const apply = async (old: string | null, next: string | null) => {
-      const { error } = await publicSupabase!.rpc(
-        "sync_announcement_installation",
-        {
-          p_previous: old,
-          p_token: next,
-          p_platform: Platform.OS,
-          p_proof: proof,
-        },
-      );
-      if (error) throw error;
-    };
     await apply(rotating ?? previous, token);
     if (!token && rotating && previous !== rotating)
       await apply(previous, null);
     if (!token) await SecureStore.deleteItemAsync(tokenKey);
     if (rotating) await SecureStore.deleteItemAsync(rotatingKey);
+    if (token && account !== "guest" && supabase) {
+      const { error } = await supabase.rpc("register_admin_alert_device", { p_token: token, p_proof: proof });
+      if (error) throw error;
+    }
   }
   return state;
 }
@@ -95,20 +107,6 @@ export async function pairTestDevice(): Promise<string | null> {
   });
   if (error) throw error;
   return token;
-}
-
-/** An admin's phone also receives "a member added a coffee / roastery".
- * The server ignores members who are not admins. */
-export async function registerAdminAlerts(): Promise<boolean> {
-  if (!supabase) return false;
-  const { data: auth } = await supabase.auth.getSession();
-  if (!auth.session || auth.session.user.is_anonymous) return false;
-  const token = await SecureStore.getItemAsync(tokenKey);
-  const proof = await SecureStore.getItemAsync(tokenKey + ".proof");
-  if (!token || !proof) return false;
-  const { data, error } = await supabase.rpc("register_admin_alert_device", { p_token: token, p_proof: proof });
-  if (error) throw error;
-  return data === true;
 }
 
 export function watchPush(opened: (id: string) => void) {

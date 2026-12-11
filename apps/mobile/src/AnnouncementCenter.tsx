@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "./native";
 import { publicSupabase, supabase } from "./client";
-import { registerAdminAlerts, syncPush, watchPush } from "./announcementPush";
+import { syncPush, watchPush } from "./announcementPush";
 
 export function AnnouncementCenter({
   visible,
@@ -31,10 +31,10 @@ export function AnnouncementCenter({
       if (active && tap === latestTap && data?.recipe_id) setRecipe(data.recipe_id);
     });
     const refreshSubscription = () => {
-      void syncPush().then(state => (state === "on" ? registerAdminAlerts() : false)).catch(() => {});
+      void syncPush().catch(() => {});
     };
-    // Signing in on this phone may make it an admin's phone.
-    const signIn = supabase?.auth.onAuthStateChange(event => { if (event === "SIGNED_IN") refreshSubscription(); });
+    // Reconcile both entering and leaving an administrator account.
+    const signIn = supabase?.auth.onAuthStateChange(event => { if (event === "SIGNED_IN" || event === "SIGNED_OUT") refreshSubscription(); });
     refreshSubscription();
     const focus = AppState.addEventListener("change", (state) => {
       if (state === "active") refreshSubscription();

@@ -18,6 +18,8 @@ function fixture(platform) {
   const events = [];
   const changes = [];
   const pairings = [];
+  const account = { id: null };
+  const adminTokens = new Set();
   const permissions = { granted: false, allow: false, failSync: false };
   const expo = {
     setNotificationHandler: (handler) => { expo.handler = handler; },
@@ -55,7 +57,12 @@ function fixture(platform) {
     "expo-notifications": expo,
     "./client": {
       supabase: {
+        auth: { getSession: async () => ({ data: { session: account.id ? { user: { id: account.id } } : null } }) },
         rpc: async (method, args) => {
+          if (method === "register_admin_alert_device") {
+            if (account.id === "admin") adminTokens.add(args.p_token);
+            return { data: account.id === "admin", error: null };
+          }
           assert.equal(method, "pair_announcement_test_device");
           pairings.push(args);
           return { error: null };
@@ -66,6 +73,7 @@ function fixture(platform) {
           assert.equal(method, "sync_announcement_installation");
           assert.equal(args.p_proof, "install-proof");
           changes.push([args.p_previous, args.p_token, args.p_platform]);
+          if (!permissions.failSync && args.p_previous !== args.p_token) adminTokens.delete(args.p_previous);
           return { error: permissions.failSync ? new Error("offline") : null };
         },
       },
@@ -79,7 +87,7 @@ function fixture(platform) {
     return modules[id];
   }, exports);
   return {
-    permissions,
+    permissions, account, adminTokens,
     events,
     changes,
     pairings,
@@ -91,6 +99,26 @@ function fixture(platform) {
 }
 
 for (const platform of ["ios", "android"]) {
+  for (const next of [null, "member"]) {
+    test(platform + ": changing admin session to " + next + " removes private pushes but keeps opt-in", async () => {
+      const f = fixture(platform);
+      f.account.id = "admin";
+      f.permissions.allow = true;
+      await f.sync("on");
+      assert.ok(f.adminTokens.has("initial-token"));
+      f.account.id = next;
+      f.permissions.failSync = true;
+      await assert.rejects(f.sync(), /offline/);
+      f.permissions.failSync = false;
+      assert.equal(await f.sync(), "on");
+      assert.equal(f.adminTokens.size, 0);
+      assert.deepEqual(f.changes.slice(-2), [
+        ["initial-token", null, platform],
+        ["initial-token", "initial-token", platform],
+      ]);
+      assert.equal(f.events.filter(event => event === "prompt").length, 1);
+    });
+  }
   test(platform + ": foreground broadcasts and previews stay silent", async () => {
     const f = fixture(platform);
     const stop = f.watch(() => assert.fail("Receipt must not navigate"));
