@@ -2,9 +2,10 @@ import { useLabels } from './ui';
 import { useContext, useEffect, useState } from 'react';
 import { AppState, Share, View } from './native';
 import type { RecipeItem } from './data';
+import { shareUrl } from './shareLinks';
+import { recipeShareMessage } from './recipeOverview';
 import { numberInput } from './guards';
 import {
-  doseLabel,
   elapsedMs,
   emptyClock,
   formatTime,
@@ -73,37 +74,20 @@ export function GuidedBrew({
   }
   async function share() {
     try {
-      await Share.share({
-        message: [
-          recipe.title,
-          changed
-            ? ar
-              ? 'كمية محسوبة من الوصفة'
-              : i18nUi('كمية محسوبة من الوصفة', 'Calculated batch adaptation')
-            : ar
-              ? 'مقادير المصدر'
-              : i18nUi('مقادير المصدر', 'Source recipe'),
-          `${ar ? 'البن' : i18nUi('البن', 'Coffee')}: ${changed ? `${numberInput(dose, locale)} g` : doseLabel(recipe)}`,
-          `${recipe.method === 'espresso' ? (ar ? 'الناتج' : i18nUi('الناتج', 'Yield')) : ar ? 'ماء التحضير' : i18nUi('ماء التحضير', 'Brew water')}: ${changed && recipe.water ? `${Math.round(recipe.water * (factor ?? 1) * 10) / 10} ${recipe.waterUnit}` : i18nUi(waterLabel(recipe,true),waterLabel(recipe,false))}`,
-          `${ar ? 'الوقت الإرشادي' : i18nUi('الوقت الإرشادي', 'Guide time')}: ${i18nUi(timeLabel(recipe,true),timeLabel(recipe,false))}`,
-          manual?.example_pours
-            ? ar
-              ? 'الصبات مثال ضمن نطاق المصدر.'
-              : i18nUi('الصبات مثال ضمن نطاق المصدر.', 'Pours are an example within source ranges.')
-            : null,
-          ar ? manual?.pour_note_ar : manual?.pour_note,
-          ...pours.map(
-            (p) =>
-              `${p.at !== null ? formatTime(p.at) : '—'} · +${p.grams} g · ${ar ? 'الميزان' : i18nUi('الميزان', 'scale')} ${p.cumulative} g`,
-          ),
-          recipe.sourceBrew.pours?.length
-            ? JSON.stringify(recipe.sourceBrew)
-            : null,
-          recipe.sources[0]?.url,
-        ]
-          .filter(Boolean)
-          .join('\n'),
-      });
+      // Same message and the same BeanMora link as the header share button;
+      // a calculated batch only swaps in its own amounts.
+      const link = shareUrl('recipe', recipe.id);
+      const body = changed ? [
+        recipe.title,
+        ar ? 'كمية محسوبة من الوصفة' : i18nUi('كمية محسوبة من الوصفة', 'Calculated batch adaptation'),
+        `${ar ? 'البن' : i18nUi('البن', 'Coffee')}: ${numberInput(dose, locale)} g`,
+        `${recipe.method === 'espresso' ? (ar ? 'الناتج' : i18nUi('الناتج', 'Yield')) : ar ? 'ماء التحضير' : i18nUi('ماء التحضير', 'Brew water')}: ${recipe.water ? `${Math.round(recipe.water * (factor ?? 1) * 10) / 10} ${recipe.waterUnit}` : i18nUi(waterLabel(recipe,true),waterLabel(recipe,false))}`,
+        ...pours.map(
+          (p) =>
+            `${p.at !== null ? formatTime(p.at) : '—'} · +${p.grams} g · ${ar ? 'الميزان' : i18nUi('الميزان', 'scale')} ${p.cumulative} g`,
+        ),
+      ].join('\n') : recipeShareMessage(recipe, locale);
+      await Share.share({ message: [body, link].filter(Boolean).join('\n\n') });
       setShareError(false);
     } catch {
       setShareError(true);
