@@ -29,6 +29,7 @@ import { ProfileCover } from "./ProfileCover";
 import { recordGuestView } from "./core/guest-views";
 import { ViewInsights } from "./ViewInsights";
 import { CommunityScreen } from "./CommunityScreen";
+import { PostLayoutSwitch, ProfilePostGrid } from "./ProfilePostGrid";
 import type { CoffeeItem, RecipeItem } from "./data";
 import { PillButton } from "./PillButton";
 import { SelectionMenu } from "./SelectionMenu";
@@ -250,6 +251,8 @@ export function MemberProfile({
     [tab, setTab] = useState("equipment"),
     [editing, setEditing] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
+  const [postGrid, setPostGrid] = useState(true);
+  const [gridPost, setGridPost] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [draft, setDraft] = useState({
     name: "",
@@ -955,8 +958,23 @@ export function MemberProfile({
             </Txt>
           ) : null}
           {tab === "posts" ? (
+            <PostLayoutSwitch grid={postGrid} setGrid={(grid) => { setGridPost(null); setPostGrid(grid); }} />
+          ) : null}
+          {tab === "posts" && postGrid && !gridPost ? (
+            <ProfilePostGrid authorId={p.id} userId={userId} open={setGridPost} />
+          ) : null}
+          {tab === "posts" && postGrid && gridPost ? (
+            <PillButton
+              compact
+              icon="back"
+              title={L("رجوع إلى الشبكة", "Back to grid", "グリッドに戻る")}
+              onPress={() => setGridPost(null)}
+            />
+          ) : null}
+          {tab === "posts" && (!postGrid || gridPost) ? (
             <CommunityScreen
-              key={p.id}
+              key={p.id + (gridPost ?? "")}
+              postId={postGrid ? gridPost : null}
               embedded
               authorId={p.id}
               userId={userId}
