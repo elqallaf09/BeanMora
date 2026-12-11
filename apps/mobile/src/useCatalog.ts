@@ -31,6 +31,8 @@ export function useCatalog(
   const [automaticRevision, setAutomaticRevision] = useState(0);
   const lastAttempt = useRef(Date.now());
   const pending = useRef(false);
+  const staleRef = useRef(false);
+  staleRef.current = bundle?.stale ?? false;
   useEffect(() => {
     let previous = AppState.currentState;
     const listener = AppState.addEventListener('change', (next) => {
@@ -38,7 +40,8 @@ export function useCatalog(
         next === 'active' &&
         previous !== 'active' &&
         !pending.current &&
-        Date.now() - lastAttempt.current >= 5 * 60_000
+        // A failed refresh retries as soon as the app comes back; a good one waits 5 minutes.
+        Date.now() - lastAttempt.current >= (staleRef.current ? 15_000 : 5 * 60_000)
       ) {
         lastAttempt.current = Date.now();
         setAutomaticRevision((value) => value + 1);

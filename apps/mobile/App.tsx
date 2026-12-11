@@ -680,7 +680,8 @@ function Shell() {
           <IconButton name="more" label={L('اختصارات القهوة', 'Coffee shortcuts')} onPress={() => { Keyboard.dismiss(); setLibraryMenu(true); }} />
         </View>
       ) : null}
-      {configured && !login && (data?.stale || (!data && !refreshing)) ? (
+      {/* Cached data shows quietly while it refreshes; the bar appears only if the refresh failed. */}
+      {configured && !login && !refreshing && (data?.stale || !data) ? (
         <View
           testID="catalog-connection-status"
           style={{
