@@ -170,6 +170,14 @@ async function pickPhoto(page: Page, click: () => Promise<void>) {
 test('all own posts include private notes; commentary edits preserve legacy photos and deletion is confirmed', async ({ page }) => {
   const f = await fixture(page); await login(page);
   await page.getByTestId('profile-sections').getByRole('button', { name: 'Posts', exact: true }).click();
+  // Posts open as Instagram's three-column grid; a tile opens that one post.
+  const grid = page.getByTestId('profile-post-grid');
+  await expect(grid.getByTestId('profile-grid-post').first()).toBeVisible();
+  await grid.getByRole('button', { name: 'My private coffee note', exact: true }).click();
+  await expect(page.getByText('My private coffee note', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to grid', exact: true }).click();
+  await expect(grid).toBeVisible();
+  await page.getByRole('tab', { name: 'List view', exact: true }).click();
   await expect(page.getByText('My private coffee note', { exact: true })).toBeVisible();
   expect(f.profilePostQueries.at(-1)!.has('is_hidden')).toBe(false);
   const own = page.getByTestId('community-post-' + ownPost);
@@ -186,6 +194,8 @@ test('all own posts include private notes; commentary edits preserve legacy phot
   await page.getByRole('button', { name: 'Confirm delete post', exact: true }).click();
   await expect(legacy).toHaveCount(0);
   await page.reload(); await page.getByRole('button', { name: 'Account', exact: true }).click(); await page.getByTestId('profile-sections').getByRole('button', { name: 'Posts', exact: true }).click();
+  await page.getByRole('tab', { name: 'List view', exact: true }).click();
+  await expect(page.getByText('My private coffee note', { exact: true })).toBeVisible();
   await expect(legacy).toHaveCount(0);
 });
 
@@ -491,6 +501,8 @@ test('own post pagination reaches the complete history and does not include othe
   const f = await fixture(page);
   for (let n = 1; n <= 71; n++) f.posts.push({ ...f.posts[0], id: 'aaaaaaaa-aaaa-4aaa-8aaa-' + String(n).padStart(12, '0'), body: 'Historic coffee post ' + n });
   await login(page); await page.getByTestId('profile-sections').getByRole('button', { name: 'Posts', exact: true }).click();
+  await page.getByRole('tab', { name: 'List view', exact: true }).click();
+  await expect(page.getByText('My private coffee note', { exact: true })).toBeVisible();
   await expect(page.getByText('Historic coffee post 71', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Older posts', exact: true }).click();
   await expect(page.getByText('Historic coffee post 71', { exact: true })).toBeVisible();
