@@ -183,13 +183,15 @@ test('all own posts include private notes; commentary edits preserve legacy phot
   const own = page.getByTestId('community-post-' + ownPost);
   await expect(own).toContainText('Topic'); await expect(own).not.toContainText('Espresso');
   const legacy = page.getByTestId('community-post-' + legacyPost);
-  await legacy.getByRole('button', { name: 'Edit post', exact: true }).click();
+  await legacy.getByRole('button', { name: 'Post options', exact: true }).click();
+  await page.getByTestId('own-post-menu').getByRole('button', { name: 'Edit post', exact: true }).click();
   const editor = page.getByTestId('community-composer');
   await expect(editor.getByRole('img', { name: 'Post media', exact: true })).toHaveCount(2);
   await editor.getByLabel('Write your experience', { exact: true }).fill('Updated commentary with the same two photos');
   await editor.getByRole('button', { name: 'Save post changes', exact: true }).click();
   await expect(legacy).toContainText('Updated commentary'); expect(f.postWrites.at(-1)!.p_replace_media).toBe(false); expect(f.posts.find(p => p.id === legacyPost)!.media).toHaveLength(2);
-  await legacy.getByRole('button', { name: 'Delete post', exact: true }).click();
+  await legacy.getByRole('button', { name: 'Post options', exact: true }).click();
+  await page.getByTestId('own-post-menu').getByRole('button', { name: 'Delete post', exact: true }).click();
   await expect(legacy).toBeVisible();
   await page.getByRole('button', { name: 'Confirm delete post', exact: true }).click();
   await expect(legacy).toHaveCount(0);
@@ -659,4 +661,28 @@ test('a member with a live story shows a ring in the chat; pressing the photo pl
   await page.getByRole('button', { name: 'Story by Coffee Friend', exact: true }).first().click();
   await expect(page.getByTestId('story-viewer')).toBeVisible();
   await expect(page.getByTestId('story-viewer')).toContainText('Coffee Friend');
+});
+
+test('own profile shows what is missing and adds equipment in one tap from a sheet', async ({ page }) => {
+  await fixture(page);
+  const grinder = { id: '44444444-4444-4444-8444-000000000001', name: 'Comandante C40', category: 'grinder', brand: { name: 'Comandante' }, requires_review: false, specifications: {} };
+  const inserts: Record<string, unknown>[] = [];
+  await page.route('https://mobilefixture.supabase.co/rest/v1/equipment_models*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify([grinder]) }));
+  await page.route('https://mobilefixture.supabase.co/rest/v1/user_equipment*', r => {
+    if (r.request().method() === 'POST') { inserts.push(r.request().postDataJSON()); return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' }); }
+    return r.fulfill({ contentType: 'application/json', body: '[]' });
+  });
+  await page.route('https://mobilefixture.supabase.co/rest/v1/user_bean_inventory*', r => r.fulfill({ contentType: 'application/json', body: '[]' }));
+  await login(page);
+  const setup = page.getByTestId('profile-setup');
+  await expect(setup).toContainText('0 of 4');
+  await setup.getByRole('button', { name: 'Add Your grinder and gear', exact: true }).click();
+  const sheet = page.getByTestId('quick-add-sheet');
+  await expect(sheet.getByLabel('Search by name', { exact: true })).toHaveAttribute('placeholder', 'Type the equipment name…');
+  await sheet.getByLabel('Search by name', { exact: true }).fill('comandante');
+  await sheet.getByRole('button', { name: 'Add: Comandante C40', exact: true }).click();
+  await expect(sheet.getByRole('button', { name: 'Added: Comandante C40', exact: true })).toBeVisible();
+  expect(inserts[0]).toMatchObject({ equipment_model_id: grinder.id, category: 'grinder', is_default: false });
+  await sheet.getByRole('tab', { name: 'Coffee', exact: true }).click();
+  await expect(sheet.getByLabel('Search by name', { exact: true })).toHaveValue('');
 });

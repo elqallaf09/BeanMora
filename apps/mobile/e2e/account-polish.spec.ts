@@ -962,6 +962,12 @@ for (const scenario of [
         exact: true,
       })
       .click();
+    // Adding opens the quick-add sheet; full management is one tap inside it.
+    await expect(page.getByTestId("quick-add-sheet")).toBeVisible();
+    await page.getByTestId("quick-add-sheet").getByRole("button", {
+      name: ar ? "إدارة معداتي" : "Manage my equipment",
+      exact: true,
+    }).click();
     await expect(
       page.getByRole("button", {
         name: ar ? "إضافة معدة من الكتالوج" : "Add equipment from catalog",

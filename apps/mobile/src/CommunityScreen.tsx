@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
   useWindowDimensions,
+  Modal,
 } from './native';
 import { supabase } from './client';
 import {
@@ -176,6 +177,7 @@ export function CommunityScreen({
   const [comments, setComments] = useState<CommentRow[]>([]);
   const [editingPost, setEditingPost] = useState<EditablePost | null>(null);
   const [deletePost, setDeletePost] = useState<PostRow | null>(null);
+  const [ownMenu, setOwnMenu] = useState<PostRow | null>(null);
   const [sharePost, setSharePost] = useState<PostRow | null>(null);
   const [moderation, setModeration] = useState<ModerationTarget | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -583,11 +585,13 @@ export function CommunityScreen({
                 url={userId ? profiles[userId]?.avatar_url : null}
               />
               <View style={{ flex: 1, justifyContent: 'center' }}>
-                <Txt style={s.cardTitle}>
-                  {ar ? 'شارك تجربتك' : i18nUi('شارك تجربتك', 'Share your experience')}
+                <Txt style={{ fontSize: 15, color: colors.muted }}>
+                  {i18nUi('شنو حضّرت اليوم؟', 'What did you brew today?')}
                 </Txt>
               </View>
-              <Icon name="arrow" size={18} color={colors.teal} />
+              <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: '#E3F0EE', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="story" size={20} color={colors.teal} />
+              </View>
             </Pressable>
           ) : null}
           {loading ? (
@@ -703,7 +707,7 @@ export function CommunityScreen({
                           .join(' · ')}
                       </Txt>
                     </View>
-                    {p.user_id === userId ? <View style={{ flexDirection: "row", flexWrap: "wrap" }}><IconButton name="edit" label={ar ? "تعديل المنشور" : i18nUi("تعديل المنشور", "Edit post")} onPress={() => { setEditingPost(p); setCompose(true); }} /><IconButton name="trash" label={ar ? "حذف المنشور" : i18nUi("حذف المنشور", "Delete post")} onPress={() => { setDeletePost(p); setError(""); }} /></View> : null}
+                    {p.user_id === userId ? <IconButton name="more" label={i18nUi('خيارات المنشور', 'Post options')} onPress={() => setOwnMenu(p)} /> : null}
                     {p.user_id !== userId ? <IconButton name="more" label={i18nUi('خيارات المنشور', 'Post options')} onPress={() => userId ? setModeration({ kind: 'post', id: p.id, author: p.user_id }) : login()} /> : null}
                     {p.content_language && p.content_language !== locale ? (
                       <Txt style={{ fontSize: 11, color: colors.muted }}>
@@ -711,10 +715,10 @@ export function CommunityScreen({
                       </Txt>
                     ) : null}
                   </View>
-                  {p.body ? (
-                    <Txt style={{ fontSize: 16, lineHeight: 27 }}>{p.body}</Txt>
-                  ) : null}
                   {(p.media ?? []).map((media, index) => <SocialMediaView key={media.url + index} source={media.url} type={media.media_type} label={p.body || (ar ? "وسائط المنشور" : i18nUi("وسائط المنشور", "Post media"))} />)}
+                  {p.body ? (
+                    <Txt style={{ fontSize: (p.media ?? []).length ? 15 : 16, lineHeight: 26 }}>{p.body}</Txt>
+                  ) : null}
                   {p.roast_profile_id && p.roast ? (
                     <Pressable
                       accessibilityRole="button"
@@ -1141,6 +1145,14 @@ export function CommunityScreen({
         <Action title={ar ? 'مشاركة خارج التطبيق' : i18nUi('مشاركة خارج التطبيق', 'Share outside the app')} onPress={() => { void Share.share({ message: [sharePost.body, shareUrl('post', sharePost.id)].filter(Boolean).join('\n') }).then(() => setSharePost(null)).catch(() => setError(ar ? 'تعذّرت المشاركة.' : i18nUi('تعذّرت المشاركة.', 'Could not share.'))); }} />
         <Action compact title={ar ? 'إغلاق المشاركة' : i18nUi('إغلاق المشاركة', 'Close sharing')} onPress={() => setSharePost(null)} />
       </View> : null}
+      {ownMenu ? <Modal transparent visible animationType="fade" onRequestClose={() => setOwnMenu(null)}>
+        <Pressable accessibilityRole="button" accessibilityLabel={i18nUi('إغلاق', 'Close')} onPress={() => setOwnMenu(null)} style={{ flex: 1, backgroundColor: '#2B1D1466', justifyContent: 'flex-end' }}>
+          <View testID="own-post-menu" style={{ backgroundColor: colors.cream, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, paddingBottom: 30, gap: 8, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+            <Action title={ar ? "تعديل المنشور" : i18nUi("تعديل المنشور", "Edit post")} onPress={() => { const post = ownMenu; setOwnMenu(null); setEditingPost(post); setCompose(true); }} />
+            <Action title={ar ? "حذف المنشور" : i18nUi("حذف المنشور", "Delete post")} onPress={() => { const post = ownMenu; setOwnMenu(null); setDeletePost(post); setError(""); }} />
+          </View>
+        </Pressable>
+      </Modal> : null}
       <ConfirmDialog visible={Boolean(deletePost)} title={ar ? 'حذف المنشور' : i18nUi('حذف المنشور', 'Delete post')} message={ar ? 'حذف المنشور نهائيًا؟ سجل التحضير يبقى محفوظًا.' : i18nUi('حذف المنشور نهائيًا؟ سجل التحضير يبقى محفوظًا.', 'Delete this post? Your brew record stays saved.')} confirmLabel={ar ? 'تأكيد حذف المنشور' : i18nUi('تأكيد حذف المنشور', 'Confirm delete post')} cancelLabel={ar ? 'إلغاء حذف المنشور' : i18nUi('إلغاء حذف المنشور', 'Cancel post deletion')} busy={deleting} error={error} onCancel={() => setDeletePost(null)} onConfirm={() => { if (!supabase || !userId || !deletePost || deleting) return; setDeleting(true); void deleteCommunityPost(supabase, userId, deletePost.id).then(async () => { if (deletePost.primary_media_path) await supabase?.storage.from('post-media').remove([deletePost.primary_media_path]); setDeletePost(null); setRevision(n => n + 1); }).catch(() => setError(ar ? 'تعذّر تأكيد حذف المنشور.' : i18nUi('تعذّر تأكيد حذف المنشور.', 'Could not confirm post deletion.'))).finally(() => setDeleting(false)); }} />
       {moderation && userId ? <CommunityModeration key={moderation.kind + moderation.id} owner={userId} target={moderation} close={() => setModeration(null)}
         reported={() => { setModeration(null); setMessage(i18nUi('وصل البلاغ لفريق المراجعة.', 'Your report was sent for review.')); }}
