@@ -37,9 +37,6 @@ function PhotoAttempt({ candidates, kind, fallback }: {
       <Image testID="coffee-fallback-art" source={require('../assets/images/coffee-bag.jpg')} resizeMethod="resize" resizeMode="cover"
         accessibilityLabel={L('صورة توضيحية · BeanMora', 'Illustration · BeanMora')}
         style={{ width: '100%', height: '100%' }} />
-      <View style={{ position: 'absolute', bottom: 6, right: 6, backgroundColor: '#FFF6E7E8', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}>
-        <Txt style={{ fontSize: 10, lineHeight: 14 }}>{L('صورة توضيحية · BeanMora', 'Illustration · BeanMora')}</Txt>
-      </View>
     </View>)}
     {current ? <Image key={current} testID="coffee-product-photo" accessibilityLabel={label}
       source={catalogPhotoSource(current)} resizeMethod="resize" resizeMode="contain"
