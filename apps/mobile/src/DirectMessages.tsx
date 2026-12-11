@@ -175,7 +175,7 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
   const errorLine = error ? <Txt accessibilityRole="alert" style={[styles.error, { paddingHorizontal: 18 }]}>{error}</Txt> : null;
   if (!selected) return <ScrollView testID="direct-messages" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 14, gap: 4, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 10 }}>
-      <Txt heading style={{ flex: 1, fontSize: 24, fontWeight: '800', color: colors.ink }}>{T('الرسائل', 'Messages')}</Txt>
+      <Txt heading style={{ flex: 1, fontSize: 24, fontWeight: '700', color: colors.ink }}>{T('الرسائل', 'Messages')}</Txt>
       <IconButton name="compose" label={T('رسالة جديدة', 'New message')} selected={compose} onPress={() => { setCompose(c => !c); setQuery(''); setError(''); }} />
     </View>
     <View style={{ marginHorizontal: 18, marginVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: colors.chip }}>
@@ -209,7 +209,7 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
       <IconButton name="back" label={T('رجوع للرسائل', 'Back to messages')} onPress={close} />
       <StoryAvatar member={selected.person} owner={owner} size={38} />
       <Pressable accessibilityRole="button" accessibilityLabel={selected.person.name + ' @' + selected.person.username} onPress={() => openMember(selected.person.username)} style={{ flex: 1, minWidth: 0 }}>
-        <Txt numberOfLines={1} style={{ fontWeight: '800', fontSize: 16, color: colors.ink }}>{selected.person.name}</Txt>
+        <Txt numberOfLines={1} style={{ fontWeight: '700', fontSize: 16, color: colors.ink }}>{selected.person.name}</Txt>
         <Txt numberOfLines={1} style={{ fontSize: 12, color: colors.muted }}>{'\u200E@' + selected.person.username}</Txt>
       </Pressable>
       <IconButton name="more" label={T('خيارات الحساب', 'Member options')} onPress={() => { setActionError(''); setMemberMenu(true); }} />
@@ -218,7 +218,7 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
       {more ? <View style={{ alignItems: 'center' }}><Action compact title={T('رسائل أقدم', 'Older messages')} onPress={() => setOffset(n => n + 50)} /></View> : null}
       {!visible.length ? <View style={{ alignItems: 'center', gap: 8, paddingVertical: 30 }}>
         <MemberAvatar name={selected.person.name} url={selected.person.avatar_url} size={72} />
-        <Txt style={{ fontWeight: '800', fontSize: 17, color: colors.ink }}>{selected.person.name}</Txt>
+        <Txt style={{ fontWeight: '700', fontSize: 17, color: colors.ink }}>{selected.person.name}</Txt>
         <Txt style={styles.muted}>{T('قل مرحبًا 👋', 'Say hello 👋')}</Txt>
       </View> : null}
       {visible.map(message => { const mine = message.sender_id === owner;

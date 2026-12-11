@@ -47,12 +47,13 @@ function Recorder({ saved, disabled, onRecordingChange }: RecordProps) {
   const started = useRef(0), captured = useRef(false), alive = useRef(true), inFlight = useRef(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder, 150);
+  const isRecording = () => { try { return recorder.isRecording; } catch { return false; } };
   const finish = async () => {
     if (captured.current || !started.current || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     try {
-      if (recorder.isRecording) await recorder.stop();
+      if (isRecording()) await recorder.stop();
       const uri = recorder.uri;
       if (uri && alive.current) {
         const seconds = Math.min(60, Math.max(0.1, (Date.now() - started.current) / 1000));
@@ -67,8 +68,14 @@ function Recorder({ saved, disabled, onRecordingChange }: RecordProps) {
   useEffect(() => { onRecordingChange(busy || state.isRecording); }, [busy, state.isRecording, onRecordingChange]);
   useEffect(() => {
     alive.current = true;
-    const listener = AppState.addEventListener('change', status => { if (status !== 'active' && recorder.isRecording) void finish(); });
-    return () => { alive.current = false; listener.remove(); onRecordingChange(false); if (recorder.isRecording) void recorder.stop(); void setAudioModeAsync({ allowsRecording: false, shouldPlayInBackground: false }); };
+    const listener = AppState.addEventListener('change', status => { if (status !== 'active' && isRecording()) void finish(); });
+    return () => {
+      alive.current = false; listener.remove(); onRecordingChange(false);
+      // By the time this runs the native recorder may already be released;
+      // asking it anything then threw "Unable to find" and closed the chat.
+      if (isRecording()) { try { void recorder.stop().catch(() => undefined); } catch { /* already released */ } }
+      void setAudioModeAsync({ allowsRecording: false, shouldPlayInBackground: false }).catch(() => undefined);
+    };
   }, [recorder]);
   useEffect(() => {
     if (!state.isRecording && !recorder.isRecording && started.current && recorder.uri && !captured.current) void finish();

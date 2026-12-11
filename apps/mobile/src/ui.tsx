@@ -70,6 +70,10 @@ export function Txt({
           writingDirection: rtl ? 'rtl' : 'ltr',
         },
         style,
+        // The Arabic bold is its own font file. Asking iPhone for a heavier
+        // weight on top of it (800/900) made it fall back to another font that
+        // drew «الرسائل» as «الرساتل».
+        rtl && Platform.OS !== 'web' && weight && Number(weight) > 700 ? { fontWeight: '700' } : null,
       ]}
     >
       {children}
