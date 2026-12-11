@@ -1,22 +1,31 @@
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "./native";
 import { publicSupabase, supabase } from "./client";
-import { syncPush, watchPush } from "./announcementPush";
+import { syncPush, watchPush, type SocialPush } from "./announcementPush";
 
 export function AnnouncementCenter({
   visible,
   openRecipe,
+  openSocial,
 }: {
   visible: boolean;
   openRecipe: (id: string) => void;
+  openSocial: (push: SocialPush) => void;
 }) {
   const [recipe, setRecipe] = useState<string | null>(null);
+  const [social, setSocial] = useState<SocialPush | null>(null);
   useEffect(() => {
     if (visible && recipe) {
       setRecipe(null);
       openRecipe(recipe);
     }
   }, [visible, recipe, openRecipe]);
+  useEffect(() => {
+    if (visible && social) {
+      setSocial(null);
+      openSocial(social);
+    }
+  }, [visible, social, openSocial]);
 
   useEffect(() => {
     const db = publicSupabase;
@@ -29,6 +38,10 @@ export function AnnouncementCenter({
       const { data } = await db.from("announcements").select("recipe_id")
         .eq("id", id).maybeSingle();
       if (active && tap === latestTap && data?.recipe_id) setRecipe(data.recipe_id);
+    }, (push) => {
+      ++latestTap;
+      setRecipe(null);
+      setSocial(push);
     });
     const refreshSubscription = () => {
       void syncPush().catch(() => {});

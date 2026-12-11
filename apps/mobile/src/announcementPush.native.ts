@@ -81,6 +81,9 @@ async function synchronize(
     if (token && account !== "guest" && supabase) {
       const { error } = await supabase.rpc("register_admin_alert_device", { p_token: token, p_proof: proof });
       if (error) throw error;
+      // Private messages, comments and replies reach the signed-in member's phone.
+      const member = await supabase.rpc("register_member_push_device", { p_token: token, p_proof: proof });
+      if (member.error) throw member.error;
     }
   }
   return state;
@@ -109,7 +112,10 @@ export async function pairTestDevice(): Promise<string | null> {
   return token;
 }
 
-export function watchPush(opened: (id: string) => void) {
+export type SocialPush = { kind: "message" } | { kind: "comment"; postId?: string; recipeId?: string };
+const uuid = /^[0-9a-f-]{36}$/i;
+
+export function watchPush(opened: (id: string) => void, social?: (push: SocialPush) => void) {
   let disposed = false;
   const subscriptions: { remove(): void }[] = [];
   if (publicSupabase && !isRunningInExpoGo())
@@ -127,6 +133,13 @@ export function watchPush(opened: (id: string) => void) {
         const handle = (response: NotificationResponse | null) => {
           const data = response?.notification.request.content.data;
           if (data?.announcementPreview === true) {
+            n.clearLastNotificationResponse();
+            return;
+          }
+          if (data?.kind === "message" || data?.kind === "comment") {
+            const postId = typeof data.postId === "string" && uuid.test(data.postId) ? data.postId : undefined;
+            const recipeId = typeof data.recipeId === "string" && uuid.test(data.recipeId) ? data.recipeId : undefined;
+            social?.(data.kind === "message" ? { kind: "message" } : { kind: "comment", postId, recipeId });
             n.clearLastNotificationResponse();
             return;
           }

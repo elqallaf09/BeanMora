@@ -55,8 +55,8 @@ export function PushPreference({
     <View style={[styles.card, { padding: 12, gap: 6 }]}>
       <Txt>
         {L(
-          "هل ترغب في تلقي إعلانات BeanMora على جهازك؟",
-          "Receive BeanMora announcements on this device?",
+          "هل ترغب في تلقي إشعارات BeanMora على جهازك؟ تشمل الرسائل الخاصة والتعليقات والردود والإعلانات.",
+          "Receive BeanMora notifications on this device? They cover private messages, comments, replies and announcements.",
         )}
       </Txt>
       {error && (

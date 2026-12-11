@@ -63,6 +63,7 @@ function fixture(platform) {
             if (account.id === "admin") adminTokens.add(args.p_token);
             return { data: account.id === "admin", error: null };
           }
+          if (method === "register_member_push_device") return { data: true, error: null };
           assert.equal(method, "pair_announcement_test_device");
           pairings.push(args);
           return { error: null };

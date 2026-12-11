@@ -834,7 +834,7 @@ function Shell() {
             )}
           </View>
         ) : null}
-        <AnnouncementCenter visible={!login && !settingsOpen} openRecipe={id => void openMemberItem('recipe', id)} />
+        <AnnouncementCenter visible={!login && !settingsOpen} openRecipe={id => void openMemberItem('recipe', id)} openSocial={push => { if (push.kind === 'message') showMessages(); else if (push.postId) showCommunityPost(push.postId); else if (push.recipeId) void openMemberItem('recipe', push.recipeId); }} />
         {configured && homeActive && !login && !settingsOpen && <PushPreference invitation />}
         {!homeActive && !['beans', 'favorites', 'recipes', 'search', 'assistant', 'discover'].includes(tab) && !socialPage ? screenIntro : null}
         {configured && tab === 'equipment' ? (
