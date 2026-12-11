@@ -15,6 +15,7 @@ import {
   waterLabel,
 } from './manualBrew';
 import { Action, Field, Icon, Language, Txt, colors, styles } from './ui';
+import { BrewAnimation, animationKind } from './BrewAnimation';
 
 export function GuidedBrew({
   recipe,
@@ -34,7 +35,7 @@ export function GuidedBrew({
     if (clock.mode !== 'running') return;
     const tick = () => setNow(Date.now());
     tick();
-    const timer = setInterval(tick, 500);
+    const timer = setInterval(tick, 250);
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') tick();
     });
@@ -61,6 +62,8 @@ export function GuidedBrew({
       : i18nUi(timeLabel(recipe,true),timeLabel(recipe,false));
   const target = manual?.time_max_seconds ?? recipe.seconds;
   const pours = scaledPours(recipe.pours, factor ?? 1);
+  // The timer is drawn as the brew: a cup for espresso, a dripper for pour-over.
+  const animation = animationKind(recipe.method);
   function act(action: 'start' | 'pause' | 'finish' | 'reset') {
     const current = Date.now();
     setNow(current);
@@ -194,6 +197,17 @@ export function GuidedBrew({
             </Txt>
           </View>
         </View>
+        {animation ? (
+          <BrewAnimation
+            kind={animation}
+            seconds={elapsedMs(clock, now) / 1000}
+            running={clock.mode === 'running'}
+            target={target ?? null}
+            pours={pours}
+            water={recipe.water ? recipe.water * (factor ?? 1) : null}
+            yieldGrams={manual?.yield_grams ?? (recipe.method === 'espresso' && recipe.waterUnit === 'g' ? recipe.water ?? null : null)}
+          />
+        ) : null}
         {target ? (
           <View
             style={{
