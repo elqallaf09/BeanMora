@@ -103,9 +103,12 @@ for (const ar of [true, false]) test(`${ar ? 'Arabic' : 'English'}: bio uses the
       const edit = await editButton.boundingBox();
       const cover = await page.getByTestId('profile-cover').boundingBox();
       const views = await visitors.boundingBox();
+      // A phone puts the edit button and the visitors link on one row under the bio;
+      // wider screens keep the compact button beside the photo with visitors below.
       return Boolean(edit && cover && views && edit.height === 44
-        && edit.width > edit.height * 2 && edit.width <= 176
-        && edit.y >= cover.y + cover.height && views.y > edit.y + edit.height);
+        && edit.width > edit.height * 2 && edit.y >= cover.y + cover.height
+        && (width < 700 ? Math.abs(views.y + views.height / 2 - (edit.y + edit.height / 2)) < 12
+          : edit.width <= 176 && views.y > edit.y + edit.height));
     }).toBe(true);
     await expect(visitors).toContainText(ar ? 'من زار حسابي' : 'Profile visitors');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

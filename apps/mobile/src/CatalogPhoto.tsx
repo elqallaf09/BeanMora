@@ -9,11 +9,14 @@ export function CatalogPhoto({
   icon = "gear",
   height = 140,
   alt,
+  plain = false,
 }: {
   uri: string | null;
   icon?: IconName;
   height?: number;
   alt?: string;
+  /** A grid tile: only the icon stands in for a missing photo. */
+  plain?: boolean;
 }) {
   const i18nUi = useLabels();
   const ar = useContext(Language) === "ar";
@@ -39,7 +42,7 @@ export function CatalogPhoto({
             size={height <= 100 ? 28 : 48}
             color={colors.brown}
           />
-          <Txt
+{plain ? null : (<Txt
             style={[
               s.caption,
               height <= 100 && { fontSize: 9, lineHeight: 14 },
@@ -47,6 +50,7 @@ export function CatalogPhoto({
           >
             {ar ? "صورة الموديل غير متوفرة" : i18nUi("صورة الموديل غير متوفرة", "Model photo unavailable")}
           </Txt>
+          )}
         </>
       )}
     </View>

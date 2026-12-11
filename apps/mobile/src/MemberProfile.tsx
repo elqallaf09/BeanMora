@@ -190,6 +190,7 @@ function CollectionPhoto({
   name,
   bean = false,
   large = false,
+  tile,
 }: {
   url?: string | null;
   status?: string | null;
@@ -197,16 +198,18 @@ function CollectionPhoto({
   name: string;
   bean?: boolean;
   large?: boolean;
+  tile?: number;
 }) {
   const allowed = status === "rights_confirmed" && Boolean(permission?.trim());
   const resolved = useContentMedia(allowed ? (url ?? null) : null);
   return (
-    <View style={{ width: large ? 180 : 88, flexShrink: 0 }}>
+    <View style={{ width: tile ?? (large ? 180 : 88), flexShrink: 0 }}>
       <CatalogPhoto
         uri={safeUrl(resolved)}
-        height={large ? 168 : 88}
+        height={tile ?? (large ? 168 : 88)}
         icon={bean ? "bean" : "gear"}
         alt={name}
+        plain={tile !== undefined}
       />
     </View>
   );
@@ -251,10 +254,12 @@ export function MemberProfile({
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0),
-    [tab, setTab] = useState("equipment"),
+    // A phone opens on the posts grid, like Instagram; wider screens keep the collection first.
+    [tab, setTab] = useState(width >= 700 ? "equipment" : "posts"),
     [editing, setEditing] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
   const [quickAdd, setQuickAdd] = useState<QuickAddKind | null>(null);
+  const [gridWidth, setGridWidth] = useState(0);
   const [postGrid, setPostGrid] = useState(true);
   const [gridPost, setGridPost] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -393,6 +398,10 @@ export function MemberProfile({
     recipes: data.recipes?.length ?? 0,
   };
   const wide = width >= 700;
+  const sectionIcons: Record<string, "gear" | "bean" | "espresso" | "story" | "heart" | "comment"> = { equipment: "gear", beans: "bean", recipes: "espresso", posts: "story", favorites: "heart", comments: "comment" };
+  // On a phone, equipment and coffee show as three square tiles a row, like a photo grid.
+  const tileSize = !wide && gridWidth ? Math.floor((gridWidth - 12) / 3) : undefined;
+  const tileRow = { flexDirection: ar ? "row-reverse" : "row", flexWrap: "wrap", gap: 6, rowGap: 12 } as const;
   const avatarSize = wide ? 112 : 80;
   const extraSections = sections.slice(4);
   const selectedExtra = extraSections.find((section) => section[0] === tab);
@@ -400,66 +409,29 @@ export function MemberProfile({
     setTab(key);
     setEditing(false);
   };
-  return (
-    <View style={{ gap: 16 }} testID="member-profile">
-      <View testID="profile-identity" style={{ gap: 8 }}>
-        <ProfileCover compact={!wide} />
-        <View style={{ paddingHorizontal: wide ? 20 : 10, gap: 12 }}>
-          <View
-            style={{
-              marginTop: wide ? -52 : -32,
-              flexDirection: ar ? "row-reverse" : "row",
-              alignItems: "flex-end",
-              justifyContent: "space-between",
-              gap: 12,
-            }}
-          >
-            {own && userId ? (
-              <AvatarEditor
-                key={userId}
+  const insights = own && userId ? (
+    <ViewInsights
+                kind="profile"
                 owner={userId}
-                name={p.name}
-                url={p.avatar_url}
-                size={avatarSize}
-                saved={(url) => {
-                  setData((current) =>
-                    current
-                      ? {
-                          ...current,
-                          profile: { ...current.profile, avatar_url: url },
-                        }
-                      : current,
-                  );
-                  setNotice(
-                    L("تم حفظ الصورة الشخصية.", "Profile photo saved."),
-                  );
-                }}
+                target={p.id}
+                openMember={openMember}
+                buttonStyle={wide ? (ar ? { marginRight: "auto" } : { marginLeft: "auto" }) : undefined}
               />
-            ) : (
-              <View
-                style={{
-                  borderWidth: 4,
-                  borderColor: colors.cream,
-                  borderRadius: avatarSize / 2 + 4,
-                }}
-              >
-                <StoryAvatar
-                  member={p}
-                  owner={userId}
-                  size={avatarSize}
-                />
-              </View>
-            )}
+  ) : null;
+  const headerActions = (
             <View
               testID="profile-header-actions"
               style={{
-                maxWidth: "60%",
+                maxWidth: wide ? "60%" : "100%",
                 // A bounded row is required by native Yoga: an unbounded
                 // flex child can otherwise grow to the avatar's height.
                 height: 44,
-                marginBottom: 6,
-                flexGrow: 0,
-                flexShrink: 0,
+                marginBottom: wide ? 6 : 0,
+                // On a phone the button fills the row beside the visitors link.
+                flexGrow: wide ? 0 : 1,
+                flexShrink: wide ? 0 : 1,
+                flexBasis: wide ? "auto" : 0,
+                minWidth: 0,
                 flexDirection: ar ? "row-reverse" : "row",
                 alignItems: "center",
               }}
@@ -474,8 +446,8 @@ export function MemberProfile({
                     height: 44,
                     minHeight: 44,
                     maxHeight: 44,
-                    maxWidth: 176,
-                    flexGrow: 0,
+                    maxWidth: wide ? 176 : undefined,
+                    flexGrow: wide ? 0 : 1,
                     flexShrink: 1,
                     flexDirection: ar ? "row-reverse" : "row",
                     alignItems: "center",
@@ -526,6 +498,92 @@ export function MemberProfile({
                 />
               )}
             </View>
+  );
+  const socialSummary = (
+          <View
+            testID="profile-social-summary"
+            style={{
+              flexDirection: ar ? "row-reverse" : "row",
+              gap: 8,
+              alignItems: "center",
+              flexWrap: "wrap",
+              // On a phone the counts sit beside the photo, like Instagram.
+              ...(wide
+                ? { borderTopWidth: 1, borderColor: colors.line, paddingTop: 4 }
+                : { flex: 1, justifyContent: "space-around", marginBottom: 2 }),
+            }}
+          >
+            {!wide ? <PostCount authorId={p.id} own={own} selected={tab === "posts"} onPress={() => selectSection("posts")} /> : null}
+            <ProfileCount
+              stacked={!wide}
+              count={data.follower_count}
+              label={L("متابع", "followers")}
+              selected={tab === "followers"}
+              onPress={() => selectSection("followers")}
+              disabled={data.can_view_followers === false}
+            />
+            <ProfileCount
+              stacked={!wide}
+              count={data.following_count}
+              label={L("أتابع", "following")}
+              selected={tab === "following"}
+              onPress={() => selectSection("following")}
+              disabled={data.can_view_following === false}
+            />
+            {wide ? insights : null}
+          </View>
+  );
+  return (
+    <View style={{ gap: 16 }} testID="member-profile">
+      <View testID="profile-identity" style={{ gap: 8 }}>
+        <ProfileCover compact={!wide} />
+        <View style={{ paddingHorizontal: wide ? 20 : 10, gap: 12 }}>
+          <View
+            style={{
+              marginTop: wide ? -52 : -32,
+              flexDirection: ar ? "row-reverse" : "row",
+              alignItems: "flex-end",
+              justifyContent: "space-between",
+              gap: 12,
+            }}
+          >
+            {own && userId ? (
+              <AvatarEditor
+                key={userId}
+                owner={userId}
+                name={p.name}
+                url={p.avatar_url}
+                size={avatarSize}
+                saved={(url) => {
+                  setData((current) =>
+                    current
+                      ? {
+                          ...current,
+                          profile: { ...current.profile, avatar_url: url },
+                        }
+                      : current,
+                  );
+                  setNotice(
+                    L("تم حفظ الصورة الشخصية.", "Profile photo saved."),
+                  );
+                }}
+              />
+            ) : (
+              <View
+                style={{
+                  borderWidth: 4,
+                  borderColor: colors.cream,
+                  borderRadius: avatarSize / 2 + 4,
+                }}
+              >
+                <StoryAvatar
+                  member={p}
+                  owner={userId}
+                  size={avatarSize}
+                />
+              </View>
+            )}
+            {wide ? headerActions : socialSummary}
           </View>
           {messages && !own ? (
             <View style={{ alignSelf: ar ? "flex-end" : "flex-start" }}>
@@ -647,42 +705,12 @@ export function MemberProfile({
               ) : null}
             </View>
           </View>
-          <View
-            testID="profile-social-summary"
-            style={{
-              flexDirection: ar ? "row-reverse" : "row",
-              gap: 8,
-              alignItems: "center",
-              flexWrap: "wrap",
-              borderTopWidth: 1,
-              borderColor: colors.line,
-              paddingTop: 4,
-            }}
-          >
-            <ProfileCount
-              count={data.follower_count}
-              label={L("متابع", "followers")}
-              selected={tab === "followers"}
-              onPress={() => selectSection("followers")}
-              disabled={data.can_view_followers === false}
-            />
-            <ProfileCount
-              count={data.following_count}
-              label={L("أتابع", "following")}
-              selected={tab === "following"}
-              onPress={() => selectSection("following")}
-              disabled={data.can_view_following === false}
-            />
-            {own && userId ? (
-              <ViewInsights
-                kind="profile"
-                owner={userId}
-                target={p.id}
-                openMember={openMember}
-                buttonStyle={ar ? { marginRight: "auto" } : { marginLeft: "auto" }}
-              />
-            ) : null}
-          </View>
+          {wide ? socialSummary : (
+            <View style={{ flexDirection: ar ? "row-reverse" : "row", alignItems: "center", gap: 8 }}>
+              {headerActions}
+              {insights}
+            </View>
+          )}
         </View>
       </View>
       {own && userId ? (
@@ -929,47 +957,71 @@ export function MemberProfile({
         </Txt>
       ) : (
         <>
-          <View
-            testID="profile-sections"
-            style={{
-              flexDirection: ar ? "row-reverse" : "row",
-              alignItems: "stretch",
-              flexWrap: "wrap",
-              gap: 6,
-            }}
-          >
-            {sections.map((section, index) => (
-              <PillButton
-                key={section[0]}
-                compact
-                title={L(section[1], section[2])}
-                count={sectionCounts[section[0]]}
-                labelLines={2}
-                style={
-                  wide
-                    ? { flexBasis: "23%", flexGrow: 1 }
-                    : { width: "48%", flexGrow: 1 }
-                }
-                icon={
-                  (
-                    [
-                      "gear",
-                      "bean",
-                      "espresso",
-                      "story",
-                      "heart",
-                      "comment",
-                      "eye",
-                      "user",
-                      "user",
-                    ] as const
-                  )[index]
-                }
-                selected={tab === section[0]}
-                onPress={() => selectSection(section[0])}
-              />
-            ))}
-          </View>
+          <View onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)} />
+          {wide ? (
+            <View
+              testID="profile-sections"
+              style={{
+                flexDirection: ar ? "row-reverse" : "row",
+                alignItems: "stretch",
+                flexWrap: "wrap",
+                gap: 6,
+              }}
+            >
+              {sections.map((section, index) => (
+                <PillButton
+                  key={section[0]}
+                  compact
+                  title={L(section[1], section[2])}
+                  count={sectionCounts[section[0]]}
+                  labelLines={2}
+                  style={
+                    wide
+                      ? { flexBasis: "23%", flexGrow: 1 }
+                      : { width: "48%", flexGrow: 1 }
+                  }
+                  icon={
+                    (
+                      [
+                        "gear",
+                        "bean",
+                        "espresso",
+                        "story",
+                        "heart",
+                        "comment",
+                        "eye",
+                        "user",
+                        "user",
+                      ] as const
+                    )[index]
+                  }
+                  selected={tab === section[0]}
+                  onPress={() => selectSection(section[0])}
+                />
+              ))}
+            </View>
+          ) : (
+            <View testID="profile-sections" style={{ flexDirection: ar ? "row-reverse" : "row" }}>
+              {[...sections].sort((a, b) => Number(b[0] === "posts") - Number(a[0] === "posts")).map((section) => {
+                const selected = tab === section[0];
+                const count = sectionCounts[section[0]];
+                return (
+                  <Pressable
+                    key={section[0]}
+                    accessibilityRole="button"
+                    accessibilityLabel={L(section[1], section[2])}
+                    accessibilityState={{ selected }}
+                    {...(Platform.OS === "web" ? { "aria-pressed": selected } : {})}
+                    onPress={() => selectSection(section[0])}
+                    style={{ flex: 1, minHeight: 48, flexDirection: ar ? "row-reverse" : "row", alignItems: "center", justifyContent: "center", gap: 4, borderBottomWidth: selected ? 2 : 1, borderColor: selected ? colors.ink : colors.line }}
+                  >
+                    <Icon name={sectionIcons[section[0]] ?? "user"} size={21} color={selected ? colors.ink : colors.muted} />
+                    {count !== undefined ? <Txt style={{ fontSize: 12, fontWeight: "700", color: selected ? colors.ink : colors.muted, writingDirection: "ltr" }}>{count}</Txt> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
           {selectedExtra || tab === "followers" || tab === "following" ? (
             <Txt heading style={styles.subtitle}>
               {selectedExtra
@@ -1023,10 +1075,11 @@ export function MemberProfile({
                   gap: 14,
                 }}
               >
-                <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
+                <View style={wide ? { flex: 1, minWidth: 0, gap: 12 } : tileRow}>
                   {data.equipment?.map((e) => (
                     <CollectionCard
                       key={e.id}
+                      tile={tileSize}
                       name={
                         ar ? e.name_ar || catalogName(e.name, "ar") : e.name
                       }
@@ -1094,9 +1147,11 @@ export function MemberProfile({
           ) : null}
           {tab === "beans" ? (
             <View style={{ gap: 10 }}>
+              <View style={wide ? { gap: 10 } : tileRow}>
               {data.beans?.map((b) => (
                 <CollectionCard
                   key={b.id}
+                  tile={tileSize}
                   bean
                   name={
                     ar
@@ -1111,6 +1166,7 @@ export function MemberProfile({
                   manage={own ? () => manage("bags") : undefined}
                 />
               ))}
+              </View>
               {!data.beans?.length ? <Empty ar={ar} /> : null}
               {own ? (
                 <ProfileAction
@@ -1249,18 +1305,34 @@ function ProfileAction({
     />
   );
 }
+/** A member's post count beside their photo; hidden until it is known. */
+function PostCount({ authorId, own, selected, onPress }: { authorId: string; own: boolean; selected: boolean; onPress: () => void }) {
+  const L = useLabels();
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!supabase) return;
+    let alive = true;
+    let query = supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", authorId);
+    if (!own) query = query.eq("visibility", "public").eq("is_hidden", false);
+    void query.then(({ count: total, error }) => { if (alive && !error && typeof total === "number") setCount(total); });
+    return () => { alive = false; };
+  }, [authorId, own]);
+  return count === null ? null : <ProfileCount stacked count={count} label={L("منشور", "posts")} selected={selected} onPress={onPress} />;
+}
 function ProfileCount({
   count,
   label,
   selected,
   onPress,
   disabled = false,
+  stacked = false,
 }: {
   count: number | null;
   label: string;
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
+  stacked?: boolean;
 }) {
   const L = useLabels();
   const ar = useContext(Language) === "ar";
@@ -1275,9 +1347,10 @@ function ProfileCount({
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 44,
-        flexDirection: ar ? "row-reverse" : "row",
+        flexDirection: stacked ? "column" : ar ? "row-reverse" : "row",
         alignItems: "center",
-        gap: 5,
+        justifyContent: "center",
+        gap: stacked ? 0 : 5,
         paddingHorizontal: 4,
         borderBottomWidth: 2,
         borderColor: selected ? colors.teal : "transparent",
@@ -1300,6 +1373,7 @@ function CollectionCard({
   large = false,
   onPress,
   manage,
+  tile,
 }: {
   name: string;
   subtitle?: string;
@@ -1311,9 +1385,17 @@ function CollectionCard({
   large?: boolean;
   onPress: () => void;
   manage?: () => void;
+  /** Side of a square grid tile, like a photo grid; no card around it. */
+  tile?: number;
 }) {
   const ar = useContext(Language) === "ar";
   const L = useLabels();
+  if (tile) return (
+    <Pressable testID="collection-tile" accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={{ width: tile, gap: 4 }}>
+      <CollectionPhoto name={name} url={url} status={status} permission={permission} bean={bean} tile={tile} />
+      <Txt numberOfLines={2} style={{ fontSize: 12, lineHeight: 18, textAlign: "center" }}>{name}</Txt>
+    </Pressable>
+  );
   return (
     <View style={[styles.card, { padding: 14, marginBottom: 0, gap: 0 }]}>
       <Pressable

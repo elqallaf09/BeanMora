@@ -718,7 +718,9 @@ export function CommunityScreen({
                       </Txt>
                     ) : null}
                   </View>
-                  {(p.media ?? []).map((media, index) => <SocialMediaView key={media.url + index} source={media.url} type={media.media_type} label={p.body || (ar ? "وسائط المنشور" : i18nUi("وسائط المنشور", "Post media"))} />)}
+                  {(p.media ?? []).map((media, index) => wide ? <SocialMediaView key={media.url + index} source={media.url} type={media.media_type} label={p.body || (ar ? "وسائط المنشور" : i18nUi("وسائط المنشور", "Post media"))} />
+                    // On a phone the photo or video fills the post's width, past the card's padding.
+                    : <View key={media.url + index} style={{ marginHorizontal: -16 }}><SocialMediaView feed source={media.url} type={media.media_type} label={p.body || (ar ? "وسائط المنشور" : i18nUi("وسائط المنشور", "Post media"))} /></View>)}
                   {p.body ? (
                     <Txt style={{ fontSize: (p.media ?? []).length ? 15 : 16, lineHeight: 26 }}>{p.body}</Txt>
                   ) : null}

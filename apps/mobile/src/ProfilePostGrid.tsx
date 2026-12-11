@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { Image, Pressable, View, useWindowDimensions } from './native';
 import { supabase } from './client';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useContentMedia } from './useContentMedia';
 import { Icon, Language, Txt, colors, styles, useLabels } from './ui';
 
@@ -40,11 +41,11 @@ export function ProfilePostGrid({ authorId, userId, open }: { authorId: string; 
 
 function Cell({ post, size, open, fallback }: { post: GridPost; size: number; open: () => void; fallback: string }) {
   const first = post.media?.[0];
-  const url = useContentMedia(first?.media_type === 'image' ? first.url : null);
+  const url = useContentMedia(first?.url ?? null);
   const video = first?.media_type === 'video';
   return <Pressable testID="profile-grid-post" accessibilityRole="button" accessibilityLabel={post.body || fallback} onPress={open}
     style={{ width: size, height: size, overflow: 'hidden', backgroundColor: first ? '#1F1712' : colors.cream, alignItems: 'center', justifyContent: 'center' }}>
-    {url ? <Image source={{ uri: url }} resizeMethod="resize" resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+    {url && video ? <VideoTile url={url} /> : url ? <Image source={{ uri: url }} resizeMethod="resize" resizeMode="cover" style={{ width: '100%', height: '100%' }} />
       : !first ? <Txt numberOfLines={5} style={{ padding: 8, fontSize: 13, textAlign: 'center', color: colors.ink }}>{post.body}</Txt> : null}
     {video ? <View pointerEvents="none" style={{ position: 'absolute', top: 6, right: 6 }}><Icon name="play" size={18} color="#FFFFFF" /></View> : null}
     {(post.media?.length ?? 0) > 1 ? <View pointerEvents="none" style={{ position: 'absolute', top: 6, left: 6, width: 14, height: 14, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 3 }} /> : null}
@@ -66,5 +67,13 @@ export function PostLayoutSwitch({ grid, setGrid }: { grid: boolean; setGrid: (g
       <View style={{ width: 22, flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}>{[0, 1, 2, 3, 4, 5, 6, 7, 8].map(square)}</View>)}
     {tab(!grid, L('عرض القائمة', 'List view'), () => setGrid(false),
       <View style={{ gap: 3 }}>{[0, 1, 2].map(bar)}</View>)}
+  </View>;
+}
+
+// A video tile shows the video itself, muted and looping, as in Explore.
+function VideoTile({ url }: { url: string }) {
+  const player = useVideoPlayer(url, p => { p.muted = true; p.loop = true; p.play(); });
+  return <View pointerEvents="none" style={{ width: '100%', height: '100%' }}>
+    <VideoView player={player} nativeControls={false} allowsVideoFrameAnalysis={false} contentFit="cover" style={{ width: '100%', height: '100%' }} />
   </View>;
 }

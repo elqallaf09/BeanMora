@@ -837,6 +837,8 @@ for (const scenario of [
     }
     const profile = page.getByTestId("member-profile");
     await expect(page.getByTestId("profile-cover")).toBeVisible();
+    // A phone opens on the posts grid; the collection is one tab away.
+    await page.getByTestId("profile-sections").getByRole("button", { name: ar ? "المعدات" : "Equipment", exact: true }).click();
     const photo = profile.getByRole("img", {
       name: ar ? "طاحونة تجريبية" : "Fixture grinder",
       exact: true,
