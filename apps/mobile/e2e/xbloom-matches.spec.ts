@@ -39,26 +39,23 @@ async function openCoffee(page:Page){
 test('320 px: automatic similar recipe explains its provenance, keeps source ml and follows language changes in place',async({page})=>{
   await page.setViewportSize({width:320,height:960});await fixtures(page);await openCoffee(page);
   const notice=page.getByTestId('xbloom-similar-recipe');
-  await expect(notice).toContainText('نفس بلد المنشأ');
-  await expect(notice).toContainText('شاي');
-  await expect(notice).toContainText('Studio');
-  await expect(notice).not.toContainText('نفس المعالجة');
+  // Only the heading: no reasons, notes or device line under it.
+  await expect(notice).toHaveText('أقرب وصفة xBloom لبنك');
   await expect(page.getByText('240 ml',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'ابدأ التحضير مع xBloom',exact:true}).click();
   await expect(page.getByTestId('recipe-detail')).toBeVisible();
-  await expect(notice).toContainText(bean.name_ar);
+  await expect(notice).toHaveText('أقرب وصفة xBloom لبنك');
   await setLanguage(page,'en');
   await expect(page.getByTestId('recipe-detail')).toBeVisible();
-  await expect(notice).toContainText(bean.name_en);
-  await expect(notice).toContainText('similar coffee');
+  await expect(notice).toHaveText('Closest xBloom recipe for your coffee');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('device choice reloads matching settings for Original and keeps the selected coffee',async({page})=>{
   await fixtures(page);await openCoffee(page);
-  await expect(page.getByTestId('xbloom-similar-recipe')).toContainText('Studio');
+  await expect(page.getByTestId('xbloom-similar-recipe')).toBeVisible();
   await page.getByRole('button',{name:'جهاز xBloom: كل أجهزة xBloom',exact:true}).click();
   await page.getByRole('button',{name:'الأصلي',exact:true}).click();
-  await expect(page.getByTestId('xbloom-similar-recipe')).toContainText('Original');
+  await expect(page.getByTestId('xbloom-similar-recipe')).toBeVisible();
   await page.getByRole('button',{name:'ابدأ التحضير مع xBloom',exact:true}).click();
   await expect(page.getByRole('heading',{name:original.title_ar,exact:true})).toBeVisible();
 });
@@ -77,5 +74,5 @@ test('failed matching never displays a recommendation until retry succeeds',asyn
   await expect(page.getByTestId('coffee-browse-recipes')).toContainText('تعذّر تحميل');
   await expect(page.getByTestId('xbloom-similar-recipe')).toHaveCount(0);
   await page.getByTestId('coffee-browse-recipes').getByRole('button',{name:'إعادة المحاولة',exact:true}).click();
-  await expect(page.getByTestId('xbloom-similar-recipe')).toContainText('نفس بلد المنشأ');
+  await expect(page.getByTestId('xbloom-similar-recipe')).toBeVisible();
 });
