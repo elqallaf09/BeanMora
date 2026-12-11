@@ -560,7 +560,7 @@ function Shell() {
     const owner = userId;
     const { data: rows, error } = await supabase
       .from('notifications')
-      .select('type,entity_type,created_at')
+      .select('type,entity_type,created_at,actor_id')
       .eq('user_id', owner)
       .order('created_at', { ascending: false })
       .limit(20);
@@ -575,9 +575,19 @@ function Shell() {
       );
       return;
     }
+    // Admins: who added a coffee or roastery.
+    const adders = [...new Set((rows ?? []).filter(row => row.type === 'member_added_bean' || row.type === 'member_added_roaster').map(row => row.actor_id).filter(Boolean))];
+    const handles: Record<string, string> = {};
+    if (adders.length) {
+      const { data: people } = await supabase.from('profiles').select('id,username,name').in('id', adders);
+      for (const p of people ?? []) handles[p.id] = p.username ? '@' + p.username : p.name ?? '';
+    }
+    if (identity.current !== owner) { setNotifications(null); return; }
     setNotifications(
       (rows ?? []).map((row) =>
         [
+          row.type === 'member_added_bean' || row.type === 'member_added_roaster'
+            ? L('الحساب: ', 'Account: ') + (handles[row.actor_id] || L('عضو', 'member')) + ' · ' + (row.type === 'member_added_bean' ? L('أضاف بن', 'added a coffee') : L('أضاف محمصة', 'added a roastery')) :
           row.type === 'story_warning' ? (L('تحذير: القصة خارج موضوع القهوة. تكرارها يوقف المشاركة والرسائل.', 'Warning: your story is off-topic. Repetition suspends participation and messages.')) : row.type === 'community_suspended' ? (L('تم إيقاف المشاركة والرسائل بسبب تكرار المخالفة.', 'Community participation and messages are suspended after repeated violations.')) : L('نشاط جديد', 'New activity'),
           new Date(row.created_at).toLocaleDateString(locale + '-u-nu-latn'),
         ].join(' · '),

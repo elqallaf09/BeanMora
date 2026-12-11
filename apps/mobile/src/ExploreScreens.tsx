@@ -20,6 +20,9 @@ import {
   useWindowDimensions,
 } from './native';
 import { supabase, publicSupabase } from './client';
+import * as ImagePicker from 'expo-image-picker';
+import { randomUUID } from 'expo-crypto';
+import { contributionImage, uploadContributionImage } from './core/member-contributions';
 import {
   countryLabel,
   categoryLabel,
@@ -1325,7 +1328,25 @@ function RoasterRequestForm({ userId, login, close }: { userId: string | null; l
   const [site, setSite] = useState('');
   const [instagram, setInstagram] = useState('');
   const [owner, setOwner] = useState(false);
+  const [logo, setLogo] = useState<{ uri: string; bytes: Uint8Array } | null>(null);
+  const logoPath = useRef<string | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  async function pickLogo() {
+    setProblem('');
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], base64: true, exif: false, quality: 0.85, allowsEditing: true, aspect: [1, 1] });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      if (!asset?.base64) throw new Error('IMAGE_FORMAT');
+      const bytes = Uint8Array.from(atob(asset.base64), c => c.charCodeAt(0));
+      if (bytes.length > 5 * 1024 * 1024) throw new Error('IMAGE_SIZE');
+      contributionImage(bytes);
+      logoPath.current = null;
+      setLogo({ uri: asset.uri, bytes });
+    } catch {
+      setProblem(L('اختر صورة بصيغة JPEG أو PNG أو WebP لا تتجاوز ٥ ميغابايت.', 'Choose a JPEG, PNG or WebP image up to 5 MB.'));
+    }
+  }
   const [problem, setProblem] = useState('');
   async function send() {
     if (state === 'sending') return;
@@ -1334,13 +1355,19 @@ function RoasterRequestForm({ userId, login, close }: { userId: string | null; l
     const handle = instagram.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '');
     if (title.length < 2) return setProblem(L('اكتب اسم المحمصة.', 'Enter the roastery name.'));
     if (url && !/^https:\/\/\S+$/i.test(url)) return setProblem(L('رابط الموقع لازم يبدأ بـ https://', 'The website link must start with https://'));
-    if (handle && !/^[A-Za-z0-9._]{1,30}$/.test(handle)) return setProblem(L('اكتب اسم حساب إنستغرام فقط، بدون مسافات.', 'Enter only the Instagram username, without spaces.'));
-    if (!url && !handle) return setProblem(L('أضف موقع المحمصة أو حسابها في إنستغرام حتى نتحقق منها.', 'Add the roastery’s website or Instagram account so we can verify it.'));
+    // The roastery's Instagram username is how we check it is real.
+    if (!handle) return setProblem(L('اكتب اسم مستخدم المحمصة في إنستغرام.', 'Enter the roastery’s Instagram username.'));
+    if (!/^[A-Za-z0-9._]{3,30}$/.test(handle)) return setProblem(L('اسم المستخدم من 3 أحرف أو أكثر، بدون مسافات.', 'The username needs at least 3 characters, without spaces.'));
     setProblem('');
     if (!userId) return login();
     if (!supabase) return;
     setState('sending');
+    if (logo && !logoPath.current) {
+      try { logoPath.current = await uploadContributionImage(supabase, userId, randomUUID(), logo.bytes); }
+      catch { setState('idle'); return setProblem(L('تعذّر رفع الشعار. حاول مرة أخرى.', 'Could not upload the logo. Try again.')); }
+    }
     const { error } = await supabase.from('roaster_requests').insert({
+      ...(logoPath.current ? { logo_path: logoPath.current } : {}),
       name: title.slice(0, 120), is_owner: owner,
       ...(country ? { country } : {}), ...(city.trim() ? { city: city.trim().slice(0, 80) } : {}),
       ...(url ? { website_url: url.slice(0, 500) } : {}), ...(handle ? { instagram: handle } : {}),
@@ -1371,7 +1398,15 @@ function RoasterRequestForm({ userId, login, close }: { userId: string | null; l
       </View>
       <Field label={L('المدينة (اختياري)', 'City (optional)')} value={city} onChangeText={setCity} maxLength={80} editable={!busy} />
       <Field label={L('موقع المحمصة', 'Roastery website')} value={site} onChangeText={setSite} placeholder="https://" maxLength={500} autoCapitalize="none" autoCorrect={false} editable={!busy} />
-      <Field label={L('حساب إنستغرام', 'Instagram account')} value={instagram} onChangeText={setInstagram} placeholder="@" maxLength={80} autoCapitalize="none" autoCorrect={false} editable={!busy} />
+      <View style={{ gap: 6 }}>
+        <Txt style={styles.label}>{L('شعار المحمصة أو صورتها (اختياري)', 'Roastery logo or photo (optional)')}</Txt>
+        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 12 }}>
+          {logo ? <Image testID="roaster-request-logo" source={{ uri: logo.uri }} style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.cream }} accessibilityLabel={L('شعار المحمصة', 'Roastery logo')} /> : null}
+          <Action compact title={logo ? L('تغيير الصورة', 'Change image') : L('اختر شعارًا أو صورة', 'Choose a logo or photo')} disabled={busy} onPress={() => void pickLogo()} />
+          {logo ? <Action compact title={L('إزالة', 'Remove')} disabled={busy} onPress={() => { setLogo(null); logoPath.current = null; }} /> : null}
+        </View>
+      </View>
+      <Field label={L('اسم المستخدم في إنستغرام *', 'Instagram username *')} value={instagram} onChangeText={setInstagram} placeholder="@" maxLength={80} autoCapitalize="none" autoCorrect={false} editable={!busy} />
       <Pressable accessibilityRole="checkbox" accessibilityLabel={L('أنا صاحب المحمصة أو أمثّلها', 'I own or represent this roastery')} accessibilityState={{ checked: owner, disabled: busy }} aria-checked={owner} disabled={busy} onPress={() => setOwner((v) => !v)}
         style={{ minHeight: 44, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: colors.teal, backgroundColor: owner ? colors.teal : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
