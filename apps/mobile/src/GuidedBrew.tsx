@@ -3,6 +3,7 @@ import { useContext, useEffect, useState } from 'react';
 import { AppState, Share, View } from './native';
 import type { RecipeItem } from './data';
 import { shareUrl } from './shareLinks';
+import { recordActivity } from './contentActivity';
 import { recipeShareMessage } from './recipeOverview';
 import { numberInput } from './guards';
 import {
@@ -68,6 +69,7 @@ export function GuidedBrew({
   const animation = animationKind(recipe.method);
   const iced = iceFor(recipe.discovery?.servingStyle, manual?.ice_grams ? manual.ice_grams * (factor ?? 1) : undefined, manual?.ice_min_grams, manual?.ice_max_grams);
   function act(action: 'start' | 'pause' | 'finish' | 'reset') {
+    if (action === 'start') recordActivity('recipe', recipe.id, 'use');
     const current = Date.now();
     setNow(current);
     setClock((c) => updateClock(c, action, current));
@@ -88,6 +90,7 @@ export function GuidedBrew({
         ),
       ].join('\n') : recipeShareMessage(recipe, locale);
       await Share.share({ message: [body, link].filter(Boolean).join('\n\n') });
+      recordActivity('recipe', recipe.id, 'share');
       setShareError(false);
     } catch {
       setShareError(true);

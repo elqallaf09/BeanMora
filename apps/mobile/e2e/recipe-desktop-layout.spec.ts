@@ -175,3 +175,25 @@ test('resize preserves a running brew and saving still works', async ({ page }) 
   await expect(detail.getByRole('button', { name: 'إزالة الوصفة من المحفوظة', exact: true })).toBeVisible();
   await expectNoOverflow(page);
 });
+
+test('a recipe page counts the visit, the brew start and the share, and shows the totals', async ({ page }) => {
+  const calls: Record<string, unknown>[] = [];
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: async () => undefined }); });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.route('https://mobilefixture.supabase.co/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/rpc/record_content_activity')) { calls.push(route.request().postDataJSON()); return route.fulfill({ contentType: 'application/json', body: 'true' }); }
+    if (path.endsWith('/rpc/content_stats')) return reply(route, [{ target: recipe.id, views: 1200, uses: 48, shares: 7 }]);
+    return reply(route, path.endsWith('/rpc/search_public_recipes') || path.endsWith('/recipes') ? [recipe] : []);
+  });
+  await page.goto('/');
+  await openRecipeLibrary(page, 'ar');
+  await page.getByTestId('recipe-catalog').getByRole('button', { name: recipe.title_ar, exact: true }).click();
+  await expect(page.getByTestId('content-stats').first()).toHaveAttribute('aria-label', '1,200 مشاهدة، 48 استخدمها، 7 مشاركة');
+  await expect.poll(() => calls.map(c => c.p_action)).toContain('view');
+  expect(calls[0]).toMatchObject({ p_kind: 'recipe', p_target: recipe.id, p_action: 'view' });
+  await page.getByTestId('recipe-detail').getByRole('button', { name: 'ابدأ التحضير', exact: true }).click();
+  await expect.poll(() => calls.map(c => c.p_action)).toContain('use');
+  await page.getByTestId('app-header').getByRole('button', { name: 'مشاركة', exact: true }).click();
+  await expect.poll(() => calls.map(c => c.p_action)).toContain('share');
+});

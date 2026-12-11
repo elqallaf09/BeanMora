@@ -1,3 +1,4 @@
+import { ContentStats, recordActivity, useContentStats } from './contentActivity';
 import { SearchScopePicker, type SearchScope, type OpenSearchScope } from './SearchScopePicker';
 import { HomeLiveSearch } from './HomeLiveSearch';
 import { DetailColumns, detailStyles } from './DetailLayout';
@@ -753,6 +754,9 @@ export function CoffeeDetail({
     [L('تاريخ التحميص', 'Roast date'), item.details.roastDate],
   ].filter(([, value]) => value) : [];
   const numbers = recipe ? recipeQuickFacts(recipe, ar) : [];
+  const activityId = item.kind === 'product' ? item.id : item.beanId ?? item.id;
+  useEffect(() => { recordActivity(item.kind, activityId, 'view'); }, [item.kind, activityId]);
+  const coffeeStats = useContentStats(item.kind, [activityId])[activityId];
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
@@ -775,6 +779,7 @@ export function CoffeeDetail({
           <Txt heading style={detailStyles.title}>{item.name}</Txt>
           <Txt style={[styles.muted, detailStyles.text]}>{[item.roaster, processLabel(item.process, locale)].filter(Boolean).join(' – ')}</Txt>
           <CoffeeUse methods={item.methods} />
+          <ContentStats stats={coffeeStats} compact />
           {item.variety ? <Txt style={[styles.metaText, { lineHeight: 20 }]}>{L('السلالة: ', 'Variety: ')}{catalogName(item.variety, locale)}</Txt> : null}
         </View>
       </View>

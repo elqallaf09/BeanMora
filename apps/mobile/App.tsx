@@ -44,6 +44,7 @@ import { flavorDisplay } from './src/sensory';
 import { catalogName, processLabel } from './src/localizedContent';
 import { safeUrl } from './src/guards';
 import { recipeShareMessage } from './src/recipeOverview';
+import { recordActivity } from './src/contentActivity';
 import { SearchScreen } from './src/SearchScreen';
 import { ScanCoffeeButton } from './src/CoffeeLabelScanner';
 import type { RecipeCatalogState } from './src/RecipeCatalog';
@@ -789,7 +790,10 @@ function Shell() {
                       detail.type === 'coffee'
                         ? coffeeShareContent(detail.item, locale)
                         : { message: detail.type === 'recipe' ? [recipeShareMessage(detail.item, locale), shareUrl('recipe', detail.item.id)].filter(Boolean).join('\n\n') : detail.item.name },
-                    ).catch(() => setMessage(t.sourceError))
+                    ).then(() => {
+                      if (detail.type === 'recipe') recordActivity('recipe', detail.item.id, 'share');
+                      else if (detail.type === 'coffee') recordActivity(detail.item.kind, detail.item.kind === 'product' ? detail.item.id : detail.item.beanId ?? detail.item.id, 'share');
+                    }).catch(() => setMessage(t.sourceError))
                   }
                 />
               </>

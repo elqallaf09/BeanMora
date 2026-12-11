@@ -1,10 +1,11 @@
+import { ContentStats, recordActivity, useContentStats } from './contentActivity';
 import { withReviewedXBloomTemperatures } from './reviewedXBloomTemperatures';
 import { isXBloomRecipeUrl } from './xbloomRecipeUrl';
 import { useLabels } from './ui';
 import { CatalogComments } from "./CatalogComments";
 import { XBloomMatchNotice } from './XBloomMatchNotice';
 import { CoffeeLabelMatchNotice } from './CoffeeLabelMatchNotice';
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from "./native";
 import type { RecipeItem } from "./data";
 import { copy, methods } from "./copy";
@@ -68,6 +69,8 @@ export function RecipeDetail({
     ? [facts.filter(f => !isTemperatureOrIce(f)), facts.filter(isTemperatureOrIce)]
     : [facts];
   const primary = preferredRecipeSource(recipe);
+  useEffect(() => { recordActivity('recipe', recipe.id, 'view'); }, [recipe.id]);
+  const stats = useContentStats('recipe', [recipe.id])[recipe.id];
   return (
     <ScrollView
       testID="recipe-detail"
@@ -131,6 +134,7 @@ export function RecipeDetail({
               <Txt heading style={[styles.title, { fontSize: 24, lineHeight: 32 }]}>
                 {recipeTitle(shortRecipeTitle(recipe.title, recipe.author), ar)}
               </Txt>
+              <ContentStats stats={stats} uses />
               <FlavorNotes
                 notes={
                   discovery?.flavorNotes.length
