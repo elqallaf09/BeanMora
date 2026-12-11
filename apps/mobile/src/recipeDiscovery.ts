@@ -1,6 +1,6 @@
 import { catalogName } from './localizedContent';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { flavorGroups, type Flavor, type Method } from './core/engine';
+import { flavorGroups, METHODS, type Flavor, type Method } from './core/engine';
 import { safeUrl } from './guards';
 import { canonicalSearchQuery } from './core/deepSearch';
 
@@ -141,6 +141,21 @@ export function recipePageQuery(
     .order('id')
     .range(offset, offset + pageSize - 1)
     .abortSignal(signal);
+}
+
+/** Public recipe counts per brew method for the same search, used by an empty method tab. */
+export async function recipeMethodCounts(
+  db: Pick<SupabaseClient, 'rpc'>, search: RecipeSearch, signal: AbortSignal,
+): Promise<{ method: Method; count: number }[]> {
+  const { data, error } = await db.rpc('search_public_recipes', recipeSearchParams({ ...search, method: undefined }))
+    .select('brew_method').limit(1000).abortSignal(signal);
+  if (error) throw error;
+  const counts = new Map<Method, number>();
+  for (const row of (data ?? []) as { brew_method?: unknown }[]) {
+    const m = row.brew_method;
+    if (typeof m === 'string' && (METHODS as readonly string[]).includes(m)) counts.set(m as Method, (counts.get(m as Method) ?? 0) + 1);
+  }
+  return [...counts].map(([method, count]) => ({ method, count })).sort((a, b) => b.count - a.count);
 }
 
 export type RecipeCriterion = { field: keyof RecipeDiscoveryFilters | 'query'; value: string };
