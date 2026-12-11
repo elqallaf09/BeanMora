@@ -16,7 +16,7 @@ import {
 } from './manualBrew';
 import { Action, Field, Icon, Language, Txt, colors, styles } from './ui';
 import { BrewAnimation, animationKind } from './BrewAnimation';
-import { iceFor, pourMotions } from './brewAnimationModel';
+import { dripperShape, iceFor, pourMotions } from './brewAnimationModel';
 
 export function GuidedBrew({
   recipe,
@@ -202,6 +202,8 @@ export function GuidedBrew({
         {animation ? (
           <BrewAnimation
             kind={animation}
+            shape={dripperShape(recipe.method)}
+            inverted={recipe.steps.some(step => /مقلوب|inverted/i.test(step.title + ' ' + step.description))}
             seconds={elapsedMs(clock, now) / 1000}
             running={clock.mode === 'running'}
             target={target ?? null}

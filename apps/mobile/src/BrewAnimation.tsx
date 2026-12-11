@@ -2,11 +2,13 @@ import { useContext, useEffect, useRef } from 'react';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { Animated, Easing, View } from './native';
 import { formatTime } from './manualBrew';
-import { pourState, type Pour, type PourMotion } from './brewAnimationModel';
+import { pourState, type AnimationKind, type DripperShape, type Pour, type PourMotion } from './brewAnimationModel';
+import { dripper } from './BrewDrippers';
+import { ImmersionAnimation, MokaAnimation } from './BrewImmersion';
 export { animationKind } from './brewAnimationModel';
 import { Language, Txt, useLabels } from './ui';
 
-function useLoop(active: boolean, ms: number, delay = 0) {
+export function useLoop(active: boolean, ms: number, delay = 0) {
   const value = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!active) { value.stopAnimation(); value.setValue(0); return; }
@@ -21,7 +23,7 @@ function useLoop(active: boolean, ms: number, delay = 0) {
   return value;
 }
 
-function Drop({ active, x, top, fall, delay = 0, color = '#7A3E22FF', width = 5 }: { active: boolean; x: number; top: number; fall: number; delay?: number; color?: string; width?: number }) {
+export function Drop({ active, x, top, fall, delay = 0, color = '#7A3E22FF', width = 5 }: { active: boolean; x: number; top: number; fall: number; delay?: number; color?: string; width?: number }) {
   const t = useLoop(active, 620, delay);
   if (!active) return null;
   return <Animated.View pointerEvents="none" style={{ position: 'absolute', left: x, top, width, height: 12, borderRadius: 3, backgroundColor: color,
@@ -63,7 +65,7 @@ function PourGuide({ motion, active }: { motion: PourMotion; active: boolean }) 
   </View>;
 }
 
-function Ice({ coffeeTop }: { coffeeTop: number }) {
+export function Ice({ coffeeTop }: { coffeeTop: number }) {
   const cubes = [[70, 236, -12], [96, 240, 8], [122, 234, -4], [140, 242, 14]];
   return <G>{cubes.map(([x, y, r], i) => <Rect key={i} x={x} y={y} width={18} height={18} rx={4} transform={`rotate(${r} ${x + 9} ${y + 9})`}
     fill={y < coffeeTop ? '#E8F6FA99' : '#E8F6FA4D'} stroke="#FFFFFFB3" strokeWidth={1} />)}</G>;
@@ -71,8 +73,8 @@ function Ice({ coffeeTop }: { coffeeTop: number }) {
 
 /** The brew timer drawn as the brew itself: an espresso cup filling under the
  * portafilter, or a dripper with the kettle pouring each of the recipe's pours. */
-export function BrewAnimation({ kind, seconds, running, target, pours, water, yieldGrams, motions = {}, ice = null }: {
-  kind: 'espresso' | 'pour'; seconds: number; running: boolean; target: number | null;
+export function BrewAnimation({ kind, shape = 'cone', seconds, running, target, pours, water, yieldGrams, motions = {}, ice = null, inverted = false }: {
+  kind: AnimationKind; shape?: DripperShape; inverted?: boolean; seconds: number; running: boolean; target: number | null;
   pours: Pour[]; water: number | null; yieldGrams: number | null;
   motions?: Record<number, PourMotion>; ice?: { grams: string | null } | null;
 }) {
@@ -109,15 +111,18 @@ export function BrewAnimation({ kind, seconds, running, target, pours, water, yi
       {yieldGrams ? <Txt style={{ color: '#EADFD2FF', fontSize: 12, textAlign: 'center' }}>{T('في الكوب تقريبًا: ', 'In the cup, about: ') + Math.round(flow * yieldGrams) + ' / ' + yieldGrams + ' g'}</Txt> : null}
     </View>;
   }
+  if (kind === 'french_press' || kind === 'aeropress') return <ImmersionAnimation kind={kind} seconds={seconds} running={running} target={target} pours={pours} water={water} inverted={inverted} ice={ice} T={T} />;
+  if (kind === 'moka') return <MokaAnimation seconds={seconds} running={running} target={target} T={T} />;
   const state = pourState(pours, water, target, seconds);
   const pouring = running && state.current !== null;
   const done = target ? seconds >= target : false;
   const drained = Math.min(state.poured, Math.max(0, seconds - 8) * (state.total / Math.max(60, (target ?? 180) - 10)));
   const inCone = Math.max(0, state.poured - drained);
   const share = state.total ? state.poured / state.total : 0;
-  const bedTop = 170 - share * 40;
+  const d = dripper(shape);
+  const bedTop = d.bedBottom - 12 - share * d.bedRise;
   const waterH = state.total ? Math.min(64, (inCone / state.total) * 140) : 0;
-  const cupTop = 260 - (state.total ? Math.min(1, drained / state.total) : 0) * 56;
+  const cupTop = d.cupBottom - (state.total ? Math.min(1, drained / state.total) : 0) * d.cupRise;
   const pourName = (p: Pour) => p.bloom ? T('التزهير', 'Bloom') : T('صبة ', 'Pour ') + p.number;
   let title = T('جاهز', 'Ready'), line = state.timed.length ? T('ابدأ مع أول صبة', 'Start with the first pour') : '';
   if (state.current !== null && state.current >= 0) {
@@ -141,20 +146,20 @@ export function BrewAnimation({ kind, seconds, running, target, pours, water, yi
       {pouring ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 104, width: 6, height: 92, borderRadius: 3, backgroundColor: '#9FD8E6CC' }} /> : null}
       <Svg width={220} height={230} viewBox="0 40 220 230">
         {pouring ? <Path d="M98 46q-30-24-70-14l-22 6 4 8 20-4q30-6 62 14z" fill="#C9CFD3" /> : null}
-        <Defs><ClipPath id="bm-cone"><Path d="M38 96h144l-56 86h-32z" /></ClipPath><ClipPath id="bm-server"><Path d="M60 202h100v50q0 8-8 8h-84q-8 0-8-8z" /></ClipPath></Defs>
-        <Path d="M30 92h160l-60 94h-40z" fill="#FFFFFF1A" stroke="#FFFFFF73" strokeWidth={2} />
+        <Defs><ClipPath id="bm-cone"><Path d={d.clip} /></ClipPath><ClipPath id="bm-server"><Path d={d.serverClip} /></ClipPath></Defs>
+        {d.body}
         <G clipPath="url(#bm-cone)">
-          <Rect x={30} y={bedTop} width={160} height={100} fill="#6B3A22" />
-          {waterH > 0 ? <Rect x={30} y={bedTop - waterH} width={160} height={waterH} fill="#8FC9D68C" /> : null}
+          <Rect x={20} y={bedTop} width={180} height={100} fill="#6B3A22" />
+          {waterH > 0 ? <Rect x={20} y={bedTop - waterH} width={180} height={waterH} fill="#8FC9D68C" /> : null}
         </G>
-        <Rect x={70} y={186} width={80} height={8} rx={3} fill="#C9B9A6" />
-        <Path d="M58 200h104v52q0 10-10 10h-84q-10 0-10-10z" fill="#FFFFFF1A" stroke="#FFFFFF73" strokeWidth={2} />
+        {d.server}
         <G clipPath="url(#bm-server)">
-          <Rect x={56} y={cupTop} width={108} height={70} fill={ice ? '#5B2E1AE6' : '#5B2E1A'} />
+          <Rect x={40} y={cupTop} width={140} height={80} fill={ice ? '#5B2E1AE6' : '#5B2E1A'} />
           {ice ? <Ice coffeeTop={cupTop} /> : null}
         </G>
+        {d.front}
       </Svg>
-      <Drop active={running && drained > 2 && !done} x={108} top={146} fall={40} width={4} />
+      <Drop active={running && drained > 2 && !done} x={d.drop.x} top={d.drop.top} fall={d.drop.fall} width={4} />
       {motion ? <View style={{ position: 'absolute', top: 100, [ar ? 'left' : 'right']: -8, alignItems: 'center', gap: 2 }}>
         <PourGuide motion={motion} active={pouring} />
         <Txt style={{ color: '#EADFD2FF', fontSize: 10 }}>{T('من فوق', 'From above')}</Txt>
