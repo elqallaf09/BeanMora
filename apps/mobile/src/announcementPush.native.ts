@@ -97,6 +97,20 @@ export async function pairTestDevice(): Promise<string | null> {
   return token;
 }
 
+/** An admin's phone also receives "a member added a coffee / roastery".
+ * The server ignores members who are not admins. */
+export async function registerAdminAlerts(): Promise<boolean> {
+  if (!supabase) return false;
+  const { data: auth } = await supabase.auth.getSession();
+  if (!auth.session || auth.session.user.is_anonymous) return false;
+  const token = await SecureStore.getItemAsync(tokenKey);
+  const proof = await SecureStore.getItemAsync(tokenKey + ".proof");
+  if (!token || !proof) return false;
+  const { data, error } = await supabase.rpc("register_admin_alert_device", { p_token: token, p_proof: proof });
+  if (error) throw error;
+  return data === true;
+}
+
 export function watchPush(opened: (id: string) => void) {
   let disposed = false;
   const subscriptions: { remove(): void }[] = [];

@@ -432,7 +432,12 @@ for (const width of [320, 768]) {
     await expect(request).toContainText('Sign in to send a request.');
     await request.getByLabel('Roastery name', { exact: true }).fill('Test Roastery');
     await request.getByRole('button', { name: 'Send request', exact: true }).click();
-    await expect(request.getByRole('alert')).toContainText('website or Instagram');
+    await expect(request.getByRole('alert')).toContainText('Instagram username');
+    // The Instagram username is required and needs at least 3 characters.
+    await request.getByLabel('Instagram username *', { exact: true }).fill('ab');
+    await request.getByRole('button', { name: 'Send request', exact: true }).click();
+    await expect(request.getByRole('alert')).toContainText('at least 3 characters');
+    await expect(request.getByRole('button', { name: 'Choose a logo or photo', exact: true })).toBeVisible();
     await request.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(request).toHaveCount(0);
     await expect(page.getByTestId('roaster-actions').getByRole('button', { name: 'Add my coffee', exact: true })).toBeVisible();
