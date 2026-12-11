@@ -3,7 +3,6 @@ import { useContext, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from './native';
 import { CatalogPhoto } from './CatalogPhoto';
 import type { EquipmentItem } from './catalog';
-import { SourceLink } from './SourceLink';
 import { Action, Language, Txt, colors } from './ui';
 
 export function EquipmentGallery({ item, compact = false }: { item: EquipmentItem; compact?: boolean }) {
@@ -29,7 +28,6 @@ export function EquipmentGallery({ item, compact = false }: { item: EquipmentIte
         </ScrollView>
         <Txt style={{ color: colors.muted, fontSize: 12, textAlign: 'center' }}>{label(Math.min(index, photos.length - 1))}</Txt>
       </> : null}
-      {selected?.sourceUrl ? <SourceLink compact title={ar ? 'مصدر صور الموديل' : i18nUi('مصدر صور الموديل', 'Model photo source')} url={selected.sourceUrl} /> : null}
       <Modal transparent visible={zoom} animationType="fade" onRequestClose={() => setZoom(false)}>
         <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: '#000B', justifyContent: 'center', padding: 18 }}>
           <View style={{ maxWidth: 900, width: '100%', alignSelf: 'center', backgroundColor: colors.paper, borderRadius: 20, padding: 14, gap: 12 }}>
