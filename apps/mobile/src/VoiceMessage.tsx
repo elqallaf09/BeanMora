@@ -1,8 +1,8 @@
 import { useLabels } from './ui';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
-import { AppState, Platform, View } from './native';
-import { Action, IconButton, Language, Txt, colors, styles } from './ui';
+import { AppState, Platform, Pressable, View } from './native';
+import { Icon, IconButton, Language, Txt, colors, styles } from './ui';
 import { useContentMedia } from './useContentMedia';
 import { CrashGuard } from './CrashGuard';
 
@@ -103,22 +103,53 @@ function Recorder({ saved, disabled, onRecordingChange }: RecordProps) {
     {error ? <Txt style={[styles.error, { fontSize: 12 }]}>{error}</Txt> : null}
   </View>;
 }
-export function VoicePlayback({ source, seconds, expiresAt }: { source: string; seconds: number; expiresAt?: string }) {
+export function VoicePlayback({ source, seconds, expiresAt, mine = false, seed = source }: { source: string; seconds: number; expiresAt?: string; mine?: boolean; seed?: string }) {
   const url = useContentMedia(source, expiresAt);
-  return url ? <Audio key={url} url={url} seconds={seconds} /> : <Txt style={styles.muted}>…</Txt>;
+  return url ? <Audio key={url} url={url} seconds={seconds} mine={mine} seed={seed} /> : <Waveform bars={voiceBars(seed)} share={0} mine={mine} />;
 }
-function Audio(props: { url: string; seconds: number }) {
+type PlayerProps = { url: string; seconds: number; mine: boolean; seed: string };
+function Audio(props: PlayerProps) {
   const i18nUi = useLabels();
   const ar = useContext(Language) === 'ar';
   return <CrashGuard fallback={<Txt style={styles.muted}>{ar ? 'تعذّر تشغيل الرسالة الصوتية.' : i18nUi('تعذّر تشغيل الرسالة الصوتية.', 'Could not play this voice message.')}</Txt>}><AudioPlayer {...props} /></CrashGuard>;
 }
-function AudioPlayer({ url, seconds }: { url: string; seconds: number }) {
+const BARS = 28;
+/** A steady, message-specific bar pattern; the voice itself is not analysed. */
+export function voiceBars(seed: string): number[] {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  return Array.from({ length: BARS }, (_, i) => {
+    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+    const envelope = 0.55 + 0.45 * Math.sin((i / (BARS - 1)) * Math.PI);
+    return Math.max(0.18, Math.min(1, ((h % 1000) / 1000) * envelope + 0.12));
+  });
+}
+const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.max(0, Math.round(s % 60))).padStart(2, '0');
+function Waveform({ bars, share, mine }: { bars: number[]; share: number; mine: boolean }) {
+  const played = Math.round(share * bars.length);
+  const on = mine ? '#FFFFFFFF' : colors.ink, off = mine ? '#FFFFFF66' : '#3B2A2266';
+  return <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', gap: 2, height: 30 }}>
+    {bars.map((h, i) => <View key={i} style={{ width: 3, height: Math.round(6 + h * 24), borderRadius: 2, backgroundColor: i < played ? on : off }} />)}
+  </View>;
+}
+/** Like a voice note in Instagram: a round play button, the wave filling as it plays, and the time. */
+function AudioPlayer({ url, seconds, mine, seed }: PlayerProps) {
   const i18nUi = useLabels();
   const ar = useContext(Language) === 'ar';
   const player = useAudioPlayer(url);
   const state = useAudioPlayerStatus(player);
-  return <View style={[styles.row, { flexWrap: 'wrap' }]}>
-    <Action compact title={state.playing ? (ar ? 'إيقاف الصوت' : i18nUi('إيقاف الصوت', 'Pause voice')) : (ar ? 'تشغيل الصوت' : i18nUi('تشغيل الصوت', 'Play voice'))} onPress={() => { if (state.playing) player.pause(); else { if (state.didJustFinish) void player.seekTo(0); player.play(); } }} />
-    <Txt>{Math.ceil(seconds)} {ar ? 'ث' : i18nUi('ث', 's')}</Txt>
+  const total = state.duration > 0 ? state.duration : seconds;
+  const share = total > 0 ? Math.min(1, state.currentTime / total) : 0;
+  const showing = state.playing || state.currentTime > 0 ? Math.max(0, total - state.currentTime) : total;
+  const label = state.playing ? (ar ? 'إيقاف الصوت' : i18nUi('إيقاف الصوت', 'Pause voice')) : (ar ? 'تشغيل الصوت' : i18nUi('تشغيل الصوت', 'Play voice'));
+  const fg = mine ? '#FFFFFFFF' : colors.ink;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
+      onPress={() => { if (state.playing) player.pause(); else { if (state.didJustFinish || share >= 1) void player.seekTo(0); player.play(); } }}
+      style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: mine ? '#FFFFFF2E' : '#3B2A2214' }}>
+      <Icon name={state.playing ? 'pause' : 'play'} size={18} color={fg} />
+    </Pressable>
+    <Waveform bars={voiceBars(seed)} share={share} mine={mine} />
+    <Txt style={{ color: fg, fontSize: 13, fontVariant: ['tabular-nums'], minWidth: 32 }}>{clock(showing)}</Txt>
   </View>;
 }
