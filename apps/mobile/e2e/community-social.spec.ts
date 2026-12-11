@@ -521,7 +521,12 @@ test('MP4 uploads remain available even when a browser lacks the H264 decoder', 
   const supported = await editor.locator('video').evaluate(v => Boolean((v as HTMLVideoElement).canPlayType('video/mp4; codecs="avc1.42E01E"')));
   if (supported) await expect.poll(() => editor.locator('video').evaluate(v => (v as HTMLVideoElement).duration)).toBeGreaterThan(0);
   else await expect(editor.getByRole('alert')).toContainText('could not be played on this device');
-  await editor.getByRole('button', { name: 'Publish', exact: true }).click(); await expect(editor).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Publish', exact: true }).click();
+  if (!supported) {
+    // Without frames the coffee check cannot run, so nothing is published.
+    await expect(editor.getByRole('alert').filter({ hasText: 'could not be checked on this device' })).toBeVisible(); expect(f.postWrites).toHaveLength(0); return;
+  }
+  await expect(editor).toHaveCount(0);
   expect(f.postWrites.at(-1)!.p_media_path).toMatch(/\.mp4$/); expect(f.postWrites.at(-1)!.p_media_type).toBe('video');
 });
 

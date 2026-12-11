@@ -36,7 +36,8 @@ export async function chooseSocialMedia(type: 'image' | 'video', camera = false)
   const bytes = asset.base64 ? Uint8Array.from(atob(asset.base64), c => c.charCodeAt(0)) : new Uint8Array(await (await fetch(asset.uri)).arrayBuffer());
   const format = socialMediaType(bytes, type);
   // Videos are checked for coffee from frames taken here.
-  const frames = type === 'video' ? await videoFrames(asset.uri, asset.duration) : undefined;
+  // A video this device cannot decode has no frames; publishing it then asks to try another video.
+  const frames = type === 'video' ? await videoFrames(asset.uri, asset.duration).catch(() => undefined) : undefined;
   return { id: randomUUID(), uri: asset.uri, bytes, type, ...format, ...(frames ? { frames } : {}) };
 }
 

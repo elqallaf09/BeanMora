@@ -6,7 +6,7 @@ import type { MemberIdentity, NamedViews } from './member-social';
 export type SocialMedia = { id: string; uri: string; bytes: Uint8Array; type: 'image' | 'video'; mime: string; extension: string; frames?: Uint8Array[] };
 /** A file the coffee check refused, or a check that could not run. */
 export class MediaCheckError extends Error {
-  constructor(readonly code: 'MEDIA_NOT_COFFEE' | 'MEDIA_CHECK_UNAVAILABLE', readonly reasonAr = '', readonly reasonEn = '') { super(code); }
+  constructor(readonly code: 'MEDIA_NOT_COFFEE' | 'MEDIA_CHECK_UNAVAILABLE' | 'MEDIA_FRAMES', readonly reasonAr = '', readonly reasonEn = '') { super(code); }
 }
 export type DirectAudience = 'everyone' | 'followers' | 'off';
 export type DirectConversation = { id: string; user_a: string; user_b: string; created_at: string };
@@ -63,6 +63,8 @@ export function socialMediaType(bytes: Uint8Array, type: 'image' | 'video') {
 export async function uploadSocialMedia(db: SupabaseClient, owner: string, bucket: 'post-media' | 'coffee-stories', media: SocialMedia) {
   await requireMember(db, owner);
   const format = socialMediaType(media.bytes, media.type);
+  // A video is checked from its frames; without them it is not uploaded at all.
+  if (media.type === 'video' && !media.frames?.length) throw new MediaCheckError('MEDIA_FRAMES');
   const path = `${owner}/${media.id}.${format.extension}`;
   const { error } = await db.storage.from(bucket).upload(path, media.bytes.slice().buffer, { contentType: format.mime, upsert: false });
   if (error && !('statusCode' in error && String(error.statusCode) === '409')) throw error;
@@ -81,7 +83,6 @@ async function checkCoffeeMedia(db: SupabaseClient, owner: string, bucket: 'post
       if (error) throw new MediaCheckError('MEDIA_CHECK_UNAVAILABLE');
       frames.push(frame);
     }
-    if (!frames.length) throw new MediaCheckError('MEDIA_CHECK_UNAVAILABLE');
   }
   const { data, error } = await db.functions.invoke('check-coffee-media', { body: { bucket, path, frames } });
   if (error || !data) throw new MediaCheckError('MEDIA_CHECK_UNAVAILABLE');

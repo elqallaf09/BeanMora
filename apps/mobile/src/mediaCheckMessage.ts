@@ -5,6 +5,7 @@ export function mediaCheckMessage(error: unknown, ar: boolean, L: (a: string, e:
   if (!(error instanceof MediaCheckError)) return null;
   const T = (a: string, e: string) => (ar ? a : L(a, e));
   if (error.code === 'MEDIA_CHECK_UNAVAILABLE') return T('تعذّر فحص الصورة أو الفيديو الآن. حاول مرة أخرى بعد قليل.', 'Could not check the photo or video right now. Try again shortly.');
+  if (error.code === 'MEDIA_FRAMES') return T('تعذّر فحص هذا الفيديو على هذا الجهاز. جرّب فيديو آخر أو انشر من تطبيق الجوال.', 'This video could not be checked on this device. Try another video or post from the phone app.');
   const reason = ar ? error.reasonAr : error.reasonEn || error.reasonAr;
   return T('BeanMora للقهوة فقط: ننشر صور وفيديوهات القهوة والبن والمكاين والمعدات والكافيهات وطاولات القهوة.', 'BeanMora is for coffee only: photos and videos of coffee, beans, machines, equipment, cafés and coffee tables.')
     + (reason ? ' ' + reason : '');
