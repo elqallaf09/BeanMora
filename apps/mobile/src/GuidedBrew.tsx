@@ -16,6 +16,7 @@ import {
 } from './manualBrew';
 import { Action, Field, Icon, Language, Txt, colors, styles } from './ui';
 import { BrewAnimation, animationKind } from './BrewAnimation';
+import { iceFor, pourMotions } from './brewAnimationModel';
 
 export function GuidedBrew({
   recipe,
@@ -64,6 +65,7 @@ export function GuidedBrew({
   const pours = scaledPours(recipe.pours, factor ?? 1);
   // The timer is drawn as the brew: a cup for espresso, a dripper for pour-over.
   const animation = animationKind(recipe.method);
+  const iced = iceFor(recipe.discovery?.servingStyle, manual?.ice_grams ? manual.ice_grams * (factor ?? 1) : undefined, manual?.ice_min_grams, manual?.ice_max_grams);
   function act(action: 'start' | 'pause' | 'finish' | 'reset') {
     const current = Date.now();
     setNow(current);
@@ -206,6 +208,8 @@ export function GuidedBrew({
             pours={pours}
             water={recipe.water ? recipe.water * (factor ?? 1) : null}
             yieldGrams={manual?.yield_grams ?? (recipe.method === 'espresso' && recipe.waterUnit === 'g' ? recipe.water ?? null : null)}
+            motions={pourMotions(pours, recipe.steps)}
+            ice={iced.iced ? { grams: iced.grams } : null}
           />
         ) : null}
         {target ? (

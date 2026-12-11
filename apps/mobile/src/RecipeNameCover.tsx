@@ -1,8 +1,7 @@
-import { useContext } from 'react';
-import { View } from './native';
+import { Image, StyleSheet, View } from './native';
+import { MethodPhoto, hasMethodPhoto } from './MethodPhoto';
 import type { RecipeItem } from './data';
-import { methodLabel } from './localizedContent';
-import { Icon, Language, Txt } from './ui';
+import { Txt } from './ui';
 
 /** "Roaster — Coffee، method 18 g / 40 g" → the coffee and roaster on their own. */
 export function recipeCoverNames(title: string) {
@@ -11,19 +10,13 @@ export function recipeCoverNames(title: string) {
   return parts.length > 1 ? { roaster: parts[0].trim(), coffee: parts.slice(1).join(' — ').trim() } : { roaster: '', coffee: head.trim() };
 }
 
-/** When a recipe has no bag photo, its picture is its name, set like a label. */
+/** When a recipe has no bag photo: the method's photo (or our beans photo), with the recipe's name on it. */
 export function RecipeNameCover({ recipe }: { recipe: RecipeItem }) {
-  const locale = useContext(Language);
-  const { roaster, coffee } = recipeCoverNames(recipe.title);
-  return <View testID="recipe-name-cover" accessibilityRole="image" accessibilityLabel={recipe.title}
-    style={{ flex: 1, minHeight: 100, backgroundColor: '#3B2218FF', padding: 14, justifyContent: 'space-between' }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Icon name="bean" size={16} color="#E7B66BFF" />
-      <Txt numberOfLines={1} style={{ color: '#E7B66BFF', fontSize: 12, fontWeight: '700', flexShrink: 1 }}>{methodLabel(recipe.method, locale)}</Txt>
-    </View>
-    <View style={{ gap: 4 }}>
-      {roaster ? <Txt numberOfLines={1} style={{ color: '#EADFD2FF', fontSize: 13 }}>{roaster}</Txt> : null}
-      <Txt numberOfLines={3} style={{ color: '#FFFFFFFF', fontSize: 22, lineHeight: 28, fontWeight: '700' }}>{coffee}</Txt>
+  return <View testID="recipe-name-cover" accessibilityRole="image" accessibilityLabel={recipe.title} style={{ flex: 1, minHeight: 100 }}>
+    {hasMethodPhoto(recipe.method) ? <MethodPhoto method={recipe.method} />
+      : <Image source={require('../assets/images/coffee-bag.jpg')} resizeMode="cover" style={StyleSheet.absoluteFill} />}
+    <View pointerEvents="none" style={{ position: 'absolute', bottom: 8, right: 8, maxWidth: '92%', backgroundColor: '#FFF6E7E8', borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 }}>
+      <Txt numberOfLines={2} style={{ fontSize: 13, lineHeight: 18, fontWeight: '700' }}>{recipe.title}</Txt>
     </View>
   </View>;
 }

@@ -25,6 +25,7 @@ import {
   type RecipeRow,
 } from './data';
 import { MethodPicker, coffeeStyles } from './CoffeeScreens';
+import { ServingIcon } from './ServingIcon';
 import { RecipeVisual } from './RecipeVisual';
 import { MethodGuide } from './MethodGuide';
 import { recipeTitle, shortRecipeTitle } from './manualBrew';
@@ -629,6 +630,9 @@ export function RecipeCatalog({
               <RecipeVisual recipe={item} />
               {item.discovery.servingStyle ? (
                 <View
+                  testID="recipe-serving-icon"
+                  accessibilityRole="image"
+                  accessibilityLabel={item.discovery.servingStyle === 'hot' ? (ar ? 'ساخن' : i18nUi('ساخن', 'Hot')) : item.discovery.servingStyle === 'iced' ? (ar ? 'مثلّج' : i18nUi('مثلّج', 'Iced')) : (ar ? 'بارد' : i18nUi('بارد', 'Cold'))}
                   style={{
                     position: 'absolute',
                     top: 10,
@@ -636,28 +640,15 @@ export function RecipeCatalog({
                     right: ar ? undefined : 10,
                     backgroundColor: colors.paper,
                     borderRadius: 99,
-                    paddingHorizontal: 10,
-                    paddingVertical: 2,
+                    paddingHorizontal: 7,
+                    paddingVertical: 5,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 3,
                   }}
                 >
-                  <Txt style={{ fontSize: 11 }}>
-                    {item.discovery.servingStyle === 'hot'
-                      ? ar
-                        ? 'ساخن'
-                        : i18nUi('ساخن', 'Hot')
-                      : item.discovery.servingStyle === 'iced'
-                        ? ar
-                          ? 'مثلّج'
-                          : i18nUi('مثلّج', 'Iced')
-                        : ar
-                          ? 'بارد'
-                          : i18nUi('بارد', 'Cold')}
-                    {item.discovery.servingStyleInferred
-                      ? ar
-                        ? ' · مقترح'
-                        : i18nUi(' · مقترح', ' · Suggested')
-                      : ''}
-                  </Txt>
+                  <ServingIcon style={item.discovery.servingStyle as 'hot' | 'iced' | 'cold'} />
+                  {item.discovery.servingStyleInferred ? <Txt style={{ fontSize: 10 }}>{ar ? 'مقترح' : i18nUi('مقترح', 'Suggested')}</Txt> : null}
                 </View>
               ) : null}
             </View>

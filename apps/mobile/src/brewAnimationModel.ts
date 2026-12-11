@@ -28,3 +28,36 @@ export function pourState(pours: Pour[], water: number | null, target: number | 
   return { poured, current, next, total, timed };
 }
 
+
+export type PourMotion = 'spiral' | 'circles' | 'center' | 'edges';
+/** How a step says to pour, only when the text actually says it. */
+export function pourMotion(text: string): PourMotion | null {
+  const t = text.toLowerCase();
+  if (/حلزون|spiral/.test(t)) return 'spiral';
+  if (/دائر|دوائر|دائري|circular|circle/.test(t)) return 'circles';
+  if (/(في|من) (ال)?(منتصف|وسط|مركز)|center|centre|middle/.test(t)) return 'center';
+  if (/أطراف|حواف|الجوانب|edges|sides/.test(t)) return 'edges';
+  return null;
+}
+const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+/** Each pour's motion, from the recipe step that names its time or its amount. */
+export function pourMotions(pours: Pour[], steps: { description: string; title?: string }[]): Record<number, PourMotion> {
+  const out: Record<number, PourMotion> = {};
+  for (const p of pours) {
+    const step = steps.find(s => {
+      const text = (s.title ?? '') + ' ' + s.description;
+      const grams = new RegExp('(^|[^\\d.])' + Math.round(p.grams) + '\\s?(g|غ|جم)');
+      return (p.at !== null && text.includes(clock(p.at))) || (p.bloom && /تزهير|bloom/i.test(text)) || grams.test(text);
+    });
+    const motion = step ? pourMotion(step.description) : null;
+    if (motion) out[p.number] = motion;
+  }
+  return out;
+}
+/** Ice in the server: the stated amount or range, or iced serving with no amount. */
+export function iceFor(servingStyle: string | undefined, iceGrams: number | undefined, min?: number, max?: number) {
+  const amount = iceGrams && iceGrams > 0 ? String(Math.round(iceGrams))
+    : min && max ? Math.round(min) + '–' + Math.round(max) : null;
+  if (amount) return { iced: true, grams: amount };
+  return servingStyle === 'iced' ? { iced: true, grams: null as string | null } : { iced: false, grams: null as string | null };
+}

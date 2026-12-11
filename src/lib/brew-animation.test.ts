@@ -23,3 +23,21 @@ describe('brew animation', () => {
     expect(pourState(pours, 300, 180, 150).poured).toBe(300);
   });
 });
+
+describe('pour motions and ice', () => {
+  it('reads the motion only when a step states it', async () => {
+    const { pourMotion, pourMotions, iceFor } = await import('../../apps/mobile/src/brewAnimationModel');
+    expect(pourMotion('عند 0:45 أضف 120 g بحركة حلزونية')).toBe('spiral');
+    expect(pourMotion('Pour in small circles')).toBe('circles');
+    expect(pourMotion('أضف 60 g')).toBeNull();
+    const motions = pourMotions(pours, [
+      { description: 'عند 0:00 أضف 50 g لترطيب البن' },
+      { description: 'عند 0:45 أضف 100 g بحركة حلزونية' },
+      { description: 'عند 1:30 صب في المنتصف' },
+    ]);
+    expect(motions).toEqual({ 2: 'spiral', 3: 'center' });
+    expect(iceFor('iced', 60)).toEqual({ iced: true, grams: '60' });
+    expect(iceFor('', undefined, 65, 70).grams).toBe('65–70');
+    expect(iceFor('hot', undefined).iced).toBe(false);
+  });
+});
