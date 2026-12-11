@@ -6,6 +6,7 @@ import { RECIPE_FIELDS, mapRecipe, type RecipeItem, type RecipeRow } from './dat
 import { methodLabel } from './localizedContent';
 import { RecipeVisual } from './RecipeVisual';
 import { useContentMedia } from './useContentMedia';
+import { ReelsViewer, type Reel } from './ReelsViewer';
 import { Action, Icon, Language, Txt, colors, styles, useLabels } from './ui';
 import { PostComposer } from './PostComposer';
 
@@ -39,6 +40,24 @@ export function DiscoverGrid({ userId, openPost, openRecipe, login }: { userId: 
   const [composing, setComposing] = useState(false);
   const [me, setMe] = useState<{ name: string; avatar: string | null }>({ name: '', avatar: null });
   const share = () => { if (!userId) { login(); return; } setComposing(true); };
+  const [reels, setReels] = useState<{ list: Reel[]; start: number } | null>(null);
+  // A video opens full screen with every other video after it, to swipe through.
+  async function openReels(id: string) {
+    const videos = tiles.filter((t): t is PostTile => t.kind === 'post' && t.media.media_type === 'video');
+    const start = Math.max(0, videos.findIndex(v => v.id === id));
+    const base = videos.map((v): Reel => ({ id: v.id, user_id: v.user_id, body: v.body, url: v.media.url, likes: v.likes, comments: 0, liked: false, name: names[v.user_id] ?? '' }));
+    setReels({ list: base, start });
+    if (!supabase || !videos.length) return;
+    const ids = videos.map(v => v.id);
+    const [comments, mine] = await Promise.all([
+      supabase.from('comments').select('post_id').in('post_id', ids).eq('is_hidden', false),
+      userId ? supabase.from('post_likes').select('post_id').in('post_id', ids).eq('user_id', userId) : Promise.resolve({ data: [] as { post_id: string }[] }),
+    ]);
+    const count = new Map<string, number>();
+    for (const row of (comments.data ?? []) as { post_id: string }[]) count.set(row.post_id, (count.get(row.post_id) ?? 0) + 1);
+    const liked = new Set(((mine.data ?? []) as { post_id: string }[]).map(row => row.post_id));
+    setReels(r => r && { ...r, list: r.list.map(reel => ({ ...reel, comments: count.get(reel.id) ?? 0, liked: liked.has(reel.id) })) });
+  }
   useEffect(() => {
     if (!userId || !supabase) return; let alive = true;
     void supabase.from('profiles').select('name,avatar_url').eq('id', userId).maybeSingle().then(({ data }) => { if (alive && data) setMe({ name: (data as { name?: string }).name ?? '', avatar: (data as { avatar_url?: string | null }).avatar_url ?? null }); });
@@ -137,7 +156,7 @@ export function DiscoverGrid({ userId, openPost, openRecipe, login }: { userId: 
     {!loading && !error && !tiles.length ? <View style={{ alignItems: 'center' }}><Action compact variant="primary" title={ar ? 'أضف صورة أو فيديو' : i18nUi('أضف صورة أو فيديو', 'Add a photo or video')} onPress={share} /></View> : null}
     <View testID="discover-grid" style={{ flexDirection: row, flexWrap: 'wrap', gap: 2, marginTop: 8, alignSelf: 'center', width: size * 3 + 4 }}>
       {tiles.map(tile => tile.kind === 'post'
-        ? <PostCell key={'p' + tile.id} tile={tile} size={size} label={tile.body || names[tile.user_id] || (ar ? 'منشور قهوة' : i18nUi('منشور قهوة', 'Coffee post'))} onPress={() => openPost(tile.id)} />
+        ? <PostCell key={'p' + tile.id} tile={tile} size={size} label={tile.body || names[tile.user_id] || (ar ? 'منشور قهوة' : i18nUi('منشور قهوة', 'Coffee post'))} onPress={() => tile.media.media_type === 'video' ? void openReels(tile.id) : openPost(tile.id)} />
         : <Pressable key={'r' + tile.id} testID="discover-recipe" accessibilityRole="button" accessibilityLabel={tile.recipe.title} onPress={() => openRecipe(tile.recipe)} style={{ width: size, height: size, overflow: 'hidden', backgroundColor: colors.cream }}>
           <RecipeVisual recipe={tile.recipe} />
         </Pressable>)}
@@ -147,6 +166,7 @@ export function DiscoverGrid({ userId, openPost, openRecipe, login }: { userId: 
       style={({ pressed }) => ({ position: 'absolute', bottom: 18, [ar ? 'left' : 'right']: 18, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5 })}>
       <Icon name="plus" size={26} color="#FFFFFF" />
     </Pressable>
+    {reels ? <ReelsViewer reels={reels.list} start={reels.start} userId={userId} close={() => setReels(null)} openComments={openPost} login={login} /> : null}
     {composing && userId ? <PostComposer owner={userId} name={me.name} avatar={me.avatar} close={() => setComposing(false)} saved={() => { setComposing(false); setRevision(n => n + 1); }} /> : null}
   </View>;
 }

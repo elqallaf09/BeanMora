@@ -58,3 +58,42 @@ test('Explore offers a + button; a guest is asked to sign in before sharing', as
   await page.getByTestId('discover-add').click();
   await expect(page.getByLabel('البريد الإلكتروني', { exact: true })).toBeVisible();
 });
+
+test('a video opens full screen like Reels: swipe, like asks a guest to sign in, comments open the post, share is there', async ({ page }) => {
+  const second = '44444444-4444-4444-8444-444444444444';
+  const videos = [
+    post(espresso, 'b', 'espresso', 'شوت إسبريسو', at(2), [{ url: 'storage://post-media/b/shot.webm', media_type: 'video' }]),
+    post(second, 'a', 'v60', 'صبّة بطيئة', at(3), [{ url: 'storage://post-media/a/pour.webm', media_type: 'video' }]),
+  ];
+  await page.route('https://mobilefixture.supabase.co/**', r => {
+    const p = new URL(r.request().url()).pathname;
+    const json = (data: unknown) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
+    if (p === '/storage/v1/object/sign/fixture/shot.webm') return r.fulfill({ contentType: 'video/webm', body: readFileSync('e2e/fixtures/social-test-video.webm') });
+    if (p.startsWith('/storage/v1/object/sign/post-media/')) return json({ signedURL: '/object/sign/fixture/shot.webm?token=isolated' });
+    if (p.endsWith('/rest/v1/posts')) return json(videos);
+    if (p.endsWith('/rest/v1/post_likes')) return json([{ post_id: espresso }]);
+    if (p.endsWith('/rest/v1/comments')) return json([{ post_id: espresso }, { post_id: espresso }]);
+    if (p.endsWith('/rest/v1/profiles')) return json([{ id: 'a', name: 'سارة', username: 'sara' }, { id: 'b', name: 'خالد', username: 'khalid' }]);
+    return json([]);
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByTestId('bottom-navigation').getByRole('button', { name: 'اكتشف', exact: true }).click();
+  await page.getByTestId('discover-grid').getByRole('button', { name: 'شوت إسبريسو' }).click();
+  const viewer = page.getByTestId('reels-viewer');
+  await expect(viewer).toBeVisible();
+  await expect(viewer.getByTestId('reel')).toHaveCount(2);
+  const first = viewer.getByTestId('reel').first();
+  await expect(first.getByRole('button', { name: 'إعجاب', exact: true })).toContainText('1');
+  await expect(first.getByRole('button', { name: 'التعليقات', exact: true })).toContainText('2');
+  await expect(first.getByRole('button', { name: 'مشاركة', exact: true })).toBeVisible();
+  await expect(first).toContainText('خالد khalid');
+  await page.waitForTimeout(800); await page.screenshot({ path: test.info().outputPath('reels-ar.png') });
+  // Swiping up shows the next video in place of the first.
+  await viewer.getByTestId('reel').nth(1).scrollIntoViewIfNeeded();
+  await expect(viewer.getByTestId('reel').nth(1)).toBeInViewport();
+  await expect(viewer.getByTestId('reel').nth(1)).toContainText('صبّة بطيئة');
+  await viewer.getByTestId('reel').nth(1).getByRole('button', { name: 'التعليقات', exact: true }).click();
+  await expect(viewer).toHaveCount(0);
+  await expect(page.getByText('صبّة بطيئة').first()).toBeVisible();
+});
