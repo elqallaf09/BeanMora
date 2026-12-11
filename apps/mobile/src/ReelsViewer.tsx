@@ -6,14 +6,15 @@ import { supabase } from './client';
 import { useContentMedia } from './useContentMedia';
 import { shareUrl } from './shareLinks';
 import { Icon, IconButton, Language, Txt, useLabels } from './ui';
+import { ReelComments } from './ReelComments';
 
 export type Reel = { id: string; user_id: string; body: string | null; url: string; likes: number; comments: number; liked: boolean; name: string };
 const white = '#FFFFFFFF', dim = '#FFFFFFCC';
 
 /** Videos full screen, one per swipe, like Instagram Reels and TikTok:
  * swipe up for the next one, tap to pause, like, comment and share on the side. */
-export function ReelsViewer({ reels, start, userId, close, openComments, login }: {
-  reels: Reel[]; start: number; userId: string | null; close: () => void; openComments: (id: string) => void; login: () => void;
+export function ReelsViewer({ reels, start, userId, close, login }: {
+  reels: Reel[]; start: number; userId: string | null; close: () => void; login: () => void;
 }) {
   const i18nUi = useLabels();
   const ar = useContext(Language) === 'ar';
@@ -22,11 +23,12 @@ export function ReelsViewer({ reels, start, userId, close, openComments, login }
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState(start);
   const [items, setItems] = useState(reels);
+  const [commenting, setCommenting] = useState<number | null>(null);
   // Comment counts and the member's own likes arrive a moment after opening.
   useEffect(() => { setItems(reels); }, [reels]);
   const viewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const first = viewableItems.find(v => v.isViewable);
-    if (first?.index != null) setActive(first.index);
+    if (first?.index != null) { setActive(first.index); setCommenting(null); }
   }).current;
 
   async function like(index: number) {
@@ -64,7 +66,7 @@ export function ReelsViewer({ reels, start, userId, close, openComments, login }
               <Icon name="heart" size={32} filled={item.liked} color={item.liked ? '#E0245EFF' : white} />
               <Txt style={{ color: white, fontSize: 13, fontWeight: '700' }}>{item.likes}</Txt>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={T('التعليقات', 'Comments')} onPress={() => { close(); openComments(item.id); }} style={{ alignItems: 'center' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={T('التعليقات', 'Comments')} onPress={() => setCommenting(index)} style={{ alignItems: 'center' }}>
               <Icon name="comment" size={30} color={white} />
               <Txt style={{ color: white, fontSize: 13, fontWeight: '700' }}>{item.comments}</Txt>
             </Pressable>
@@ -78,6 +80,8 @@ export function ReelsViewer({ reels, start, userId, close, openComments, login }
           </View>
         </View>}
       />
+      {commenting !== null && items[commenting] ? <ReelComments postId={items[commenting].id} author={items[commenting].user_id} userId={userId} login={login}
+        close={() => setCommenting(null)} counted={n => setItems(list => list.map((r, i) => i === commenting ? { ...r, comments: n } : r))} /> : null}
       <View style={{ position: 'absolute', top: insets.top + 6, [ar ? 'right' : 'left']: 8 }}>
         <IconButton name="close" color={white} label={T('إغلاق', 'Close')} onPress={close} />
       </View>
