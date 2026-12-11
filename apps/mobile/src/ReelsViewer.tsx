@@ -5,6 +5,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { supabase } from './client';
 import { useContentMedia } from './useContentMedia';
 import { shareUrl } from './shareLinks';
+import { recordActivity } from './contentActivity';
 import { Icon, IconButton, Language, Txt, useLabels } from './ui';
 import { ReelComments } from './ReelComments';
 
@@ -23,6 +24,7 @@ export function ReelsViewer({ reels, start, userId, close, login }: {
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState(start);
   const [items, setItems] = useState(reels);
+  useEffect(() => { recordActivity('post', items[active]?.id, 'view'); }, [active, items]);
   const [commenting, setCommenting] = useState<number | null>(null);
   // Comment counts and the member's own likes arrive a moment after opening.
   useEffect(() => { setItems(reels); }, [reels]);
@@ -44,7 +46,7 @@ export function ReelsViewer({ reels, start, userId, close, login }: {
   }
   async function share(item: Reel) {
     const url = shareUrl('post', item.id); if (!url) return;
-    try { await Share.share({ message: url, url }); } catch { /* closed */ }
+    try { await Share.share({ message: url, url }); recordActivity('post', item.id, 'share'); } catch { /* closed */ }
   }
 
   return <Modal visible animationType="slide" onRequestClose={close} supportedOrientations={['portrait']}>

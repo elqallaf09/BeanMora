@@ -31,6 +31,7 @@ import { ViewInsights } from "./ViewInsights";
 import { CommunityScreen } from "./CommunityScreen";
 import { QuickAddSheet, type QuickAddKind } from "./QuickAddSheet";
 import { ProfileSetup } from "./ProfileSetup";
+import { MemberRecipeActivity } from "./MemberRecipeActivity";
 import { PostLayoutSwitch, ProfilePostGrid } from "./ProfilePostGrid";
 import type { CoffeeItem, RecipeItem } from "./data";
 import { PillButton } from "./PillButton";
@@ -1130,6 +1131,9 @@ export function MemberProfile({
           ) : null}
           {tab === "recipes" || tab === "favorites" ? (
             <View style={{ gap: 10 }}>
+              {tab === "recipes" ? (
+                <MemberRecipeActivity memberId={p.id} open={(id) => openItem("recipe", id)} />
+              ) : null}
               {own && tab === "recipes" ? (
                 <ProfileAction
                   title={L("إضافة وصفة", "Add recipe")}

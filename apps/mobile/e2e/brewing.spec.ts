@@ -138,6 +138,8 @@ for (const width of [320, 390, 1536]) {
       // These two RPCs are read-only POSTs; every other non-GET still counts as a write.
       if (url.pathname.endsWith('/rpc/search_public_recipes')) return replyDiscovery(route, rows);
       if (url.pathname.endsWith('/rpc/recipes_for_coffee')) return replyCoffeeRecipes(route, rows);
+      // View/brew/share counters are the only writes a recipe page may make.
+      if (url.pathname.endsWith('/rpc/content_stats') || url.pathname.endsWith('/rpc/record_content_activity')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
       if (route.request().method() !== 'GET') writes.push(url.pathname);
       let data: unknown[] = url.pathname.endsWith('/recipes') ? rows : [];
       const method = url.searchParams.get('brew_method')?.replace('eq.', '');

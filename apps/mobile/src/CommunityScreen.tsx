@@ -41,6 +41,7 @@ import { PostComposer, type EditablePost } from './PostComposer';
 import { SocialMediaView } from './SocialMedia';
 import { deleteCommunityPost } from './core/community-social';
 import { shareUrl } from './shareLinks';
+import { ContentStats, recordActivity, useContentStats } from './contentActivity';
 import { CommunityModeration, type ModerationTarget } from './CommunityModeration';
 
 type PostRow = {
@@ -366,6 +367,8 @@ export function CommunityScreen({
   const visible = [...posts].sort(
     (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
   );
+  const postStats = useContentStats('post', visible.slice(0, 200).map(p => p.id), revision);
+  useEffect(() => { if (postId) recordActivity('post', postId, 'view'); }, [postId]);
   const toggleLike = async (id: string) => {
     const db = supabase;
     if (!userId || !db) {
@@ -719,6 +722,7 @@ export function CommunityScreen({
                   {p.body ? (
                     <Txt style={{ fontSize: (p.media ?? []).length ? 15 : 16, lineHeight: 26 }}>{p.body}</Txt>
                   ) : null}
+                  <ContentStats stats={postStats[p.id]} compact />
                   {p.roast_profile_id && p.roast ? (
                     <Pressable
                       accessibilityRole="button"
@@ -1142,7 +1146,7 @@ export function CommunityScreen({
       </View>
       {sharePost ? <View testID="post-share-options" style={[styles.card, { padding: 16, gap: 10 }]}>
         {shareDirect ? <Action title={ar ? 'مشاركة برسالة خاصة' : i18nUi('مشاركة برسالة خاصة', 'Share in a private message')} onPress={() => { shareDirect(sharePost.id); setSharePost(null); }} /> : null}
-        <Action title={ar ? 'مشاركة خارج التطبيق' : i18nUi('مشاركة خارج التطبيق', 'Share outside the app')} onPress={() => { void Share.share({ message: [sharePost.body, shareUrl('post', sharePost.id)].filter(Boolean).join('\n') }).then(() => setSharePost(null)).catch(() => setError(ar ? 'تعذّرت المشاركة.' : i18nUi('تعذّرت المشاركة.', 'Could not share.'))); }} />
+        <Action title={ar ? 'مشاركة خارج التطبيق' : i18nUi('مشاركة خارج التطبيق', 'Share outside the app')} onPress={() => { void Share.share({ message: [sharePost.body, shareUrl('post', sharePost.id)].filter(Boolean).join('\n') }).then(() => { recordActivity('post', sharePost.id, 'share'); setSharePost(null); }).catch(() => setError(ar ? 'تعذّرت المشاركة.' : i18nUi('تعذّرت المشاركة.', 'Could not share.'))); }} />
         <Action compact title={ar ? 'إغلاق المشاركة' : i18nUi('إغلاق المشاركة', 'Close sharing')} onPress={() => setSharePost(null)} />
       </View> : null}
       {ownMenu ? <Modal transparent visible animationType="fade" onRequestClose={() => setOwnMenu(null)}>
