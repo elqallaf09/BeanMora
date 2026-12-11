@@ -194,7 +194,7 @@ for (const ar of [true, false]) test(`${ar ? 'ar' : 'en'}: rejected password sig
   await page.getByLabel(ar ? 'البريد الإلكتروني' : 'Email', { exact: true }).fill(user.email);
   await page.getByLabel(ar ? 'كلمة المرور' : 'Password', { exact: true }).fill('isolated_password');
   await page.getByRole('button', { name: ar ? 'تسجيل الدخول' : 'Sign in', exact: true }).click();
-  await expect(page.getByTestId('login-provider-guidance')).toContainText(ar ? 'حسابك عبر Google؟' : 'Google account?');
+  await expect(page.getByTestId('login-provider-guidance')).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText(ar ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' : 'Email or password is incorrect.');
   await expect(page.getByRole('alert')).not.toContainText(ar ? 'تأكيد البريد والاتصال' : 'email confirmation and connection');
   await page.screenshot({ path: info.outputPath('google-account-guidance.png') });

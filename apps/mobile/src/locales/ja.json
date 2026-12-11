@@ -2932,7 +2932,7 @@
   "Water temperature": "水温",
   "Water temperature (°C)": "水温(°C)",
   "Water temperature influences extraction speed, with effects depending on coffee and method. Start with the published recipe temperature, keep preheating and pouring fixed and compare a small change. A display reading is not necessarily the temperature at the coffee bed.": "水温は抽出速度に影響しますが、効果は豆と方法により異なります。公開レシピの温度から始め、予熱と注湯を固定して少しの変更を比較してください。表示値は粉層の実際の温度とは限りません。",
-  "Water: {0} ml; source temperature: {1}; flow: {2} ml/s; pause: {3} s. Check the original link for pouring pattern.": "水量：{0} ml、出典の湯温：{1}、流量：{2} ml/s、停止時間：{3} s。注湯パターンは元のリンクで確認してください。",
+  "Water: {0} ml; source temperature: {1}; flow: {2} ml/s; pause: {3} s. Check the original link for pouring pattern.": "水量：{0} ml、出典の湯温：{1}、流量：{2} ml/s、停止時間：{3} s。",
   "watermelon": "すいか",
   "We are starting a new brewing method. Describe this cup’s problem, dose, water or yield, and time; the previous cup’s measurements do not carry over.": "新しい抽出方法に切り替えます。このカップの問題、粉量、水量または抽出量、時間を教えてください。前の測定値は引き継ぎません。",
   "We use data to authenticate you, synchronize your content, deliver requested features, protect the service and diagnose failures. Supabase provides authentication, database and storage services. App distribution services and, if selected, social login providers also process data under their policies. Processing may take place outside your country.": "ログインの認証、内容の同期、利用する機能の提供、サービスの保護、不具合の診断にデータを使用します。認証、データベース、保存にはSupabaseを使用します。アプリ配信サービス、および選択した場合はソーシャルログインの提供者も、それぞれの方針に従ってデータを処理します。お住まいの国の外で処理される場合があります。",

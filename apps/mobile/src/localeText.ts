@@ -69,6 +69,8 @@ const importedPourTemplate = 'Water: {0} ml; source temperature: {1}; flow: {2} 
 const patterns = new Map<PackLocale,{pattern:RegExp; slots:number[]; translation:string; importedPour:boolean}[]>();
 const escape=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function translated(locale:PackLocale,text:string): string {
+  // Imported pour steps may come without their old closing sentence; they share one translation.
+  if(/^Water: [\d.]+ ml; source temperature: [\d.]+; flow: (?:[\d.]+|unspecified) ml\/s; pause: [\d.]+ s\.$/.test(text))text+=' Check the original link for pouring pattern.';
   let pack=packs.get(locale);if(!pack){pack=loadPack[locale]();packs.set(locale,pack);}
   if(pack[text])return pack[text];
   let templates=patterns.get(locale);

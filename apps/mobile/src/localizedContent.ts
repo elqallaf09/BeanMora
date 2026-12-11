@@ -76,7 +76,7 @@ export function localizeStep(
     /^Pour to a cumulative ([\d.]+)ml(?: \(final\))?\.$/,
   );
   const imported = description.match(
-    /^Water: ([\d.]+) ml; source temperature: ([\d.]+); flow: ([\d.]+|unspecified) ml\/s; pause: ([\d.]+) s\. Check the original link for pouring pattern\.$/,
+    /^Water: ([\d.]+) ml; source temperature: ([\d.]+); flow: ([\d.]+|unspecified) ml\/s; pause: ([\d.]+) s\.(?: Check the original link for pouring pattern\.)?$/,
   );
   return {
     title:
