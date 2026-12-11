@@ -8,7 +8,8 @@ import { Action, Icon, Language, Txt, colors, styles } from './ui';
 import { MemberAvatar } from './MemberAvatar';
 import { ConfirmDialog } from "./ConfirmDialog";
 import { chooseSocialMedia, MediaIcon, SocialMediaView } from './SocialMedia';
-import { saveCommunityPost, uploadSocialMedia, type SocialMedia } from './core/community-social';
+import { MediaCheckError, saveCommunityPost, uploadSocialMedia, type SocialMedia } from './core/community-social';
+import { mediaCheckMessage } from './mediaCheckMessage';
 import { contentMediaPath } from './core/content-media';
 
 export type EditablePost = { id: string; body: string | null; primary_media_path?: string | null; content_type?: 'topic' | 'image' | 'video'; media?: { url: string; media_type: 'image' | 'video' }[]; brew_log_id: string | null; recipe_id: string | null; roast_profile_id: string | null };
@@ -39,7 +40,11 @@ export function PostComposer({ owner, post, saved, close, name = '', avatar = nu
         if (oldPaths.length) await supabase.storage.from('post-media').remove(oldPaths);
       }
       saved();
-    } catch { setError(ar ? 'تعذّر حفظ المنشور. مسودتك محفوظة هنا للمحاولة مرة أخرى.' : i18nUi('تعذّر حفظ المنشور. مسودتك محفوظة هنا للمحاولة مرة أخرى.', 'Could not save post. Your draft is kept here for retry.')); }
+    } catch (e) {
+      const check = mediaCheckMessage(e, ar, i18nUi);
+      if (check) { setError(check); if (e instanceof MediaCheckError && e.code === 'MEDIA_NOT_COFFEE') { setMedia(null); setPath(null); setType(null); } }
+      else setError(ar ? 'تعذّر حفظ المنشور. مسودتك محفوظة هنا للمحاولة مرة أخرى.' : i18nUi('تعذّر حفظ المنشور. مسودتك محفوظة هنا للمحاولة مرة أخرى.', 'Could not save post. Your draft is kept here for retry.'));
+    }
     finally { sending.current = false; setBusy(false); }
   }
   const row = ar ? 'row-reverse' as const : 'row' as const;

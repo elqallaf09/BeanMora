@@ -27,6 +27,7 @@ async function fixture(page: Page, { reviewer = false, expiresSoon = false } = {
   let audience = 'everyone', allowed = true, blocked = false, failPost = false, failSend = false, failPhoto = false, failReport = false, lostReportResponse = false;
   const reports: Record<string, any>[] = [], reportWrites: Record<string, any>[] = [];
   const postWrites: Record<string, any>[] = [], messageWrites: Record<string, any>[] = [], uploads: { bucket: string; path: string; bytes: Buffer }[] = [], profilePostQueries: URLSearchParams[] = [];
+  const mediaChecks: Record<string, any>[] = []; let rejectMedia = false;
   const reply = (r: Route, data: unknown, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: { 'x-supabase-api-version': '2024-01-01', 'access-control-expose-headers': 'x-supabase-api-version' }, body: JSON.stringify(data) });
   await page.route('https://social-photo-fixture.test/**', r => r.fulfill({ contentType: 'image/png', body: png }));
   await page.route('https://mobilefixture.supabase.co/**', r => {
@@ -51,6 +52,10 @@ async function fixture(page: Page, { reviewer = false, expiresSoon = false } = {
       return reply(r, { Key: bucket + '/' + path.join('/') });
     }
     if (p.startsWith('/storage/v1/object/') && method === 'DELETE') return reply(r, []);
+    if (p.endsWith('/functions/v1/check-coffee-media')) {
+      mediaChecks.push(body());
+      return reply(r, String(body().path).includes('not-coffee') || rejectMedia ? { verdict: 'rejected', category: 'not_coffee', reason_ar: 'الصورة لا تظهر قهوة.', reason_en: 'The photo does not show coffee.' } : { verdict: 'allowed', category: 'coffee_drink' });
+    }
     if (p.endsWith('/functions/v1/verify-direct-audio')) {
       const upload = uploads.find(x => x.path === body().path);
       return reply(r, { duration_seconds: voiceDuration(new Uint8Array(upload!.bytes)) });
@@ -142,7 +147,7 @@ async function fixture(page: Page, { reviewer = false, expiresSoon = false } = {
     }
     return reply(r, []);
   });
-  return { posts, messages, stories, uploads, postWrites, messageWrites, profilePostQueries, reports, reportWrites, failReport: (v: boolean) => { failReport = v; }, loseReportResponse: (v: boolean) => { lostReportResponse = v; }, setAllowed: (v: boolean) => { allowed = v; }, failPost: (v: boolean) => { failPost = v; }, failSend: (v: boolean) => { failSend = v; }, failPhoto: (v: boolean) => { failPhoto = v; }, audience: () => audience, storyAudience: () => storyAudience };
+  return { mediaChecks, rejectMedia: (v: boolean) => { rejectMedia = v; }, posts, messages, stories, uploads, postWrites, messageWrites, profilePostQueries, reports, reportWrites, failReport: (v: boolean) => { failReport = v; }, loseReportResponse: (v: boolean) => { lostReportResponse = v; }, setAllowed: (v: boolean) => { allowed = v; }, failPost: (v: boolean) => { failPost = v; }, failSend: (v: boolean) => { failSend = v; }, failPhoto: (v: boolean) => { failPhoto = v; }, audience: () => audience, storyAudience: () => storyAudience };
 }
 async function login(page: Page) {
   await page.goto('/'); await setLanguage(page, 'en');
@@ -450,6 +455,18 @@ test.describe('actual browser voice recording', () => {
 });
 
 
+test('a photo the coffee check refuses is not published and the member is told why', async ({ page }) => {
+  const f = await fixture(page); await login(page); await page.getByRole('button', { name: 'BeanMora', exact: true }).click();
+  await page.getByRole('button', { name: 'Open experience composer', exact: true }).click();
+  const editor = page.getByTestId('community-composer');
+  await pickPhoto(page, () => editor.getByRole('button', { name: 'Photo', exact: true }).click());
+  f.rejectMedia(true); await editor.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(editor.getByRole('alert')).toContainText('BeanMora is for coffee only');
+  await expect(editor.getByRole('alert')).toContainText('The photo does not show coffee.');
+  expect(f.postWrites).toHaveLength(0);
+  await expect(editor.getByRole('img', { name: 'Post media', exact: true })).toHaveCount(0);
+});
+
 test('video posts use a working media player and retain the uploaded WebM after navigation', async ({ page }) => {
   const f = await fixture(page); await login(page); await page.getByRole('button', { name: 'BeanMora', exact: true }).click();
   await page.getByRole('button', { name: 'Open experience composer', exact: true }).click();
@@ -461,6 +478,10 @@ test('video posts use a working media player and retain the uploaded WebM after 
   await expect(editor).toHaveCount(0);
   const value = f.postWrites.at(-1)!, published = page.getByTestId('community-post-' + value.p_id);
   expect(value.p_media_type).toBe('video'); await expect(published).toContainText('Video');
+  // The video was checked for coffee from three JPEG frames taken from it.
+  expect(f.mediaChecks.at(-1)).toMatchObject({ bucket: 'post-media', path: value.p_media_path });
+  expect(f.mediaChecks.at(-1)!.frames).toHaveLength(3);
+  for (const frame of f.mediaChecks.at(-1)!.frames) expect([...f.uploads.find(u => u.path === frame)!.bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
   await expect.poll(() => published.locator('video').evaluate(el => (el as HTMLVideoElement).duration)).toBeGreaterThan(0);
   await published.locator('video').evaluate(el => (el as HTMLVideoElement).play());
   await expect.poll(() => published.locator('video').evaluate(el => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
