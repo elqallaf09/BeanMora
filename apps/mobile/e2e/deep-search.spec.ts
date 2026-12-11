@@ -68,7 +68,10 @@ test('universal Arabic strawberry search finds coffee notes, matching roasters a
 });
 
 test('foreground automation refreshes once after five minutes and reuses the catalog on a brief return',async({page})=>{
-  await page.clock.install();let reads=0;
+  // Only catalog age depends on wall time. Keep the React scheduler and network timers live.
+  const start = new Date();
+  await page.clock.setFixedTime(start);
+  let reads=0;
   await page.route('https://mobilefixture.supabase.co/**',route=>{
     const path=new URL(route.request().url()).pathname;
     if(['beans','roasted_products','recipes','xbloom_recipe_profiles'].some(t=>path.endsWith('/'+t))) reads++;
@@ -76,18 +79,12 @@ test('foreground automation refreshes once after five minutes and reuses the cat
   });
   await page.goto('/');await expect.poll(()=>reads).toBe(5);
   await expect.poll(()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('beanmora-public-catalog-v3:')).length)).toBe(1);
-  // Flush the initial React commit before moving the mocked browser clock.
-  await page.clock.runFor(32);
   const visibility=async(state:string)=>page.evaluate(state=>{Object.defineProperty(document,'visibilityState',{value:state,configurable:true});document.dispatchEvent(new Event('visibilitychange'));},state);
   await visibility('hidden');await visibility('visible');expect(reads).toBe(5);
-  await visibility('hidden');await page.clock.fastForward(300_001);await visibility('visible');
-  // React's scheduled commit/effect may land after the first animation frame.
-  // Keep advancing the mocked browser clock while waiting for that refresh.
-  // Slow CI runners poll only a few times; advance enough mocked time on each poll.
-  await expect.poll(async()=>{
-    await page.clock.runFor(250);
-    return reads;
-  },{timeout:15_000}).toBe(10);
+  await visibility('hidden');
+  await page.clock.setFixedTime(new Date(start.getTime() + 300_001));
+  await visibility('visible');
+  await expect.poll(()=>reads,{timeout:15_000}).toBe(10);
   await visibility('hidden');await visibility('visible');expect(reads).toBe(10);
 });
 

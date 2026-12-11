@@ -739,6 +739,7 @@ test("two members reply to the intended commenter and keep the thread after relo
       await post.getByRole("button", { name: "Comments", exact: true }).click();
       return post;
     }
+    await friend.bringToFront();
     await signIn(friend, "friend@example.test");
     const friendPost = await openComments(friend);
     await friendPost.getByLabel("Write a comment").fill("How was your coffee?");
@@ -746,6 +747,7 @@ test("two members reply to the intended commenter and keep the thread after relo
     await expect(friendPost.getByTestId("post-comment-comment-0")).toContainText("How was your coffee?");
     expect(comments[0].user_id).toBe(other);
 
+    await page.bringToFront();
     await signIn(page);
     const post = await openComments(page);
     const reply = post.getByTestId("post-comment-" + comments[0].id).getByRole("button", { name: "Reply", exact: true });
@@ -766,6 +768,7 @@ test("two members reply to the intended commenter and keep the thread after relo
     await expect(post.getByText("@friend Smooth and sweet!", { exact: true })).toBeVisible();
     expect(comments[1]).toMatchObject({ parent_comment_id: comments[0].id, user_id: uid, post_id: "post-1" });
 
+    await friend.bringToFront();
     await friend.reload();
     await openComments(friend);
     await friendPost.getByTestId("post-comment-" + comments[1].id).getByRole("button", { name: "Reply", exact: true }).click();
