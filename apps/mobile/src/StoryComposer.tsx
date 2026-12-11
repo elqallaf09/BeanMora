@@ -94,7 +94,7 @@ export function StoryComposer({ owner, stickers, close, published }: {
   const busy = working !== '';
   const draft = drafts[at];
   const item = draft && selected >= 0 ? draft.overlays.items[selected] : undefined;
-  const mediaError = L('اختر صورة حتى 5 MB أو فيديو MP4 / WebM حتى 15 MB، واسمح بالكاميرا عند التصوير.', 'Choose a photo up to 5 MB or MP4 / WebM video up to 15 MB, and allow the camera when capturing.');
+  const mediaError = L('اختر صورة حتى 5 MB أو فيديو MP4 / WebM حتى 50 MB، واسمح بالكاميرا عند التصوير.', 'Choose a photo up to 5 MB or MP4 / WebM video up to 50 MB, and allow the camera when capturing.');
 
   const start = (media: SocialMedia[], textOnly = false) => {
     setDrafts(media.map((m) => ({ key: m.id, media: m, textOnly, silent: false,

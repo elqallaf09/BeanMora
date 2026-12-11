@@ -52,8 +52,10 @@ export async function storyViewers(
   };
 }
 
+/** Phone cameras record large files: 30 s of 1080p video is about 20–25 MB. */
+export const MAX_SOCIAL_MEDIA_BYTES = 50 * 1024 * 1024;
 export function socialMediaType(bytes: Uint8Array, type: 'image' | 'video') {
-  if (!bytes.length || bytes.length > 15 * 1024 * 1024) throw new Error('MEDIA_SIZE');
+  if (!bytes.length || bytes.length > MAX_SOCIAL_MEDIA_BYTES) throw new Error('MEDIA_SIZE');
   if (type === 'image') return contributionImage(bytes);
   const header = String.fromCharCode(...bytes.slice(4, 8));
   if (header === 'ftyp') return { mime: 'video/mp4', extension: 'mp4' };

@@ -4,7 +4,8 @@ export type MediaCategory = typeof ALLOWED_CATEGORIES[number] | 'not_coffee' | '
 export type MediaVerdict = { allowed: boolean; category: MediaCategory; reason_ar: string; reason_en: string };
 
 export const MEDIA_BUCKETS = ['post-media', 'coffee-stories'] as const;
-export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+// The stored post or story file, up to the storage buckets' 50 MB limit.
+export const MAX_IMAGE_BYTES = 50 * 1024 * 1024;
 export const MAX_FRAME_BYTES = 2 * 1024 * 1024;
 export const HOURLY_LIMIT = 40;
 
