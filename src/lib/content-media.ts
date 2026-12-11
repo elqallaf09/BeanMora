@@ -46,6 +46,6 @@ export async function resolveContentMedia(
   // Signed URLs remain capabilities until expiry; never persist them in the DB.
   const { data, error } = await client.storage
     .from(target.bucket)
-    .createSignedUrl(target.path, Math.max(1, Math.min(60, Math.floor(expiresIn))));
+    .createSignedUrl(target.path, Math.max(1, Math.min(3600, Math.floor(expiresIn))));
   return error ? null : (data?.signedUrl ?? null);
 }
