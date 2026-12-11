@@ -1035,7 +1035,7 @@ export function MemberProfile({
             <PostLayoutSwitch grid={postGrid} setGrid={(grid) => { setGridPost(null); setPostGrid(grid); }} />
           ) : null}
           {tab === "posts" && postGrid && !gridPost ? (
-            <ProfilePostGrid authorId={p.id} userId={userId} open={setGridPost} />
+            <ProfilePostGrid authorId={p.id} userId={userId} open={setGridPost} name={[p.name, p.username].filter(Boolean).join(" ")} login={login} />
           ) : null}
           {tab === "posts" && postGrid && gridPost ? (
             <PillButton

@@ -175,7 +175,7 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
   const errorLine = error ? <Txt accessibilityRole="alert" style={[styles.error, { paddingHorizontal: 18 }]}>{error}</Txt> : null;
   if (!selected) return <ScrollView testID="direct-messages" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 14, gap: 4, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 10 }}>
-      <Txt heading style={{ flex: 1, fontSize: 24, fontWeight: '700', color: colors.ink }}>{T('الرسائل', 'Messages')}</Txt>
+      <Txt heading style={{ flex: 1, fontSize: 24, lineHeight: 38, fontWeight: '700', color: colors.ink }}>{T('الرسائل', 'Messages')}</Txt>
       <IconButton name="compose" label={T('رسالة جديدة', 'New message')} selected={compose} onPress={() => { setCompose(c => !c); setQuery(''); setError(''); }} />
     </View>
     <View style={{ marginHorizontal: 18, marginVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: colors.chip }}>

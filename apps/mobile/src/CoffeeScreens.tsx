@@ -1,5 +1,6 @@
 import { ContentStats, recordActivity, useContentStats } from './contentActivity';
 import { SearchScopePicker, type SearchScope, type OpenSearchScope } from './SearchScopePicker';
+import { ScanCoffeeButton } from './CoffeeLabelScanner';
 import { HomeLiveSearch } from './HomeLiveSearch';
 import { DetailColumns, detailStyles } from './DetailLayout';
 import { contentLocale } from './localeText';
@@ -434,6 +435,7 @@ export function Home({
             onSubmitEditing={() => runSearch(query.trim())}
             onFocus={() => setSearchFocused(true)} onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
             style={{ flex: 1, minWidth: 0, minHeight: 48, color: colors.ink, fontSize: 14, textAlign: ar ? 'right' : 'left', fontFamily: ar ? 'IBMPlexSansArabic-Regular' : undefined }} />
+          {openRecipe ? <ScanCoffeeButton icon openRecipe={openRecipe} coffees={coffees} /> : null}
         </View>
         {searchFocused && recentShown.length ? (
           <View testID="recent-searches" style={[s.recentBox]}>
