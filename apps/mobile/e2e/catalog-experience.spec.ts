@@ -213,7 +213,8 @@ test('coffee detail shares its source and tasting notes and keeps grind settings
   await page.getByTestId('app-header').getByRole('button', { name: 'مشاركة', exact: true }).click();
   const shared = JSON.parse((await page.locator('body').getAttribute('data-shared-coffee'))!);
   expect(shared.url).toMatch(/^https:\/\/beanmora-mobile\.expo\.app\/(bean|product)\/[0-9a-f-]{36}$/);
-  expect(shared.text).toContain(source);
+  // Only the BeanMora link is shared, not the roaster's page.
+  expect(shared.text).not.toContain(source);
   for (const word of ['كي', 'لا كابرا', 'كينيا', 'مغسول', 'كشمش أحمر', 'شاي أسود', 'دبس']) expect(shared.text).toContain(word);
   const footer = page.getByTestId('coffee-detail-sources');
   await expect(footer.getByRole('button')).toHaveCount(1);

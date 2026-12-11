@@ -561,10 +561,10 @@ test('full recipe pagination retries a failed page and includes every source and
       .getByTestId('recipe-source-facts')
       .getByText('99.44°C across pours', { exact: true }),
   ).toBeVisible();
-  // This recipe cannot be converted to xBloom, so its source stays a button.
+  // Recipes do not link out to their source page.
   await expect(
     page.getByRole('button', { name: 'Open recipe source', exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(0);
 });
 
 test('members can save, edit and delete their own equipment opinion with confirmed writes', async ({
