@@ -1,4 +1,5 @@
 import { useLabels } from './ui';
+import { videoFrames } from './videoFrames';
 import { useContext, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { randomUUID } from 'expo-crypto';
@@ -34,7 +35,10 @@ export async function chooseSocialMedia(type: 'image' | 'video', camera = false)
   if (type === 'image' && Platform.OS !== 'web') return prepareStoryPhoto(asset.uri, asset.width, asset.height);
   const bytes = asset.base64 ? Uint8Array.from(atob(asset.base64), c => c.charCodeAt(0)) : new Uint8Array(await (await fetch(asset.uri)).arrayBuffer());
   const format = socialMediaType(bytes, type);
-  return { id: randomUUID(), uri: asset.uri, bytes, type, ...format };
+  // Videos are checked for coffee from frames taken here.
+  // A video this device cannot decode has no frames; publishing it then asks to try another video.
+  const frames = type === 'video' ? await videoFrames(asset.uri, asset.duration).catch(() => undefined) : undefined;
+  return { id: randomUUID(), uri: asset.uri, bytes, type, ...format, ...(frames ? { frames } : {}) };
 }
 
 export function SocialMediaView({ source, type, label }: { source: string; type: 'image' | 'video'; label: string }) {

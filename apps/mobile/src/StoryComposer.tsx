@@ -8,6 +8,7 @@ import {
 import { Action, Field, Icon, Language, Txt, colors, styles, useLabels, type IconName } from './ui';
 import { supabase } from './client';
 import { chooseSocialMedia, MediaIcon } from './SocialMedia';
+import { mediaCheckMessage } from './mediaCheckMessage';
 import { chooseStoryPhotos } from './chooseStoryPhotos';
 import { StoryGallery, storyGalleryAvailable } from './StoryGallery';
 import { StoryOverlayLayer } from './StoryOverlayLayer';
@@ -158,13 +159,14 @@ export function StoryComposer({ owner, stickers, close, published }: {
         done += 1;
       }
       published(done);
-    } catch {
+    } catch (failure) {
       if (!alive.current) return;
       // Stories already sent stay published; only the rest remain to retry.
       setDrafts((list) => list.slice(done)); setAt(0); setSelected(-1);
-      setError(done
-        ? L(`نُشرت ${done} وتعذّر نشر الباقي. حاول مرة أخرى.`, `${done} published; the rest could not be sent. Try again.`)
-        : L('تعذّر حفظ القصة. مسودتك موجودة للمحاولة مرة أخرى.', 'Could not save story. Your draft is kept for retry.'));
+      const check = mediaCheckMessage(failure, ar, L);
+      setError((done ? L(`نُشرت ${done}. `, `${done} published. `) : '') + (check ?? (done
+        ? L('تعذّر نشر الباقي. حاول مرة أخرى.', 'The rest could not be sent. Try again.')
+        : L('تعذّر حفظ القصة. مسودتك موجودة للمحاولة مرة أخرى.', 'Could not save story. Your draft is kept for retry.'))));
       if (done) published(0);
     } finally { if (alive.current) { setWorking(''); setProgress(0); } }
   }
