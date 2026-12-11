@@ -178,7 +178,12 @@ for(const viewport of [{width:320,height:740},{width:390,height:844},{width:768,
     // Browser transforms can report 190.000015 for a 190 CSS-pixel image.
     expect(photoBox.height).toBeLessThanOrEqual(190.5);
     expect(photoBox.x).toBeGreaterThan(summaryBox.x + summaryBox.width);
-    expect(Math.abs(photoBox.y + photoBox.height / 2 - summaryBox.y - summaryBox.height / 2)).toBeLessThan(2);
+    // Read both boxes from the same frame while the detail entrance animation settles.
+    await expect.poll(() => page.evaluate(() => {
+      const photo = document.querySelector('[data-testid="coffee-detail-photo"]')!.getBoundingClientRect();
+      const summary = document.querySelector('[data-testid="coffee-detail-summary"]')!.getBoundingClientRect();
+      return Math.abs(photo.y + photo.height / 2 - summary.y - summary.height / 2);
+    })).toBeLessThan(2);
     if (viewport.width >= 600) {
       const information = page.getByTestId('coffee-detail-information');
       const sensoryBox = (await information.getByTestId('coffee-sensory').boundingBox())!;

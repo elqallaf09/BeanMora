@@ -107,6 +107,28 @@ for (const ar of [false,true]) test(`independent list privacy, unique header lin
   await page.getByRole('button',{name:ar?'إغلاق المشاهدين':'Close viewers',exact:true}).click();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+test('more profile visitors keeps the guest count and loads the next signed-in visitor', async ({ page }) => {
+  await fixture(page);
+  const offsets: number[] = [];
+  await page.route('**/rest/v1/profile_visits?**', route => {
+    const offset = Number(new URL(route.request().url()).searchParams.get('offset') ?? 0);
+    offsets.push(offset);
+    const rows = Array.from({ length: Math.max(0, Math.min(50, 51 - offset)) }, (_, index) => ({
+      member: { id: 'member-' + (offset + index), name: 'Member ' + (offset + index), username: 'm' + (offset + index), avatar_url: null, is_private: false },
+      viewed_at: new Date(Date.now() - (offset + index) * 1000).toISOString(),
+    }));
+    return route.fulfill({ json: rows, headers: { 'content-range': offset + '-' + (offset + rows.length - 1) + '/51', 'access-control-expose-headers': 'content-range' } });
+  });
+  await login(page);
+  await page.getByTestId('profile-visitors').click();
+  const panel = page.getByTestId('view-insights-panel');
+  await expect(panel.getByTestId('view-insights-count')).toHaveText('52 viewers');
+  await panel.getByRole('button', { name: 'More viewers' }).click();
+  await expect(panel.getByText('@m50', { exact: true })).toBeVisible();
+  expect(offsets).toContain(50);
+  await expect(panel.getByTestId('view-insights-count')).toHaveText('52 viewers');
+  await expect(panel.getByRole('button', { name: 'More viewers' })).toHaveCount(0);
+});
 test('only owners see viewer names; photo and video playback record once without self-views', async ({page}, info) => {
   const f=await fixture(page);await login(page);
   await page.getByRole('button',{name:'BeanMora',exact:true}).click();

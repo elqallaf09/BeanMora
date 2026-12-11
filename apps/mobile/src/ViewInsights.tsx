@@ -26,6 +26,8 @@ import { profileVisitors, type NamedViews } from "./core/member-social";
 import { storyViewers } from "./core/community-social";
 import { guestViews } from "./core/guest-views";
 
+type ViewerPage = NamedViews & { guestCount: number; nextSignedOffset: number | null };
+
 /** Story lists stay inside the story's existing modal. Both queries enforce owner access. */
 export function ViewInsights({
   owner,
@@ -49,7 +51,7 @@ export function ViewInsights({
   const isStory = kind === "story";
   const insets = useSafeAreaInsets();
   const [profileOpen, setProfileOpen] = useState(false),
-    [result, setResult] = useState<NamedViews | null>(null);
+    [result, setResult] = useState<ViewerPage | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const request = useRef(0);
@@ -83,27 +85,21 @@ export function ViewInsights({
           ? { times: [] as string[], count: 0 }
           : await guestViews(supabase, kind, kind === "profile" ? owner : target).catch(() => ({ times: [] as string[], count: 0 }));
         const guestName = L("مستخدم غير مسجّل", "Visitor without an account", "未登録のユーザー");
-        const next = {
-          count: signed.count + guests.count,
-          rows: [
-            ...signed.rows,
-            ...guests.times.map((viewed_at, i) => ({ id: "guest-" + i, name: guestName, username: "", avatar_url: null, is_private: false, country: null, viewed_at }) as unknown as NamedViews["rows"][number]),
-          ].sort((a, b) => Date.parse(b.viewed_at) - Date.parse(a.viewed_at)),
-        };
+        const guestRows = guests.times.map((viewed_at, i) => ({
+          id: "guest-" + i, name: guestName, username: "", avatar_url: null, is_private: false, viewed_at,
+        }));
         if (id === request.current)
-          setResult((previous) => ({
-            count: next.count,
-            rows: offset
-              ? [
-                  ...new Map(
-                    [...(previous?.rows ?? []), ...next.rows].map((row) => [
-                      row.id,
-                      row,
-                    ]),
-                  ).values(),
-                ]
-              : next.rows,
-          }));
+          setResult((previous) => {
+            const guestCount = offset ? previous?.guestCount ?? 0 : guests.count;
+            const rows = new Map((offset ? previous?.rows ?? [] : []).map(row => [row.id, row]));
+            for (const row of [...signed.rows, ...guestRows]) rows.set(row.id, row);
+            return {
+              count: signed.count + guestCount,
+              guestCount,
+              nextSignedOffset: offset + 50 < signed.count ? offset + 50 : null,
+              rows: [...rows.values()].sort((a, b) => Date.parse(b.viewed_at) - Date.parse(a.viewed_at)),
+            };
+          });
       } catch {
         if (id === request.current)
           setError(
@@ -349,12 +345,12 @@ export function ViewInsights({
               </Txt>
             </View>
           ) : null}
-          {result && result.rows.length < result.count ? (
+          {result && result.nextSignedOffset !== null ? (
             <Action
               compact
               disabled={busy}
               title={L("عرض المزيد من المشاهدين", "More viewers", "さらに表示")}
-              onPress={() => void load(result.rows.length)}
+              onPress={() => void load(result.nextSignedOffset!)}
             />
           ) : null}
         </ScrollView>

@@ -8,7 +8,3 @@ export async function pairTestDevice(): Promise<string | null> {
 export function watchPush(_opened: (id: string) => void) {
   return () => {};
 }
-
-export async function registerAdminAlerts(): Promise<boolean> {
-  return false;
-}
