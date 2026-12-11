@@ -602,6 +602,7 @@
     "typeComment": "commented",
     "typeFollow": "started following you",
     "typeRecipeSave": "saved your recipe",
+    "typeDirectMessage": "sent you a private message",
     "typeReply": "replied to your comment",
     "typeNewRecipeFromFollowed": "published a new recipe",
     "typeVerificationApproved": "Your recipe was verified",

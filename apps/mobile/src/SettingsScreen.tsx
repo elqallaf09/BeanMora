@@ -104,6 +104,7 @@ export function SettingsScreen({
                 items={languageOptions}
                 onChange={value => changeLanguage(value as Locale)} />
             </View>
+            {session && !session.user.is_anonymous && <PushPreference key={session.user.id} socialOwner={session.user.id} />}
             <PushPreference />
             {session && !session.user.is_anonymous && <AdminAnnouncement key={session.user.id} owner={session.user.id} />}
             {session && !session.user.is_anonymous ? <SettingsCoffeeAssistant key={'coffee-' + session.user.id} owner={session.user.id} /> : null}

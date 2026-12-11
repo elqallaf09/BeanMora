@@ -56,6 +56,7 @@ import {
   RoasterDirectory,
   RoasterDetail,
 } from './src/ExploreScreens';
+import { ActivityButton, useMemberNotifications } from './src/MemberNotifications';
 import { AnnouncementCenter } from './src/AnnouncementCenter';
 import { PushPreference } from './src/AnnouncementSettings';
 import { SettingsScreen } from './src/SettingsScreen';
@@ -248,7 +249,9 @@ function Shell() {
   const openSharedItem = useRef<(kind: 'recipe' | 'bean' | 'product', id: string) => Promise<void>>(async () => {});
   const [directRevision, setDirectRevision] = useState(0);
   const [message, setMessage] = useState('');
-  const [notifications, setNotifications] = useState<string[] | null>(null);
+  const [inboxThread, setInboxThread] = useState<{ owner: string; id: string; person: MemberIdentity } | null>(null);
+  const [commentTarget, setCommentTarget] = useState<string | null>(null);
+  const [commentVisit, setCommentVisit] = useState(0);
   const [fontsLoaded, fontError] = useFonts({
     'IBMPlexSansArabic-Regular': require('./assets/fonts/IBMPlexSansArabic-Regular.ttf'),
     'IBMPlexSansArabic-Bold': require('./assets/fonts/IBMPlexSansArabic-Bold.ttf'),
@@ -268,7 +271,7 @@ function Shell() {
     };
     const handleCallback = async (url: string) => {
       const shared = parseShareLink(url);
-      if (shared?.kind === 'post') { setCommunityPost(shared.id); setTab('community'); setDetail(null); return; }
+      if (shared?.kind === 'post') { setCommentTarget(null); setCommunityPost(shared.id); setTab('community'); setDetail(null); return; }
       if (shared) { void openSharedItem.current(shared.kind, shared.id); return; }
       try {
         if (isEmailConfirmation(url, getAuthRedirect())) {
@@ -312,6 +315,8 @@ function Shell() {
   }, [userId]);
   useEffect(() => {
     setSavedChanges(null);
+    setInboxThread(null);
+    setDirectTarget(null);
     setAssistantConversation({ owner: userId, turns: [] });
   }, [userId]);
   useEffect(() => {
@@ -550,52 +555,20 @@ function Shell() {
     setEquipmentCategory(category);
     navigate('equipment');
   }
-  async function showNotifications() {
-    if (!userId || !supabase) {
-      requestLogin();
-      return;
-    }
-    setNotifications([t.loading]);
-    const owner = userId;
-    const { data: rows, error } = await supabase
-      .from('notifications')
-      .select('type,entity_type,created_at,actor_id')
-      .eq('user_id', owner)
-      .order('created_at', { ascending: false })
-      .limit(20);
-    if (identity.current !== owner) {
-      setNotifications(null);
-      return;
-    }
-    if (error) {
-      setNotifications(null);
-      setMessage(
-        L('تعذّر تحميل التنبيهات.', 'Could not load notifications.'),
-      );
-      return;
-    }
-    // Admins: who added a coffee or roastery.
-    const adders = [...new Set((rows ?? []).filter(row => row.type === 'member_added_bean' || row.type === 'member_added_roaster').map(row => row.actor_id).filter(Boolean))];
-    const handles: Record<string, string> = {};
-    if (adders.length) {
-      const { data: people } = await supabase.from('profiles').select('id,username,name').in('id', adders);
-      for (const p of people ?? []) handles[p.id] = p.username ? '@' + p.username : p.name ?? '';
-    }
-    if (identity.current !== owner) { setNotifications(null); return; }
-    setNotifications(
-      (rows ?? []).map((row) =>
-        [
-          row.type === 'member_added_bean' || row.type === 'member_added_roaster'
-            ? L('الحساب: ', 'Account: ') + (handles[row.actor_id] || L('عضو', 'member')) + ' · ' + (row.type === 'member_added_bean' ? L('أضاف بن', 'added a coffee') : L('أضاف محمصة', 'added a roastery')) :
-          row.type === 'story_warning' ? (L('تحذير: القصة خارج موضوع القهوة. تكرارها يوقف المشاركة والرسائل.', 'Warning: your story is off-topic. Repetition suspends participation and messages.')) : row.type === 'community_suspended' ? (L('تم إيقاف المشاركة والرسائل بسبب تكرار المخالفة.', 'Community participation and messages are suspended after repeated violations.')) : L('نشاط جديد', 'New activity'),
-          new Date(row.created_at).toLocaleDateString(locale + '-u-nu-latn'),
-        ].join(' · '),
-      ),
-    );
-  }
-  const showMessages = (member?: MemberIdentity, post?: string) => { if (!userId) { requestLogin(); return; } setDirectTarget(member ?? null); setDirectPost(post ?? null); setDirectRevision(n => n + 1); navigate('messages'); };
+  const showMessages = (member?: MemberIdentity, post?: string) => { if (!userId) { requestLogin(); return; } setInboxThread(null); setDirectTarget(member ?? null); setDirectPost(post ?? null); setDirectRevision(n => n + 1); navigate('messages'); };
   const shareToDirect = (id: string) => showMessages(undefined, id);
-  const showCommunityPost = (id: string) => { navigate('community'); setCommunityPost(id); };
+  const showCommunityPost = (id: string) => { navigate('community'); setCommentTarget(null); setCommunityPost(id); };
+  const inbox = useMemberNotifications(userId, locale, (person, id) => {
+    if (!userId) return;
+    setSettingsOpen(false);
+    showMessages();
+    setInboxThread({ owner: userId, person, id });
+  }, id => {
+    setSettingsOpen(false);
+    showCommunityPost(id);
+    setCommentTarget(id);
+    setCommentVisit(n => n + 1);
+  }, setMessage);
   const showMember=(username:string)=>{setMemberUsername(username);navigate('memberProfile');};
   const manageMember=(kind:'bags'|'equipment'|'recipes')=>{if(kind==='equipment')setEquipmentToAdd(null);navigate(kind==='bags'?'bags':kind==='equipment'?'myEquipment':'addRecipe');};
   openSharedItem.current = (kind, id) => openMemberItem(kind, id);
@@ -752,7 +725,7 @@ function Shell() {
             loginReturn.current = null;
             setSession(null);
             setSavedChanges(null);
-            setNotifications(null);
+            inbox.close();
             setRevision((value) => value + 1);
             navigate('home');
             setMessage(
@@ -816,14 +789,10 @@ function Shell() {
                     label={L('صانع وصفات xBloom', 'xBloom recipe maker')}
                     onPress={() => { forgetDisclosure('xbloom-planner'); navigate('recipes', 'xbloom'); }}
                   />
-                  {width >= 600 ? (
-                    <IconButton
-                      name="bell"
-                      label={L('التنبيهات', 'Notifications')}
-                      onPress={() => void showNotifications()}
-                    />
-                  ) : null}
-                  {socialPage && userId ? <IconButton name="inbox" label={L('رسائلي', 'My messages')} onPress={() => showMessages()} /> : null}
+                  {(userId || width >= 600) ? <ActivityButton name="bell" count={inbox.counts.total}
+                    label={L('التنبيهات', 'Notifications')} onPress={() => userId ? inbox.show() : requestLogin()} /> : null}
+                  {socialPage && userId ? <ActivityButton name="inbox" count={inbox.counts.messages}
+                    label={L('رسائلي', 'My messages')} onPress={() => showMessages()} /> : null}
                   <IconButton
                     name={socialPage ? 'more' : 'user'}
                     label={socialPage ? L('المزيد', 'More') : L('فتح حسابي', 'Open account')}
@@ -834,8 +803,8 @@ function Shell() {
             )}
           </View>
         ) : null}
-        <AnnouncementCenter visible={!login && !settingsOpen} openRecipe={id => void openMemberItem('recipe', id)} />
-        {configured && homeActive && !login && !settingsOpen && <PushPreference invitation />}
+        <AnnouncementCenter locale={locale} activity={inbox.activity} visible={!login && !settingsOpen} openRecipe={id => void openMemberItem('recipe', id)} />
+        {configured && homeActive && !login && !settingsOpen && <PushPreference invitation key={userId ?? "guest"} socialOwner={userId ?? undefined} />}
         {!homeActive && !['beans', 'favorites', 'recipes', 'search', 'assistant', 'discover'].includes(tab) && !socialPage ? screenIntro : null}
         {configured && tab === 'equipment' ? (
           <View style={detail ? { display: 'none' } : { flex: 1 }}>
@@ -1081,11 +1050,12 @@ function Shell() {
                   openRecipe={openRecipe}
                   openCoffee={openCoffee}
                 />
-              ) : tab === 'messages' ? <DirectMessages key={(userId ?? 'guest') + directRevision} owner={userId} recipient={directTarget} sharedPost={directPost} login={() => requestLogin()} openPost={showCommunityPost} openMember={showMember} /> : tab === 'members' ? (<MemberDirectory open={showMember}/>) : tab === 'memberProfile' ? (<ScrollView contentContainerStyle={{padding:18,gap:14}}><Action title={L('حسابات BeanMora', 'BeanMora accounts')} onPress={()=>navigate('members')}/><MemberProfile refreshKey={profileRevision} key={(userId??'guest')+memberUsername} userId={userId} username={memberUsername} openMember={showMember} openItem={(kind,id)=>void openMemberItem(kind,id)} manage={manageMember} login={()=>requestLogin()} messages={showMessages} shareDirect={shareToDirect} recipes={data?.recipes ?? []} coffees={data?.coffees ?? []} openRoast={id => showRoasts(id ?? null, "public")}/></ScrollView>) : tab === 'discover' ? (
+              ) : tab === 'messages' ? <DirectMessages key={(userId ?? 'guest') + directRevision} owner={userId} initialThread={inboxThread?.owner === userId ? inboxThread : null} onRead={inbox.refresh} recipient={directTarget} sharedPost={directPost} login={() => requestLogin()} openPost={showCommunityPost} openMember={showMember} /> : tab === 'members' ? (<MemberDirectory open={showMember}/>) : tab === 'memberProfile' ? (<ScrollView contentContainerStyle={{padding:18,gap:14}}><Action title={L('حسابات BeanMora', 'BeanMora accounts')} onPress={()=>navigate('members')}/><MemberProfile refreshKey={profileRevision} key={(userId??'guest')+memberUsername} userId={userId} username={memberUsername} openMember={showMember} openItem={(kind,id)=>void openMemberItem(kind,id)} manage={manageMember} login={()=>requestLogin()} messages={showMessages} shareDirect={shareToDirect} recipes={data?.recipes ?? []} coffees={data?.coffees ?? []} openRoast={id => showRoasts(id ?? null, "public")}/></ScrollView>) : tab === 'discover' ? (
                 <DiscoverGrid key={userId ?? 'guest'} userId={userId} openPost={showCommunityPost} openRecipe={openRecipe} login={() => requestLogin()} />
               ) : tab === 'community' ? (
                 <CommunityScreen
-                  key={userId ?? 'guest'}
+                  key={(userId ?? 'guest') + (commentTarget ?? '') + commentVisit}
+                  revealComments={!!commentTarget && commentTarget === communityPost}
                   userId={userId}
                   recipes={data?.recipes ?? []}
                   coffees={data?.coffees ?? []}
@@ -1240,7 +1210,7 @@ function Shell() {
                     accessibilityRole="button"
                     accessibilityLabel={item.label}
                     accessibilityState={{ selected }}
-                    onPress={() => { if (item.tab === 'community') setCommunityPost(null); navigate(item.tab); }}
+                    onPress={() => { if (item.tab === 'community') { setCommunityPost(null); setCommentTarget(null); } navigate(item.tab); }}
                     style={s.navItem}
                   >
                     {item.tab === 'community' ? (
@@ -1283,42 +1253,32 @@ function Shell() {
           </View>
         </Modal>
         <Modal
-          visible={!!message || notifications !== null || !!callbackError}
+          visible={!!message || inbox.visible || !!callbackError}
           transparent
           animationType="fade"
           onRequestClose={() => {
             setMessage('');
-            setNotifications(null);
+            inbox.close();
             if (callbackError) { setCallbackError(null); navigate('account'); }
           }}
         >
           <View style={s.modalShade}>
             <View style={s.modal}>
               <Txt heading style={styles.subtitle}>
-                {notifications !== null
+                {inbox.visible
                   ? L('التنبيهات', 'Notifications')
                   : 'BeanMora'}
               </Txt>
               <ScrollView style={{ maxHeight: 350 }}>
                 {callbackError ? <Txt>{callbackFailureMessage(callbackError, locale)}</Txt> : message ? (
                   <Txt>{message}</Txt>
-                ) : notifications?.length ? (
-                  notifications.map((n, i) => (
-                    <Txt key={i} style={{ paddingVertical: 10 }}>
-                      {n}
-                    </Txt>
-                  ))
-                ) : (
-                  <Txt style={styles.muted}>
-                    {L('لا توجد تنبيهات حالياً.', 'No notifications right now.')}
-                  </Txt>
-                )}
+                ) : inbox.content}
               </ScrollView>
               <Action
                 title={L('إغلاق', 'Close')}
                 onPress={() => {
                   setMessage('');
-                  setNotifications(null);
+                  inbox.close();
                   if (callbackError) { setCallbackError(null); navigate('account'); }
                 }}
                 selected

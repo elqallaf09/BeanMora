@@ -143,6 +143,7 @@ export function CommunityScreen({
   authorId,
   embedded = false,
   postId,
+  revealComments,
   openRoaster,
 }: {
   /** Opens a roastery by id, for roastery stickers on stories. */
@@ -164,6 +165,7 @@ export function CommunityScreen({
   authorId?: string;
   embedded?: boolean;
   postId?: string | null;
+  revealComments?: boolean;
 }) {
   const i18nUi = useLabels();
   const locale = useContext(Language);
@@ -184,7 +186,7 @@ export function CommunityScreen({
   const [deleting, setDeleting] = useState(false);
   const [pageLimit, setPageLimit] = useState(60);
   const [hasMorePosts, setHasMorePosts] = useState(false);
-  const [commentsOpen, setCommentsOpen] = useState<string | null>(null);
+  const [commentsOpen, setCommentsOpen] = useState<string | null>(revealComments && postId ? postId : null);
   const commentInput = useRef<TextInput>(null);
   const [replyIds, setReplyIds] = useState<Record<string, string | null>>({});
   const [showAllComments, setShowAllComments] = useState<Record<string, boolean>>({});
@@ -433,6 +435,7 @@ export function CommunityScreen({
         post_id: id,
         recipe_id: null,
         parent_comment_id: target?.parent_comment_id ?? target?.id ?? null,
+        ...(target?.parent_comment_id ? { reply_to_comment_id: target.id } : {}),
         body,
         content_language: locale,
         is_hidden: false,

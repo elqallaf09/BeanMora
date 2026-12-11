@@ -17,15 +17,17 @@ function fixture(platform) {
   const storage = new Map();
   const events = [];
   const changes = [];
-  const pairings = [];
+  const pairings = [], social = [];
   const account = { id: null };
   const adminTokens = new Set();
   const permissions = { granted: false, allow: false, failSync: false };
   const expo = {
     setNotificationHandler: (handler) => { expo.handler = handler; },
-    addNotificationResponseReceivedListener: () => ({ remove() {} }),
+    addNotificationResponseReceivedListener: cb => { expo.tap = cb; return { remove() {} }; },
+    addNotificationReceivedListener: cb => { expo.receive = cb; return { remove() {} }; },
+    clearLastNotificationResponse: () => { expo.last = null; },
     addPushTokenListener: () => ({ remove() {} }),
-    getLastNotificationResponse: () => null,
+    getLastNotificationResponse: () => expo.last ?? null,
     AndroidImportance: { DEFAULT: 3 },
     setNotificationChannelAsync: async () => {
       events.push("channel");
@@ -59,6 +61,12 @@ function fixture(platform) {
       supabase: {
         auth: { getSession: async () => ({ data: { session: account.id ? { user: { id: account.id } } : null } }) },
         rpc: async (method, args) => {
+          if (method === "sync_social_installation") {
+            assert.equal(args.p_owner, account.id);
+            assert.equal(args.p_proof, "install-proof");
+            social.push(args);
+            return { error: permissions.failSync ? new Error("offline") : null };
+          }
           if (method === "register_admin_alert_device") {
             if (account.id === "admin") adminTokens.add(args.p_token);
             return { data: account.id === "admin", error: null };
@@ -90,7 +98,7 @@ function fixture(platform) {
     permissions, account, adminTokens,
     events,
     changes,
-    pairings,
+    pairings, social, language: exports.setPushLanguage,
     watch: exports.watchPush,
     expo,
     sync: exports.syncPush,
@@ -99,6 +107,55 @@ function fixture(platform) {
 }
 
 for (const platform of ["ios", "android"]) {
+  test(platform + ": consent is per member, independent of broadcasts, and survives rotation", async () => {
+    const f = fixture(platform);
+    f.account.id = "member";
+    f.permissions.allow = true;
+    f.language("fr");
+    await f.sync("on");
+    assert.equal(f.social.length, 0);
+    assert.equal(await f.sync("on", undefined, "member"), "on");
+    assert.equal(f.social.at(-1).p_broadcasts, true);
+    assert.equal(await f.sync("off"), "off");
+    assert.equal(f.social.at(-1).p_broadcasts, false);
+    await f.sync(undefined, { type: platform, data: "rotated" });
+    assert.equal(f.social.at(-1).p_token, "rotated");
+    assert.equal(f.social.at(-1).p_locale, "fr");
+    f.account.id = "other";
+    f.permissions.failSync = true;
+    await assert.rejects(f.sync(), /offline/);
+    f.permissions.failSync = false;
+    assert.equal(await f.sync(undefined, undefined, "other"), "new");
+    assert.ok(f.changes.some(([from,to]) => from === "rotated" && !to));
+    assert.equal(await f.sync("on", undefined, "member"), "unavailable");
+    assert.ok(f.social.every(item => item.p_owner === "member"));
+  });
+  test(platform + ": disabling activity on an opted-in phone unlinks before restoring broadcasts", async () => {
+    const f = fixture(platform);
+    f.account.id = "member";
+    f.permissions.allow = true;
+    await f.sync("on");
+    await f.sync("on", undefined, "member");
+    await f.sync("off", undefined, "member");
+    assert.deepEqual(f.changes.at(-2), ["initial-token", null, platform]);
+    assert.equal(f.changes.at(-1)[1], "initial-token");
+    assert.equal(f.social.length, 1);
+  });
+  test(platform + ": a cold tap is handled once, a foreground receipt only updates activity", async () => {
+    const f = fixture(platform);
+    const id = "11111111-1111-4111-8111-111111111111";
+    const notification = { request: { content: { data: { notificationId: id } } } };
+    f.expo.last = { notification };
+    const events = [];
+    const stop = f.watch(() => assert.fail("wrong destination"), (...args) => events.push(args));
+    await new Promise(setImmediate);
+    f.expo.tap({ notification });
+    f.expo.receive(notification);
+    f.expo.tap({ notification: { request: { content: { data: { notificationId: "invalid" } } } } });
+    assert.deepEqual(events, [[id, true], [id, false]]);
+    assert.equal(f.expo.last, null);
+    stop();
+  });
   for (const next of [null, "member"]) {
     test(platform + ": changing admin session to " + next + " removes private pushes but keeps opt-in", async () => {
       const f = fixture(platform);

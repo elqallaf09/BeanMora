@@ -25718,5 +25718,75 @@
       "src/foreignTitles.ts",
       "src/locales/reviewed.json"
     ]
+  },
+  {
+    "en": "Commented on your post",
+    "ar": "علّق على منشورك",
+    "files": [
+      "src/MemberNotifications.tsx"
+    ]
+  },
+  {
+    "en": "Enable activity notifications",
+    "ar": "تفعيل إشعارات التفاعل",
+    "files": [
+      "src/AnnouncementSettings.tsx"
+    ]
+  },
+  {
+    "en": "Mark displayed as read",
+    "ar": "تحديد المعروض كمقروء",
+    "files": [
+      "src/MemberNotifications.tsx"
+    ]
+  },
+  {
+    "en": "member",
+    "ar": "عضو",
+    "files": [
+      "src/MemberNotifications.tsx"
+    ]
+  },
+  {
+    "en": "Messages and comments",
+    "ar": "الرسائل والتعليقات",
+    "files": [
+      "src/announcementPush.native.ts"
+    ]
+  },
+  {
+    "en": "Receive message, comment and reply notifications on this device?",
+    "ar": "هل ترغب في تلقي إشعارات الرسائل والتعليقات والردود على هذا الجهاز؟",
+    "files": [
+      "src/AnnouncementSettings.tsx"
+    ]
+  },
+  {
+    "en": "Replied to your comment",
+    "ar": "ردّ على تعليقك",
+    "files": [
+      "src/MemberNotifications.tsx"
+    ]
+  },
+  {
+    "en": "Sent you a private message",
+    "ar": "أرسل إليك رسالة خاصة",
+    "files": [
+      "src/MemberNotifications.tsx"
+    ]
+  },
+  {
+    "en": "Turn off activity notifications",
+    "ar": "إيقاف إشعارات التفاعل",
+    "files": [
+      "src/AnnouncementSettings.tsx"
+    ]
+  },
+  {
+    "en": "Turn off announcement notifications",
+    "ar": "إيقاف إشعارات الإعلانات",
+    "files": [
+      "src/AnnouncementSettings.tsx"
+    ]
   }
 ]

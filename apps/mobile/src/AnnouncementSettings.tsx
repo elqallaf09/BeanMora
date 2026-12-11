@@ -9,8 +9,10 @@ import { ConfirmDialog } from "./ConfirmDialog";
 
 export function PushPreference({
   invitation = false,
+  socialOwner,
 }: {
   invitation?: boolean;
+  socialOwner?: string;
 }) {
   const L = useLabels();
   const [state, setState] = useState<PushState>("unavailable");
@@ -19,7 +21,7 @@ export function PushPreference({
   useEffect(() => {
     let active = true;
     const refresh = () => {
-      void syncPush()
+      void syncPush(undefined, undefined, socialOwner)
         .then((value) => {
           if (active) setState(value);
         })
@@ -37,12 +39,12 @@ export function PushPreference({
       active = false;
       sub.remove();
     };
-  }, []);
+  }, [socialOwner]);
   async function change(choice: "on" | "off") {
     setBusy(true);
     setError(false);
     try {
-      setState(await syncPush(choice));
+      setState(await syncPush(choice, undefined, socialOwner));
     } catch {
       setError(true);
     } finally {
@@ -54,7 +56,8 @@ export function PushPreference({
   return (
     <View style={[styles.card, { padding: 12, gap: 6 }]}>
       <Txt>
-        {L(
+        {socialOwner ? L("هل ترغب في تلقي إشعارات الرسائل والتعليقات والردود على هذا الجهاز؟",
+          "Receive message, comment and reply notifications on this device?") : L(
           "هل ترغب في تلقي إعلانات BeanMora على جهازك؟",
           "Receive BeanMora announcements on this device?",
         )}
@@ -83,7 +86,7 @@ export function PushPreference({
         <Action
           compact
           disabled={busy}
-          title={L("تفعيل الإشعارات", "Enable notifications")}
+          title={socialOwner ? L("تفعيل إشعارات التفاعل", "Enable activity notifications") : L("تفعيل الإشعارات", "Enable notifications")}
           onPress={() => void change("on")}
         />
       )}
@@ -94,7 +97,8 @@ export function PushPreference({
           title={
             invitation
               ? L("لاحقًا", "Later")
-              : L("إيقاف إشعارات الجهاز", "Turn off device notifications")
+              : socialOwner ? L("إيقاف إشعارات التفاعل", "Turn off activity notifications")
+              : L("إيقاف إشعارات الإعلانات", "Turn off announcement notifications")
           }
           onPress={() => void change("off")}
         />
