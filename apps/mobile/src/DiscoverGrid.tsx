@@ -72,11 +72,17 @@ export function DiscoverGrid({ userId, openPost, openRecipe, login }: { userId: 
     setError('');
     void (async () => {
       try {
-        const [postResult, blockResult, recipeResult] = await Promise.all([
+        // Recipe covers are the slow read; posts appear without waiting for them.
+        void Promise.resolve(db.from('recipes').select(RECIPE_FIELDS).eq('visibility', 'public').order('created_at', { ascending: false }).limit(60))
+          .then(recipeResult => {
+            if (!alive || recipeResult.error) return;
+            setRecipes(((recipeResult.data ?? []) as unknown as RecipeRow[])
+              .flatMap(row => { const recipe = mapRecipe(row, locale); return recipe && (recipe.coverUrl || recipe.coffeeImages?.length) ? [{ kind: 'recipe' as const, id: recipe.id, recipe }] : []; }));
+          }, () => {});
+        const [postResult, blockResult] = await Promise.all([
           db.from('posts').select('id,user_id,brew_method,body,created_at,media:post_media(url,media_type)')
             .eq('visibility', 'public').eq('is_hidden', false).order('created_at', { ascending: false }).limit(POSTS),
           userId ? db.from('blocks').select('blocked_id').eq('blocker_id', userId) : Promise.resolve({ data: [], error: null }),
-          db.from('recipes').select(RECIPE_FIELDS).eq('visibility', 'public').order('created_at', { ascending: false }).limit(60),
         ]);
         if (postResult.error || blockResult.error) throw postResult.error ?? blockResult.error;
         const blocked = new Set((blockResult.data ?? []).map(row => (row as { blocked_id: string }).blocked_id));
@@ -92,11 +98,8 @@ export function DiscoverGrid({ userId, openPost, openRecipe, login }: { userId: 
         const now = Date.now();
         const tiles: PostTile[] = rows.map((row): PostTile => ({ kind: 'post', id: row.id, user_id: row.user_id, brew_method: row.brew_method, body: row.body, created_at: row.created_at, media: row.media![0], likes: likes.get(row.id) ?? 0 }))
           .sort((a, b) => discoverScore(b.likes, b.created_at, now) - discoverScore(a.likes, a.created_at, now));
-        const covers: RecipeTile[] = recipeResult.error ? [] : ((recipeResult.data ?? []) as unknown as RecipeRow[])
-          .flatMap(row => { const recipe = mapRecipe(row, locale); return recipe && (recipe.coverUrl || recipe.coffeeImages?.length) ? [{ kind: 'recipe' as const, id: recipe.id, recipe }] : []; });
         if (!alive) return;
         setPosts(tiles);
-        setRecipes(covers);
         setNames(Object.fromEntries(((profileResult.data ?? []) as { id: string; name: string | null; username: string | null }[]).map(p => [p.id, [p.name, p.username].filter(Boolean).join(' ')])));
       } catch {
         if (alive) setError(ar ? 'تعذّر تحميل اكتشف. أعد المحاولة.' : i18nUi('تعذّر تحميل اكتشف. أعد المحاولة.', 'Could not load Explore. Try again.'));
@@ -155,6 +158,7 @@ export function DiscoverGrid({ userId, openPost, openRecipe, login }: { userId: 
     </Txt> : null}
     {!loading && !error && !tiles.length ? <View style={{ alignItems: 'center' }}><Action compact variant="primary" title={ar ? 'أضف صورة أو فيديو' : i18nUi('أضف صورة أو فيديو', 'Add a photo or video')} onPress={share} /></View> : null}
     <View testID="discover-grid" style={{ flexDirection: row, flexWrap: 'wrap', gap: 2, marginTop: 8, alignSelf: 'center', width: size * 3 + 4 }}>
+      {loading && !tiles.length ? Array.from({ length: 9 }, (_, i) => <View key={'skeleton' + i} testID="discover-skeleton" style={{ width: size, height: size, backgroundColor: colors.chip, opacity: 0.55 + (i % 3) * 0.12 }} />) : null}
       {tiles.map(tile => tile.kind === 'post'
         ? <PostCell key={'p' + tile.id} tile={tile} size={size} label={tile.body || names[tile.user_id] || (ar ? 'منشور قهوة' : i18nUi('منشور قهوة', 'Coffee post'))} onPress={() => tile.media.media_type === 'video' ? void openReels(tile.id) : openPost(tile.id)} />
         : <Pressable key={'r' + tile.id} testID="discover-recipe" accessibilityRole="button" accessibilityLabel={tile.recipe.title} onPress={() => openRecipe(tile.recipe)} style={{ width: size, height: size, overflow: 'hidden', backgroundColor: colors.cream }}>

@@ -258,17 +258,20 @@ export function CommunityScreen({
         if (postId) query = query.eq('id', postId);
         if (feed === 'following' && followed.length)
           query = query.in('user_id', followed);
-        const result =
+        // Posts and blocks are read together, then everything that depends on the posts.
+        const [result, blockResult] = await Promise.all([
           feed === 'following' && !followed.length
-            ? { data: [], error: null }
-            : await query;
+            ? Promise.resolve({ data: [], error: null })
+            : query,
+          userId ? db.from('blocks').select('blocked_id').eq('blocker_id', userId) : Promise.resolve({ data: [], error: null }),
+        ]);
         if (result.error) throw result.error;
-        const blockResult = userId ? await db.from('blocks').select('blocked_id').eq('blocker_id', userId) : { data: [], error: null };
         if (blockResult.error) throw blockResult.error;
         const blockedAuthors = new Set((blockResult.data ?? []).map(row => row.blocked_id));
         const rows = ((result.data ?? []) as unknown as PostRow[]).filter(row => !blockedAuthors.has(row.user_id));
         const ids = rows.map((p) => p.id);
-        const [likeResult, commentResult, recipeResult] =
+        const authorIds = [...new Set([...rows.map((p) => p.user_id), ...(userId ? [userId] : [])])];
+        const [likeResult, commentResult, recipeResult, authorResult] =
           await Promise.all([
             ids.length
               ? db
@@ -296,24 +299,22 @@ export function CommunityScreen({
                     ),
                   ])
               : Promise.resolve({ data: [], error: null }),
+            authorIds.length
+              ? db.from('profiles').select('id,name,username,country,avatar_url').in('id', authorIds)
+              : Promise.resolve({ data: [], error: null }),
           ]);
         if (likeResult.error || commentResult.error)
           throw likeResult.error ?? commentResult.error;
         const commentRows = ((commentResult.data ?? []) as CommentRow[]).filter(row => !blockedAuthors.has(row.user_id));
-        const userIds = [
-          ...new Set([
-            ...rows.map((p) => p.user_id),
-            ...commentRows.map((c) => c.user_id),
-            ...(userId ? [userId] : []),
-          ]),
-        ];
-        let members: ProfileRow[] = [];
-        if (userIds.length) {
+        let members = (authorResult.data ?? []) as ProfileRow[];
+        const known = new Set(authorIds);
+        const commenters = [...new Set(commentRows.map((c) => c.user_id))].filter((id) => !known.has(id));
+        if (commenters.length) {
           const result = await db
             .from('profiles')
             .select('id,name,username,country,avatar_url')
-            .in('id', userIds);
-          members = (result.data ?? []) as ProfileRow[];
+            .in('id', commenters);
+          members = [...members, ...((result.data ?? []) as ProfileRow[])];
         }
         if (!alive) return;
         setPosts(rows);
