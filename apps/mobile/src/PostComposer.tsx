@@ -27,7 +27,7 @@ export function PostComposer({ owner, post, saved, close, name = '', avatar = nu
   async function choose(kind: 'image' | 'video') {
     setBusy(true); setError('');
     try { const selected = await chooseSocialMedia(kind); if (selected) { setMedia(selected); setType(kind); setPath(null); setMediaChanged(true); } }
-    catch { setError(ar ? 'اختر صورة حتى 5 MB أو فيديو MP4 / WebM حتى 15 MB.' : i18nUi('اختر صورة حتى 5 MB أو فيديو MP4 / WebM حتى 15 MB.', 'Choose a photo up to 5 MB or MP4 / WebM video up to 15 MB.')); }
+    catch { setError(ar ? 'اختر صورة حتى 5 MB أو فيديو MP4 / WebM حتى 50 MB.' : i18nUi('اختر صورة حتى 5 MB أو فيديو MP4 / WebM حتى 50 MB.', 'Choose a photo up to 5 MB or MP4 / WebM video up to 50 MB.')); }
     finally { setBusy(false); }
   }
   async function save() {

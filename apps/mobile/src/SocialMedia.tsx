@@ -10,9 +10,10 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Language, Txt, colors, styles } from './ui';
 import { themeColor, useTheme } from './theme';
 import { useContentMedia } from './useContentMedia';
-import { socialMediaType, type SocialMedia } from './core/community-social';
+import { MAX_SOCIAL_MEDIA_BYTES, socialMediaType, type SocialMedia } from './core/community-social';
 
 export async function chooseSocialMedia(type: 'image' | 'video', camera = false): Promise<SocialMedia | null> {
+  // The camera records full quality with no conversion, so a recording is kept short.
   if (camera) {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) throw new Error('CAMERA_PERMISSION');
@@ -23,13 +24,13 @@ export async function chooseSocialMedia(type: 'image' | 'video', camera = false)
     // and the time a story takes to open, with no visible loss on a phone.
     quality: 0.7,
     // Native photos are resized below, so the picker skips its own base64 copy.
-    base64: type === 'image' && Platform.OS === 'web', exif: false, videoMaxDuration: 60,
+    base64: type === 'image' && Platform.OS === 'web', exif: false, videoMaxDuration: camera ? 30 : 60,
     videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720,
   };
   const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   if (result.canceled) return null;
   const asset = result.assets[0];
-  if (!asset || (asset.fileSize ?? 0) > 15 * 1024 * 1024) throw new Error('MEDIA_SIZE');
+  if (!asset || (asset.fileSize ?? 0) > MAX_SOCIAL_MEDIA_BYTES) throw new Error('MEDIA_SIZE');
   // A full-size phone photo is 2–3 MB and makes stories and posts slow to open;
   // 1440 px on the long side is sharp on any phone and about a tenth the size.
   if (type === 'image' && Platform.OS !== 'web') return prepareStoryPhoto(asset.uri, asset.width, asset.height);

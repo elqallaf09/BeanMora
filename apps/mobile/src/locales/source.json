@@ -4466,15 +4466,15 @@
     ]
   },
   {
-    "en": "Choose a photo up to 5 MB or MP4 / WebM video up to 15 MB, and allow the camera when capturing.",
-    "ar": "اختر صورة حتى 5 MB أو فيديو MP4 / WebM حتى 15 MB، واسمح بالكاميرا عند التصوير.",
+    "en": "Choose a photo up to 5 MB or MP4 / WebM video up to 50 MB, and allow the camera when capturing.",
+    "ar": "اختر صورة حتى 5 MB أو فيديو MP4 / WebM حتى 50 MB، واسمح بالكاميرا عند التصوير.",
     "files": [
       "src/CoffeeStories.tsx"
     ]
   },
   {
-    "en": "Choose a photo up to 5 MB or MP4 / WebM video up to 15 MB.",
-    "ar": "اختر صورة حتى 5 MB أو فيديو MP4 / WebM حتى 15 MB.",
+    "en": "Choose a photo up to 5 MB or MP4 / WebM video up to 50 MB.",
+    "ar": "اختر صورة حتى 5 MB أو فيديو MP4 / WebM حتى 50 MB.",
     "files": [
       "src/PostComposer.tsx"
     ]
