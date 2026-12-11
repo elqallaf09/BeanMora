@@ -214,23 +214,35 @@ export function DirectMessages({ owner, recipient, sharedPost, login, openPost, 
       </Pressable>
       <IconButton name="more" label={T('خيارات الحساب', 'Member options')} onPress={() => { setActionError(''); setMemberMenu(true); }} />
     </View>
-    <ScrollView ref={thread} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => thread.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ padding: 14, gap: 6, flexGrow: 1, justifyContent: 'flex-end' }}>
+    <ScrollView ref={thread} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => thread.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ padding: 14, gap: 3, flexGrow: 1, justifyContent: 'flex-end' }}>
       {more ? <View style={{ alignItems: 'center' }}><Action compact title={T('رسائل أقدم', 'Older messages')} onPress={() => setOffset(n => n + 50)} /></View> : null}
       {!visible.length ? <View style={{ alignItems: 'center', gap: 8, paddingVertical: 30 }}>
         <MemberAvatar name={selected.person.name} url={selected.person.avatar_url} size={72} />
         <Txt style={{ fontWeight: '700', fontSize: 17, color: colors.ink }}>{selected.person.name}</Txt>
         <Txt style={styles.muted}>{T('قل مرحبًا 👋', 'Say hello 👋')}</Txt>
       </View> : null}
-      {visible.map(message => { const mine = message.sender_id === owner;
-        return <View key={message.id} testID={'direct-message-' + message.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: mine ? (ar ? 'flex-start' : 'flex-end') : (ar ? 'flex-end' : 'flex-start'), maxWidth: '82%' }}>
-          {mine ? <IconButton size={15} name="more" color={colors.muted} label={T('خيارات الرسالة', 'Message options')} onPress={() => { setOptions(message); setActionError(''); }} /> : null}
-          <View style={{ flexShrink: 1, paddingVertical: 9, paddingHorizontal: 14, gap: 4, borderRadius: 20, backgroundColor: mine ? colors.teal : colors.chip }}>
-            {message.body ? <Txt style={{ color: mine ? '#FFFFFFFF' : colors.ink, fontSize: 15, lineHeight: 21 }}>{message.body}</Txt> : null}
-            {message.kind === 'post' ? (message.post_id ? <Action compact title={T('فتح المنشور', 'Open shared post')} onPress={() => openPost(message.post_id!)} /> : <Txt style={{ color: mine ? '#FFFFFFCC' : colors.muted }}>{T('تم حذف المنشور.', 'Post was deleted.')}</Txt>) : null}
-            {message.kind === 'audio' && message.audio_path ? <VoicePlayback source={'storage://direct-audio/' + message.audio_path} seconds={message.duration_seconds ?? 0} expiresAt={message.expires_at} /> : null}
-            <Txt style={{ fontSize: 10, color: mine ? '#FFFFFFB3' : colors.muted }}>{new Date(message.created_at).toLocaleTimeString(ar ? 'ar-KW-u-nu-latn' : 'en', { hour: '2-digit', minute: '2-digit' })}{message.edited_at ? ' · ' + T('معدّلة', 'Edited') : ''}</Txt>
+      {visible.map((message, index) => {
+        const mine = message.sender_id === owner;
+        const prev = visible[index - 1], next = visible[index + 1];
+        const at = new Date(message.created_at).getTime();
+        // Like Instagram: a centred time only when the conversation picks up again.
+        const gap = !prev || at - new Date(prev.created_at).getTime() > 15 * 60_000;
+        const lastOfRun = !next || next.sender_id !== message.sender_id || new Date(next.created_at).getTime() - at > 15 * 60_000;
+        const openOptions = () => { setOptions(message); setActionError(''); };
+        const voice = message.kind === 'audio' && message.audio_path;
+        return <View key={message.id}>
+          {gap ? <Txt style={{ alignSelf: 'center', color: colors.muted, fontSize: 12, marginVertical: 10 }}>{chatTime(message.created_at, ar)}</Txt> : null}
+          <View testID={'direct-message-' + message.id} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', marginBottom: lastOfRun ? 6 : 0 }}>
+            {!mine ? (lastOfRun ? <MemberAvatar name={selected.person.name} url={selected.person.avatar_url} size={28} /> : <View style={{ width: 28 }} />) : null}
+            <Pressable accessibilityRole="button" accessibilityLabel={T('خيارات الرسالة', 'Message options')} accessibilityHint={message.body ?? undefined}
+              delayLongPress={350} onLongPress={openOptions} onPress={Platform.OS === 'web' ? openOptions : undefined}
+              style={{ flexShrink: 1, paddingVertical: voice ? 8 : 10, paddingHorizontal: voice ? 10 : 15, gap: 4, borderRadius: 22, backgroundColor: mine ? colors.teal : colors.chip }}>
+              {message.body ? <Txt style={{ color: mine ? '#FFFFFFFF' : colors.ink, fontSize: 16, lineHeight: 22 }}>{message.body}</Txt> : null}
+              {message.kind === 'post' ? (message.post_id ? <Action compact title={T('فتح المنشور', 'Open shared post')} onPress={() => openPost(message.post_id!)} /> : <Txt style={{ color: mine ? '#FFFFFFCC' : colors.muted }}>{T('تم حذف المنشور.', 'Post was deleted.')}</Txt>) : null}
+              {voice ? <VoicePlayback source={'storage://direct-audio/' + message.audio_path} seconds={message.duration_seconds ?? 0} expiresAt={message.expires_at} mine={mine} seed={message.id} /> : null}
+            </Pressable>
           </View>
-          {!mine ? <IconButton size={15} name="more" color={colors.muted} label={T('خيارات الرسالة', 'Message options')} onPress={() => { setOptions(message); setActionError(''); }} /> : null}
+          {message.edited_at ? <Txt style={{ alignSelf: mine ? 'flex-end' : 'flex-start', marginHorizontal: mine ? 6 : 42, color: colors.muted, fontSize: 11 }}>{T('معدّلة', 'Edited')}</Txt> : null}
         </View>; })}
     </ScrollView>
     {errorLine}
@@ -268,4 +280,14 @@ function Row({ person, line, strong, press }: { person: MemberIdentity; line: st
     </View>
     {strong ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.teal }} /> : null}
   </Pressable>;
+}
+
+/** "9:12 PM" today, "Mon 5:30 PM" this week, a date before that. */
+function chatTime(iso: string, ar: boolean) {
+  const d = new Date(iso), now = new Date(), locale = ar ? 'ar-KW-u-nu-latn' : 'en';
+  const time = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return time;
+  const days = (now.getTime() - d.getTime()) / 86_400_000;
+  if (days < 7) return d.toLocaleDateString(locale, { weekday: 'short' }) + ' ' + time;
+  return d.toLocaleDateString(locale, { day: 'numeric', month: 'short' }) + ' ' + time;
 }
