@@ -29,6 +29,8 @@ import { ProfileCover } from "./ProfileCover";
 import { recordGuestView } from "./core/guest-views";
 import { ViewInsights } from "./ViewInsights";
 import { CommunityScreen } from "./CommunityScreen";
+import { QuickAddSheet, type QuickAddKind } from "./QuickAddSheet";
+import { ProfileSetup } from "./ProfileSetup";
 import { PostLayoutSwitch, ProfilePostGrid } from "./ProfilePostGrid";
 import type { CoffeeItem, RecipeItem } from "./data";
 import { PillButton } from "./PillButton";
@@ -251,6 +253,7 @@ export function MemberProfile({
     [tab, setTab] = useState("equipment"),
     [editing, setEditing] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
+  const [quickAdd, setQuickAdd] = useState<QuickAddKind | null>(null);
   const [postGrid, setPostGrid] = useState(true);
   const [gridPost, setGridPost] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -681,6 +684,24 @@ export function MemberProfile({
           </View>
         </View>
       </View>
+      {own && userId ? (
+        <ProfileSetup
+          steps={[
+            { key: "equipment", done: (data.equipment?.length ?? 0) > 0, label: L("مطحنتك ومعداتك", "Your grinder and gear"), onPress: () => setQuickAdd("equipment") },
+            { key: "beans", done: (data.beans?.length ?? 0) > 0, label: L("البن اللي عندك", "The coffee you have"), onPress: () => setQuickAdd("bean") },
+          ]}
+        />
+      ) : null}
+      {quickAdd && userId ? (
+        <QuickAddSheet
+          userId={userId}
+          coffees={coffees}
+          initial={quickAdd}
+          close={() => setQuickAdd(null)}
+          changed={() => setRevision((n) => n + 1)}
+          manage={(kind) => { setQuickAdd(null); manage(kind === "equipment" ? "equipment" : "bags"); }}
+        />
+      ) : null}
       {notice ? (
         <View accessibilityLiveRegion="polite">
           <Txt style={styles.success}>{notice}</Txt>
@@ -1065,7 +1086,7 @@ export function MemberProfile({
                   title={L("إضافة معدة", "Add equipment")}
                   variant="primary"
                   icon="plus"
-                  onPress={() => manage("equipment")}
+                  onPress={() => setQuickAdd("equipment")}
                 />
               ) : null}
             </View>
@@ -1092,8 +1113,15 @@ export function MemberProfile({
               {!data.beans?.length ? <Empty ar={ar} /> : null}
               {own ? (
                 <ProfileAction
-                  title={L("إدارة أكياسي", "Manage my bags")}
+                  title={L("إضافة بن", "Add coffee")}
                   variant="primary"
+                  icon="plus"
+                  onPress={() => setQuickAdd("bean")}
+                />
+              ) : null}
+              {own ? (
+                <ProfileAction
+                  title={L("إدارة أكياسي", "Manage my bags")}
                   icon="bean"
                   onPress={() => manage("bags")}
                 />
