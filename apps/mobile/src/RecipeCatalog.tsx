@@ -41,6 +41,7 @@ import {
   recipeFilterCount,
   restoreRecipeFilters,
   recipeCatalogPage,
+  recipeMethodCounts,
   recipeCriterionLabel,
   RECIPE_DISCOVERY_FIELDS,
   RECIPE_PAGE_SIZE,
@@ -140,6 +141,18 @@ export function RecipeCatalog({
     filterCount ||
     (!locked && method),
   );
+  // An empty method tab says where the same search does have recipes.
+  const [elsewhere, setElsewhere] = useState<{ method: Method; count: number }[]>([]);
+  const emptyHere = !busy && !error && rows.length === 0 && search === debounced;
+  useEffect(() => {
+    setElsewhere([]);
+    if (!emptyHere || !method || locked || coffee || !supabase || !(debounced.trim() || filterCount)) return;
+    const controller = new AbortController();
+    void recipeMethodCounts(supabase, { query: debounced, method: undefined, filters }, controller.signal)
+      .then(counts => { if (!controller.signal.aborted) setElsewhere(counts.filter(c => c.method !== method)); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [emptyHere, method, locked, coffee, debounced, filters, filterCount]);
   const invalidate = () => {
     requestGeneration.current += 1;
     setPage(0);
@@ -557,6 +570,22 @@ export function RecipeCatalog({
                   ? 'جرّب كلمة أخرى أو قلّل شروط البحث. المعلومات غير المذكورة في المصدر لا تدخل ضمن النتائج المصفّاة.'
                   : i18nUi('جرّب كلمة أخرى أو قلّل شروط البحث. المعلومات غير المذكورة في المصدر لا تدخل ضمن النتائج المصفّاة.', 'Try another term or fewer filters. Recipes without the requested source information do not match that filter.')}
               </Txt>
+              {elsewhere.length ? (
+                <View testID="recipe-other-methods" style={{ gap: 8 }}>
+                  <Txt style={{ fontWeight: '700' }}>{i18nUi('لقينا وصفات لبحثك في طرق تحضير أخرى:', 'Your search has recipes in other brew methods:')}</Txt>
+                  <View style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {elsewhere.map(({ method: other, count }) => (
+                      <Pressable key={other} accessibilityRole="button"
+                        accessibilityLabel={methods[locale][other] + ' ' + count}
+                        onPress={() => { invalidate(); setMethod(other); }}
+                        style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.teal, backgroundColor: '#E6F1EE', flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
+                        <Txt style={{ color: colors.teal, fontWeight: '700' }}>{methods[locale][other]}</Txt>
+                        <Txt style={{ color: colors.teal }}>{count.toLocaleString('en-US')}</Txt>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
               {search.trim() && !coffee && (method === 'xbloom' || (!method && !locked)) ? (
                 <Action
                   variant="primary"
