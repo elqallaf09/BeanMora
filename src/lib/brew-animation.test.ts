@@ -10,7 +10,9 @@ describe('brew animation', () => {
   it('draws a cup for espresso and a dripper for pour-over only', () => {
     expect(animationKind('espresso')).toBe('espresso');
     expect(animationKind('v60')).toBe('pour');
-    expect(animationKind('french_press')).toBeNull();
+    expect(animationKind('french_press')).toBe('french_press');
+    expect(animationKind('moka_pot')).toBe('moka');
+    expect(animationKind('cold_brew')).toBeNull();
   });
   it('follows the recipe pours: pouring, waiting for the next, then all water in', () => {
     const blooming = pourState(pours, 300, 180, 5);
@@ -39,5 +41,27 @@ describe('pour motions and ice', () => {
     expect(iceFor('iced', 60)).toEqual({ iced: true, grams: '60' });
     expect(iceFor('', undefined, 65, 70).grams).toBe('65–70');
     expect(iceFor('hot', undefined).iced).toBe(false);
+  });
+});
+
+describe('each method keeps its own look and steps', () => {
+  it('groups only drippers that look alike', async () => {
+    const { dripperShape } = await import('../../apps/mobile/src/brewAnimationModel');
+    expect(['v60', 'switch', 'origami', 'kalita_wave', 'april', 'orea', 'chemex'].map(dripperShape)).toEqual(['cone', 'cone', 'origami', 'wave', 'flat', 'flat', 'chemex']);
+  });
+  it('a French press fills, steeps, then is pressed at the end', async () => {
+    const { immersionState } = await import('../../apps/mobile/src/brewAnimationModel');
+    expect(immersionState([], 500, 240, 0, false, 20).phase).toBe('ready');
+    expect(immersionState([], 500, 240, 10, true, 20).phase).toBe('pour');
+    expect(immersionState([], 500, 240, 120, true, 20).phase).toBe('steep');
+    expect(immersionState([], 500, 240, 230, true, 20)).toMatchObject({ phase: 'press', pressAt: 220 });
+    expect(immersionState([], 500, 240, 245, true, 20).phase).toBe('done');
+  });
+  it('a moka pot heats, rises and comes off the heat', async () => {
+    const { mokaState } = await import('../../apps/mobile/src/brewAnimationModel');
+    expect(mokaState(null, 0, false).phase).toBe('ready');
+    expect(mokaState(null, 60, true).phase).toBe('heat');
+    expect(mokaState(null, 180, true).phase).toBe('flow');
+    expect(mokaState(null, 220, true).phase).toBe('off');
   });
 });

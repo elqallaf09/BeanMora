@@ -2,8 +2,17 @@ import type { ManualPour } from './manualBrew';
 
 export const ESPRESSO_METHODS = new Set(['espresso']);
 export const POUR_OVER_METHODS = new Set(['pour_over', 'v60', 'kalita_wave', 'chemex', 'origami', 'orea', 'april', 'switch']);
-export function animationKind(method: string): 'espresso' | 'pour' | null {
-  return ESPRESSO_METHODS.has(method) ? 'espresso' : POUR_OVER_METHODS.has(method) ? 'pour' : null;
+export type AnimationKind = 'espresso' | 'pour' | 'french_press' | 'aeropress' | 'moka';
+export function animationKind(method: string): AnimationKind | null {
+  if (ESPRESSO_METHODS.has(method)) return 'espresso';
+  if (POUR_OVER_METHODS.has(method)) return 'pour';
+  return method === 'french_press' ? 'french_press' : method === 'aeropress' ? 'aeropress' : method === 'moka_pot' ? 'moka' : null;
+}
+/** Drippers drawn alike share a shape; each family keeps its own look. */
+export type DripperShape = 'cone' | 'origami' | 'wave' | 'flat' | 'chemex';
+export function dripperShape(method: string): DripperShape {
+  return method === 'chemex' ? 'chemex' : method === 'origami' ? 'origami' : method === 'kalita_wave' ? 'wave'
+    : method === 'april' || method === 'orea' ? 'flat' : 'cone';
 }
 
 export type Pour = ManualPour & { cumulative: number };
@@ -60,4 +69,33 @@ export function iceFor(servingStyle: string | undefined, iceGrams: number | unde
     : min && max ? Math.round(min) + '–' + Math.round(max) : null;
   if (amount) return { iced: true, grams: amount };
   return servingStyle === 'iced' ? { iced: true, grams: null as string | null } : { iced: false, grams: null as string | null };
+}
+
+export type ImmersionPhase = 'ready' | 'pour' | 'steep' | 'press' | 'done';
+/** A French press or AeroPress: fill, steep, then press over the last stretch of the guide time. */
+export function immersionState(pours: Pour[], water: number | null, target: number | null, seconds: number, running: boolean, pressSeconds: number) {
+  const goal = target ?? 240;
+  const timed = pours.filter(p => p.at !== null);
+  const fillEnd = Math.min(30, goal * 0.2);
+  const filled = timed.length
+    ? (() => { const s = pourState(pours, water, target, seconds); return s.total ? Math.min(1, s.poured / s.total) : 0; })()
+    : Math.min(1, seconds / fillEnd);
+  const pressAt = Math.max(fillEnd + 5, goal - pressSeconds);
+  const pressShare = seconds <= pressAt ? 0 : Math.min(1, (seconds - pressAt) / (goal - pressAt));
+  let phase: ImmersionPhase = 'steep';
+  if (seconds === 0 && !running) phase = 'ready';
+  else if (filled < 1) phase = 'pour';
+  else if (seconds >= goal) phase = 'done';
+  else if (pressShare > 0) phase = 'press';
+  return { filled, phase, pressShare, pressAt, goal };
+}
+
+export type MokaPhase = 'ready' | 'heat' | 'flow' | 'off' ;
+/** A moka pot has no fixed time: heat, coffee rises, then off the heat at the first sputter. */
+export function mokaState(target: number | null, seconds: number, running: boolean) {
+  const heatEnd = target ? target * 0.55 : 150;
+  const flowEnd = target ?? heatEnd + 60;
+  const flow = seconds <= heatEnd ? 0 : Math.min(1, (seconds - heatEnd) / (flowEnd - heatEnd));
+  const phase: MokaPhase = seconds === 0 && !running ? 'ready' : seconds < heatEnd ? 'heat' : seconds < flowEnd ? 'flow' : 'off';
+  return { phase, flow, heatShare: Math.min(1, seconds / heatEnd) };
 }
