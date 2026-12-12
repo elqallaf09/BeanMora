@@ -25727,6 +25727,13 @@
     ]
   },
   {
+    "en": "Commented on your recipe",
+    "ar": "علّق على وصفتك",
+    "files": [
+      "src/MemberNotifications.tsx"
+    ]
+  },
+  {
     "en": "Enable activity notifications",
     "ar": "تفعيل إشعارات التفاعل",
     "files": [

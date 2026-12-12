@@ -568,7 +568,7 @@ function Shell() {
     showCommunityPost(id);
     setCommentTarget(id);
     setCommentVisit(n => n + 1);
-  }, setMessage);
+  }, setMessage, id => { setSettingsOpen(false); void openSharedItem.current('recipe', id); });
   const showMember=(username:string)=>{setMemberUsername(username);navigate('memberProfile');};
   const manageMember=(kind:'bags'|'equipment'|'recipes')=>{if(kind==='equipment')setEquipmentToAdd(null);navigate(kind==='bags'?'bags':kind==='equipment'?'myEquipment':'addRecipe');};
   openSharedItem.current = (kind, id) => openMemberItem(kind, id);
