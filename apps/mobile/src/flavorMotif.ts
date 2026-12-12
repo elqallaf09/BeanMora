@@ -44,3 +44,17 @@ export function flavorMotifs(text: string | null | undefined): FlavorMotif[] {
   });
 }
 export const flavorMotif = (text: string | null | undefined): FlavorMotif | null => flavorMotifs(text)[0] ?? null;
+
+/** A search that names espresso (any common Arabic spelling) is drawn as a shot being pulled. */
+export const namesEspresso = (text: string | null | undefined) => /espresso|اسبو?ر[يو]?سو/.test(fold(text ?? ''));
+
+/** How long a search by tasting note keeps its animation on screen, so one
+ * full pass is seen even when the answer comes back at once. */
+export function flavorShowMs(text: string | null | undefined): number {
+  const motif = flavorMotif(text);
+  return motif ? (motif.kind === 'coconut' ? 2300 : 1500) : namesEspresso(text) ? 1600 : 0;
+}
+export const holdSince = (started: number, ms: number) => {
+  const left = ms - (Date.now() - started);
+  return left > 0 ? new Promise<void>(resolve => setTimeout(resolve, left)) : Promise.resolve();
+};

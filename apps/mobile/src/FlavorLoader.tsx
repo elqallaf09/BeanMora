@@ -1,6 +1,6 @@
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { View } from './native';
-import { Loop, type Frame } from './BrewMotion';
+import { Loop, Stream, type Frame } from './BrewMotion';
 import type { FlavorMotif } from './flavorMotif';
 
 const SHELL = '#7A4A2B', FLESH = '#FFFDF7', LEAF = '#4E8B4A';
@@ -73,10 +73,10 @@ export function FlavorFall({ motifs, still }: { motifs: FlavorMotif[]; still: bo
       <View style={[at, { transform: [{ translateX: 15 }, { rotate: '38deg' }] }]}><HalfCoconut right /></View>
     </View>;
     return <View testID="flavor-fall" style={box}>
-      <Loop frames={WHOLE} ms={3000} style={at}><WholeCoconut /></Loop>
-      <Loop frames={half(-1)} ms={3000} style={at}><HalfCoconut /></Loop>
-      <Loop frames={half(1)} ms={3000} style={at}><HalfCoconut right /></Loop>
-      {[0, 1, 2].map(i => <Loop key={i} frames={MILK} ms={3000} delay={i * 170}
+      <Loop frames={WHOLE} ms={2500} style={at}><WholeCoconut /></Loop>
+      <Loop frames={half(-1)} ms={2500} style={at}><HalfCoconut /></Loop>
+      <Loop frames={half(1)} ms={2500} style={at}><HalfCoconut right /></Loop>
+      {[0, 1, 2].map(i => <Loop key={i} frames={MILK} ms={2500} delay={i * 140}
         style={{ position: 'absolute', left: 54 + i * 4, top: 26, width: 5, height: 8, borderRadius: 3, backgroundColor: FLESH, borderWidth: 0.6, borderColor: '#D8C9B4' }} />)}
     </View>;
   }
@@ -84,5 +84,20 @@ export function FlavorFall({ motifs, still }: { motifs: FlavorMotif[]; still: bo
   return <View testID="flavor-fall" style={box}>
     {[0, 1, 2].map(i => <Loop key={i} frames={fall(i % 2 ? -50 : 50)} ms={1500} delay={i * 500}
       style={{ position: 'absolute', left: 30 + i * 19, top: 0, width: 22, height: 22 }}><FlavorPiece motif={motifs[i % motifs.length]} size={22} /></Loop>)}
+  </View>;
+}
+
+/** The space above the cup while searching for espresso: a portafilter locked
+ * into the group head, pulling a double shot into the cup below. */
+export function EspressoPull({ still }: { still: boolean }) {
+  return <View testID="espresso-pull" style={{ width: 120, height: 62, direction: 'ltr' }}>
+    <Svg width={120} height={40} viewBox="0 0 120 40">
+      <Rect x={26} y={2} width={68} height={12} rx={4} fill="#2A1A12" />
+      <Path d="M36 14h48l-5 12h-38z" fill="#4A2E22" />
+      <Rect x={82} y={17} width={34} height={6} rx={3} fill="#2A1A12" />
+      <Rect x={50} y={26} width={5} height={7} rx={2} fill="#6B4434" /><Rect x={65} y={26} width={5} height={7} rx={2} fill="#6B4434" />
+    </Svg>
+    <Stream active still={still} x={51} top={33} height={36} width={3} color="#A2622F" />
+    <Stream active still={still} x={66} top={33} height={36} width={3} color="#A2622F" />
   </View>;
 }

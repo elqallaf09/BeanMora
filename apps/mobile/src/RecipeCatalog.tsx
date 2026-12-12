@@ -1,7 +1,8 @@
 import { SearchScopePicker, type OpenSearchScope } from './SearchScopePicker';
 import { Rise, SearchSkeleton } from './BrewMotion';
 import { BrewLoader } from './BrewLoader';
-import { flavorMotif } from './flavorMotif';
+import { flavorMotif, flavorShowMs, holdSince, namesEspresso } from './flavorMotif';
+import { useReducedMotion } from './Motion';
 import { useLabels } from './ui';
 import { contentLocale } from './localeText';
 import { catalogName } from './localizedContent';
@@ -136,6 +137,7 @@ export function RecipeCatalog({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [xbloomSeed, setXbloomSeed] = useState<XBloomSeed>();
   const listRef = useRef<FlatList<DiscoveredRecipe>>(null);
+  const reducedMotion = useReducedMotion();
   const requestGeneration = useRef(0);
   const filterCount = recipeFilterCount(filters);
   const hasSearch = Boolean(
@@ -212,10 +214,13 @@ export function RecipeCatalog({
       pageSize,
       page > 0 && nearMode.current,
     );
+    const started = Date.now();
     void (async () => {
       try {
         const result = await query;
         if (!current()) return;
+        // A search by tasting note plays its animation through once.
+        if (page === 0 && !reducedMotion) { await holdSince(started, flavorShowMs(debounced)); if (!current()) return; }
         if (result.error) {
           setError(true);
           return;
@@ -561,7 +566,9 @@ export function RecipeCatalog({
         }
         ListEmptyComponent={
           busy ? (
-            flavorMotif(debounced) ? <BrewLoader testID="recipe-flavor-search" flavor={debounced} steps={[ar ? 'نرتّب أقرب الوصفات…' : i18nUi('نرتّب أقرب الوصفات…', 'Sorting the closest recipes…')]} />
+            flavorMotif(debounced) || namesEspresso(debounced) || (method === 'espresso' && debounced.trim()) ? <BrewLoader testID="recipe-flavor-search" flavor={debounced} method={method}
+              steps={flavorMotif(debounced) ? [ar ? 'نرتّب أقرب الوصفات…' : i18nUi('نرتّب أقرب الوصفات…', 'Sorting the closest recipes…')]
+                : [ar ? 'نبحث في وصفات الإسبريسو…' : i18nUi('نبحث في وصفات الإسبريسو…', 'Searching espresso recipes…'), ar ? 'نرتّب أقرب الوصفات…' : i18nUi('نرتّب أقرب الوصفات…', 'Sorting the closest recipes…')]} />
               : <SearchSkeleton rtl={ar} label={ar ? 'جارٍ البحث عن الوصفات…' : i18nUi('جارٍ البحث عن الوصفات…', 'Searching recipes…')} />
           ) : !error && !universal ? (
             <View style={[styles.card, { padding: 22, gap: 12 }]}>
