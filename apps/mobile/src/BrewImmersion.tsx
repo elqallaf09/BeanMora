@@ -4,13 +4,14 @@ import { Txt } from './ui';
 import { formatTime } from './manualBrew';
 import { immersionState, mokaState, pourState, type Pour } from './brewAnimationModel';
 import { Drop, Ice, useLoop } from './BrewAnimation';
+import { Glow, PhaseTitle, Ripple, Steam, Stream, useReduceMotion } from './BrewMotion';
 
 type Say = (ar: string, en: string) => string;
 const GLASS = '#FFFFFF1A', EDGE = '#FFFFFF73', METAL = '#C9CFD3';
 
 function Caption({ title, line, extra }: { title: string; line?: string; extra?: string }) {
   return <>
-    <Txt style={{ color: '#FFFFFFFF', fontWeight: '700', textAlign: 'center' }}>{title}</Txt>
+    <PhaseTitle text={title} />
     {line ? <Txt style={{ color: '#EADFD2FF', fontSize: 12, textAlign: 'center' }}>{line}</Txt> : null}
     {extra ? <Txt style={{ color: '#9FD8E6FF', fontSize: 12, textAlign: 'center' }}>{extra}</Txt> : null}
   </>;
@@ -22,6 +23,7 @@ export function ImmersionAnimation({ kind, seconds, running, target, pours, wate
   inverted: boolean; ice: { grams: string | null } | null; T: Say;
 }) {
   const press = kind === 'french_press';
+  const still = useReduceMotion();
   const s = immersionState(pours, water, target, seconds, running, press ? 20 : 30);
   const total = pourState(pours, water, target, seconds).total;
   const pouring = running && s.phase === 'pour';
@@ -41,7 +43,7 @@ export function ImmersionAnimation({ kind, seconds, running, target, pours, wate
     const knob = 52 + s.pressShare * 28;
     return <View testID="brew-animation" style={{ alignItems: 'center', gap: 4 }}>
       <View style={{ width: 220, height: 230 }}>
-        {pouring ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 104, width: 6, height: 70, borderRadius: 3, backgroundColor: '#9FD8E6CC' }} /> : null}
+        <Glow active={running && !still && s.phase === 'done'} x={110} y={140} />
         <Svg width={220} height={230} viewBox="0 40 220 230">
           {pouring ? <Path d="M98 46q-30-24-70-14l-22 6 4 8 20-4q30-6 62 14z" fill={METAL} /> : null}
           <Defs><ClipPath id="bm-press"><Path d="M69 99h82v146q0 8-8 8h-66q-8 0-8-8z" /></ClipPath></Defs>
@@ -60,6 +62,9 @@ export function ImmersionAnimation({ kind, seconds, running, target, pours, wate
           <Path d="M154 118q34 2 32 36t-32 34" fill="none" stroke={METAL} strokeWidth={6} strokeLinecap="round" />
           <Rect x={62} y={240} width={96} height={18} rx={4} fill="none" stroke={METAL} strokeWidth={2} />
         </Svg>
+        <Stream active={pouring} still={still} x={104} top={0} height={Math.max(50, level - 40)} />
+        <Ripple active={pouring && !still} x={107} y={level - 40} />
+        <Steam active={running && !still && s.phase === 'steep'} x={110} y={44} spread={48} />
       </View>
       <Caption title={title} line={line} extra={extra} />
     </View>;
@@ -71,7 +76,7 @@ export function ImmersionAnimation({ kind, seconds, running, target, pours, wate
   const cup = 258 - s.pressShare * 30;
   return <View testID="brew-animation" style={{ alignItems: 'center', gap: 4 }}>
     <View style={{ width: 220, height: 230 }}>
-      {pouring ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 104, width: 6, height: 60, borderRadius: 3, backgroundColor: '#9FD8E6CC' }} /> : null}
+      <Glow active={running && !still && s.phase === 'done'} x={110} y={150} />
       <Svg width={220} height={230} viewBox="0 40 220 230">
         {pouring ? <Path d="M98 46q-30-24-70-14l-22 6 4 8 20-4q30-6 62 14z" fill={METAL} /> : null}
         <Defs>
@@ -96,7 +101,10 @@ export function ImmersionAnimation({ kind, seconds, running, target, pours, wate
           <Rect x={90} y={seal - 4} width={40} height={6} rx={2} fill="#2A2A2A" />
         </> : null}
       </Svg>
-      <Drop active={running && s.phase === 'press'} x={108} top={166} fall={34} width={4} />
+      <Stream active={pouring} still={still} x={104} top={0} height={Math.max(54, liquidTop - 40)} />
+      <Ripple active={pouring && !still} x={107} y={liquidTop - 40} />
+      <Stream active={running && s.phase === 'press'} still={still} x={108} top={164} height={Math.max(8, cup - 40 - 164)} width={4} color="#A2622F" />
+      <Ripple active={running && !still && s.phase === 'press'} x={110} y={cup - 40} color="#E8B77C" />
     </View>
     <Caption title={title} line={line} extra={extra} />
   </View>;
@@ -105,6 +113,7 @@ export function ImmersionAnimation({ kind, seconds, running, target, pours, wate
 /** A moka pot cut open: water below, coffee rising into the top chamber. */
 export function MokaAnimation({ seconds, running, target, T }: { seconds: number; running: boolean; target: number | null; T: Say }) {
   const m = mokaState(target, seconds, running);
+  const still = useReduceMotion();
   const flicker = useLoop(running && (m.phase === 'heat' || m.phase === 'flow'), 700);
   const coffeeTop = 188 - m.flow * 60, waterTop = 214 + m.flow * 34;
   const titles = {
@@ -116,6 +125,7 @@ export function MokaAnimation({ seconds, running, target, T }: { seconds: number
   const [title, line] = titles[m.phase];
   return <View testID="brew-animation" style={{ alignItems: 'center', gap: 4 }}>
     <View style={{ width: 220, height: 230 }}>
+      <Glow active={running && !still && m.phase === 'off'} x={110} y={140} />
       <Svg width={220} height={230} viewBox="0 40 220 230">
         <Defs>
           <ClipPath id="bm-moka-top"><Path d="M74 116h72l-6 72h-60z" /></ClipPath>
@@ -134,6 +144,7 @@ export function MokaAnimation({ seconds, running, target, T }: { seconds: number
         <Circle cx={150} cy={222} r={3.5} fill="#E7B66B" />
       </Svg>
       <Drop active={running && m.phase === 'flow'} x={108} top={80} fall={14} width={5} color="#A2622FFF" />
+      <Steam active={running && !still && (m.phase === 'flow' || m.phase === 'off')} x={110} y={50} spread={34} />
       {running && m.phase !== 'off' ? <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 74, top: 220, flexDirection: 'row', gap: 6,
         opacity: flicker.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.65, 1, 0.65] }) }}>
         {[0, 1, 2, 3, 4].map(i => <View key={i} style={{ width: 8, height: 10, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: i % 2 ? '#5AA9E6FF' : '#8CC8F0FF' }} />)}
