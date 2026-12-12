@@ -33,7 +33,7 @@ function label(row: Entry, locale: Locale) {
   const who = row.actor?.username ? '@' + row.actor.username : row.actor?.name || L('عضو', 'member');
   switch (row.type) {
     case 'direct_message': return who + ' · ' + L('أرسل إليك رسالة خاصة', 'Sent you a private message');
-    case 'comment': return who + ' · ' + L('علّق على منشورك', 'Commented on your post');
+    case 'comment': return who + ' · ' + (row.entity_type === 'recipe' ? L('علّق على وصفتك', 'Commented on your recipe') : L('علّق على منشورك', 'Commented on your post'));
     case 'reply': return who + ' · ' + L('ردّ على تعليقك', 'Replied to your comment');
     case 'member_added_bean': return L('الحساب: ', 'Account: ') + who + ' · ' + L('أضاف بن', 'added a coffee');
     case 'member_added_roaster': return L('الحساب: ', 'Account: ') + who + ' · ' + L('أضاف محمصة', 'added a roastery');
@@ -44,7 +44,7 @@ function label(row: Entry, locale: Locale) {
 }
 
 export function useMemberNotifications(owner: string | null, locale: Locale, openChat: (actor: MemberIdentity, id: string) => void,
-  openPost: (post: string) => void, fail: (text: string) => void) {
+  openPost: (post: string) => void, fail: (text: string) => void, openRecipe?: (recipe: string) => void) {
   const [list, setList] = useState<{ owner: string; rows: Entry[] | null } | null>(null);
   const [counts, setCounts] = useState<Counts & { owner: string }>();
   const [tap, setTap] = useState<string | null>(null);
@@ -123,6 +123,9 @@ export function useMemberNotifications(owner: string | null, locale: Locale, ope
     } else if (row.entity_type === 'post' && row.entity_id) {
       close();
       openPost(row.entity_id);
+    } else if (row.entity_type === 'recipe' && row.entity_id && openRecipe) {
+      close();
+      openRecipe(row.entity_id);
     }
     if (!row.is_read) void mark([row.id]);
   }
