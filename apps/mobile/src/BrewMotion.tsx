@@ -22,13 +22,13 @@ const transformOf = (f: Frame) => `translate(${f.x ?? 0}px, ${f.y ?? 0}px) scale
 
 // The browser only accepts keyframes from a registered style sheet, never inline.
 const webLoops = new Map<string, object>();
-function webLoop(frames: Frame[], ms: number, delay: number, ease: Ease) {
-  const key = JSON.stringify([frames, ms, delay, ease]);
+function webLoop(frames: Frame[], ms: number, delay: number, ease: Ease, once = false) {
+  const key = JSON.stringify([frames, ms, delay, ease, once]);
   let made = webLoops.get(key);
   if (!made) {
     const keyframes = Object.fromEntries(frames.map(f => [Math.round(f.at * 100) + '%', { opacity: f.opacity ?? 1, transform: transformOf(f) }]));
     made = StyleSheet.create({ loop: { animationKeyframes: keyframes, animationDuration: ms + 'ms', animationDelay: delay + 'ms',
-      animationIterationCount: 'infinite', animationTimingFunction: CSS_EASING[ease] } as object }).loop;
+      animationIterationCount: once ? 1 : 'infinite', animationFillMode: 'both', animationTimingFunction: CSS_EASING[ease] } as object }).loop;
     webLoops.set(key, made);
   }
   return made;
@@ -124,4 +124,37 @@ export function SearchSkeleton({ label, rows = 3, rtl = false }: { label: string
       </Loop>}
     </View>)}
   </View>;
+}
+
+const BEACON: Frame[] = [{ at: 0, opacity: 0.9, scale: 0.5 }, { at: 0.7, opacity: 0, scale: 1.7 }, { at: 1, opacity: 0, scale: 1.7 }];
+/** One pulse a second on the spot the next pour will land, in its last seconds of waiting. */
+export function Beacon({ active, x, y }: { active: boolean; x: number; y: number }) {
+  if (!active) return null;
+  return <Loop frames={BEACON} ms={1000} ease="out" style={{ position: 'absolute', left: x - 13, top: y - 13, width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#9FD8E6' }} />;
+}
+
+const GLOW: Frame[] = [{ at: 0, opacity: 0, scale: 0.82 }, { at: 0.4, opacity: 1, scale: 1 }, { at: 1, opacity: 0, scale: 1.2 }];
+/** A warm halo breathing behind the brewer once the coffee is ready. Rings of
+ * falling strength stand in for a soft edge. */
+export function Glow({ active, x, y, size = 190 }: { active: boolean; x: number; y: number; size?: number }) {
+  if (!active) return null;
+  return <Loop frames={GLOW} ms={2600} ease="inOut" style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    {[1, 0.8, 0.6, 0.4].map(share => <View key={share} style={{ position: 'absolute', width: size * share, height: size * share, borderRadius: size * share / 2, backgroundColor: '#E5C29E', opacity: 0.055 }} />)}
+  </Loop>;
+}
+
+const RISE: Frame[] = [{ at: 0, opacity: 0, y: 10 }, { at: 1, opacity: 1, y: 0 }];
+/** A search result arriving: the first few rise into place one after another, once. */
+export function Rise({ index, children }: { index: number; children: ReactNode }) {
+  const reduce = useReduceMotion();
+  const animate = !reduce && index < 6;
+  const t = useRef(new Animated.Value(animate && Platform.OS !== 'web' ? 0 : 1)).current;
+  useEffect(() => {
+    if (!animate || Platform.OS === 'web') { t.setValue(1); return; }
+    const run = Animated.timing(t, { toValue: 1, duration: 240, delay: index * 45, easing: EASING.out, useNativeDriver: true });
+    run.start();
+    return () => run.stop();
+  }, [t, animate, index]);
+  if (Platform.OS === 'web') return <View style={animate ? webLoop(RISE, 240, index * 45, 'out', true) : null}>{children}</View>;
+  return <Animated.View style={{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>{children}</Animated.View>;
 }

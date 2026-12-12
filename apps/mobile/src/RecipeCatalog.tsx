@@ -1,5 +1,5 @@
 import { SearchScopePicker, type OpenSearchScope } from './SearchScopePicker';
-import { SearchSkeleton } from './BrewMotion';
+import { Rise, SearchSkeleton } from './BrewMotion';
 import { useLabels } from './ui';
 import { contentLocale } from './localeText';
 import { catalogName } from './localizedContent';
@@ -635,8 +635,8 @@ export function RecipeCatalog({
             ) : null}
           </View>
         }
-        renderItem={({ item }) => (
-          <Pressable
+        renderItem={({ item, index }) => (
+          <Rise index={index}><Pressable
             accessibilityRole="button"
             accessibilityLabel={item.title}
             onPress={() => open(item)}
@@ -798,7 +798,7 @@ export function RecipeCatalog({
                 <Icon name="arrow" size={15} color={colors.teal} />
               </View>
             </View>
-          </Pressable>
+          </Pressable></Rise>
         )}
       />
       <Modal

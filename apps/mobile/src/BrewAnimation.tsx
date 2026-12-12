@@ -7,7 +7,7 @@ import { dripper } from './BrewDrippers';
 import { ImmersionAnimation, MokaAnimation } from './BrewImmersion';
 export { animationKind } from './brewAnimationModel';
 import { Language, Txt, useLabels } from './ui';
-import { Bubbles, PhaseTitle, Ripple, Steam, Stream, useReduceMotion } from './BrewMotion';
+import { Beacon, Bubbles, Glow, PhaseTitle, Ripple, Steam, Stream, useReduceMotion } from './BrewMotion';
 
 export function useLoop(active: boolean, ms: number, delay = 0) {
   const value = useRef(new Animated.Value(0)).current;
@@ -92,6 +92,7 @@ export function BrewAnimation({ kind, shape = 'cone', seconds, running, target, 
     const liquidTop = 204 - flow * 70;
     return <View testID="brew-animation" style={{ alignItems: 'center', gap: 4 }}>
       <View style={{ width: 200, height: 200 }}>
+        <Glow active={running && !still && flow >= 1} x={100} y={122} size={150} />
         <Svg width={200} height={200} viewBox="25 40 200 200">
           <Rect x={75} y={52} width={100} height={16} rx={5} fill="#2A1A12" />
           <Rect x={160} y={56} width={52} height={8} rx={4} fill="#2A1A12" />
@@ -128,6 +129,8 @@ export function BrewAnimation({ kind, shape = 'cone', seconds, running, target, 
   const waterH = state.total ? Math.min(64, (inCone / state.total) * 140) : 0;
   const surface = bedTop - waterH;
   const blooming = running && state.current !== null && state.current >= 0 && !!state.timed[state.current]?.bloom;
+  // The last three seconds before a pour: the kettle comes in and the landing spot pulses.
+  const soon = running && !pouring && !done && !!state.next && state.next.at! - seconds <= 3;
   const cupTop = d.cupBottom - (state.total ? Math.min(1, drained / state.total) : 0) * d.cupRise;
   const pourName = (p: Pour) => p.bloom ? T('التزهير', 'Bloom') : T('صبة ', 'Pour ') + p.number;
   let title = T('جاهز', 'Ready'), line = state.timed.length ? T('ابدأ مع أول صبة', 'Start with the first pour') : '';
@@ -149,8 +152,9 @@ export function BrewAnimation({ kind, shape = 'cone', seconds, running, target, 
     ? (ice.grams ? T('ضع ', 'Put ') + ice.grams + T(' g ثلج في الوعاء', ' g of ice in the server') : T('ضع الثلج في الوعاء', 'Put the ice in the server')) : '';
   return <View testID="brew-animation" style={{ alignItems: 'center', gap: 4 }}>
     <View style={{ width: 220, height: 230 }}>
+      <Glow active={running && !still && done} x={110} y={150} />
       <Svg width={220} height={230} viewBox="0 40 220 230">
-        {pouring ? <Path d="M98 46q-30-24-70-14l-22 6 4 8 20-4q30-6 62 14z" fill="#C9CFD3" /> : null}
+        {pouring || soon ? <Path d="M98 46q-30-24-70-14l-22 6 4 8 20-4q30-6 62 14z" fill="#C9CFD3" opacity={pouring ? 1 : 0.45} /> : null}
         <Defs><ClipPath id="bm-cone"><Path d={d.clip} /></ClipPath><ClipPath id="bm-server"><Path d={d.serverClip} /></ClipPath></Defs>
         {d.body}
         <G clipPath="url(#bm-cone)">
@@ -166,6 +170,7 @@ export function BrewAnimation({ kind, shape = 'cone', seconds, running, target, 
       </Svg>
       <Stream active={pouring} still={still} x={104} top={0} height={Math.max(40, surface - 40)} />
       <Ripple active={pouring && !still} x={107} y={surface - 40} />
+      <Beacon active={soon && !still} x={107} y={surface - 40} />
       <Bubbles active={blooming && !still} x={88} y={surface - 44} width={36} />
       <Steam active={running && !still && !pouring && inCone > 1 && !done} x={107} y={surface - 46} spread={40} />
       <Drop active={running && drained > 2 && !done} x={d.drop.x} top={d.drop.top} fall={d.drop.fall} width={4} />
