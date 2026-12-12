@@ -2,8 +2,8 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from './native';
 import { Language, Txt, colors } from './ui';
 import { Steam } from './BrewMotion';
-import { FlavorFall } from './FlavorLoader';
-import { flavorMotifs } from './flavorMotif';
+import { EspressoPull, FlavorFall } from './FlavorLoader';
+import { flavorMotifs, namesEspresso } from './flavorMotif';
 
 const COFFEE = '#6B4226';
 const CUP = 72, CUP_HEIGHT = 58;
@@ -11,8 +11,10 @@ const CUP = 72, CUP_HEIGHT = 58;
 /** A small brewing scene for waits: drops fall from a dripper into a cup that
  * fills, while the steps of the current task rotate underneath. */
 /** With `flavor`, the wait is drawn as the tasting note being searched for. */
-export function BrewLoader({ steps: plain, testID = 'brew-loader', flavor }: { steps: string[]; testID?: string; flavor?: string | null }) {
+export function BrewLoader({ steps: plain, testID = 'brew-loader', flavor, method }: { steps: string[]; testID?: string; flavor?: string | null; method?: string | null }) {
   const motifs = flavorMotifs(flavor);
+  // The default scene is a pour-over dripper; an espresso search pulls a shot instead.
+  const espresso = !motifs.length && (method === 'espresso' || namesEspresso(flavor));
   const ar = useContext(Language) === 'ar';
   const steps = motifs.length ? [ar ? 'نبحث عن إيحاء ' + motifs.map(m => m.noteAr).join(' و') + '…' : 'Looking for ' + motifs.map(m => m.note).join(', ') + ' notes…', ...plain] : plain;
   const [reduce, setReduce] = useState(false);
@@ -60,7 +62,7 @@ export function BrewLoader({ steps: plain, testID = 'brew-loader', flavor }: { s
   return <View testID={testID} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityLiveRegion="polite"
     style={{ alignItems: 'center', gap: 10, paddingVertical: 14 }}>
     <View style={{ width: 120, height: 128, alignItems: 'center', direction: 'ltr' }}>
-      {motifs.length ? <FlavorFall motifs={motifs} still={reduce} /> : <>
+      {motifs.length ? <FlavorFall motifs={motifs} still={reduce} /> : espresso ? <EspressoPull still={reduce} /> : <>
       {/* Dripper */}
       <View style={{ width: 66, height: 0, borderTopWidth: 26, borderTopColor: colors.teal, borderLeftWidth: 14, borderLeftColor: 'transparent', borderRightWidth: 14, borderRightColor: 'transparent' }} />
       <View style={{ width: 10, height: 6, backgroundColor: colors.teal, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 }} />
@@ -71,7 +73,7 @@ export function BrewLoader({ steps: plain, testID = 'brew-loader', flavor }: { s
           transform: [{ translateY: reduce ? 8 : drop.interpolate({ inputRange: [0, 1], outputRange: [0, 26] }) }] }} />)}
       </View>
       </>}
-      <Steam active={!reduce && !motifs.length} x={60} y={70} spread={52} color={colors.muted} />
+      <Steam active={!reduce && !motifs.length && !espresso} x={60} y={70} spread={52} color={colors.muted} />
       {/* Cup with rising coffee */}
       <View style={{ width: CUP, height: CUP_HEIGHT }}>
         <View style={{ width: CUP, height: CUP_HEIGHT, borderWidth: 3, borderColor: colors.ink, borderTopWidth: 0, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, overflow: 'hidden', backgroundColor: colors.paper }}>

@@ -4,6 +4,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from './native';
 import { BrewLoader } from './BrewLoader';
+import { flavorShowMs, holdSince } from './flavorMotif';
 import { Action, Field, IconButton, Language, Txt, colors, styles } from './ui';
 import type { CoffeeItem, RecipeItem } from './data';
 import type { Method } from './core/engine';
@@ -296,7 +297,10 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
     setMatching(true); setSearched(true);
     try {
       if (!publicSupabase) throw new Error('CONNECTION');
+      const started = Date.now(), notes = label.notes || coffee?.flavors.join(', ');
       const result = await loadCoffeeLabelMatches(publicSupabase, label, method, model, contentLocale(locale), abort.signal, coffee, serving);
+      // The tasting note's animation plays through once before the recipes replace it.
+      await holdSince(started, flavorShowMs(notes));
       if (mounted.current && generation.current === request) setRecipes(cup ? result.filter(r => r.sourceBrew.cup_type?.toLowerCase() === cup.toLowerCase()) : result);
     } catch { if (mounted.current && generation.current === request) setMatchError(true); }
     finally { if (mounted.current && generation.current === request) setMatching(false); }
@@ -389,7 +393,7 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
           </View> : <Txt style={styles.muted}>{initialServing === 'hot' ? i18nUi('حار', 'Hot') : i18nUi('بارد ومثلج', 'Cold & iced')}</Txt>}
           <Action title={ar ? 'اعثر على أقرب وصفة' : i18nUi('اعثر على أقرب وصفة', 'Find the closest recipe')} variant="primary" disabled={matching || !!job || aiBusy || webBusy || cropping || (!coffee && !hasCoffeeLabelFacts(label))} onPress={() => void find()} />
           {!coffee && !hasCoffeeLabelFacts(label) && !matching && !job && !aiBusy && !webBusy && !cropping ? <View testID="coffee-label-needs-facts"><Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{ar ? 'اكتب المنشأ أو السلالة أو الإيحاءات في الأسفل لنجد أقرب وصفة.' : i18nUi('اكتب المنشأ أو السلالة أو الإيحاءات في الأسفل لنجد أقرب وصفة.', 'Enter the origin, variety or tasting notes below to find the closest recipe.')}</Txt></View> : null}
-          {matching ? <BrewLoader testID="coffee-label-matching" flavor={label.notes || coffee?.flavors.join(', ')} steps={[ar ? 'نقارن بنك بالوصفات…' : i18nUi('نقارن بنك بالوصفات…', 'Comparing your coffee with recipes…'), ar ? 'نبحث عن نفس البن أو أقرب شبيه…' : i18nUi('نبحث عن نفس البن أو أقرب شبيه…', 'Looking for the same or a similar coffee…'), ar ? 'نرتّب أقرب الوصفات…' : i18nUi('نرتّب أقرب الوصفات…', 'Sorting the closest recipes…')]} /> : null}
+          {matching ? <BrewLoader testID="coffee-label-matching" method={method} flavor={label.notes || coffee?.flavors.join(', ')} steps={[ar ? 'نقارن بنك بالوصفات…' : i18nUi('نقارن بنك بالوصفات…', 'Comparing your coffee with recipes…'), ar ? 'نبحث عن نفس البن أو أقرب شبيه…' : i18nUi('نبحث عن نفس البن أو أقرب شبيه…', 'Looking for the same or a similar coffee…'), ar ? 'نرتّب أقرب الوصفات…' : i18nUi('نرتّب أقرب الوصفات…', 'Sorting the closest recipes…')]} /> : null}
           <Txt heading style={{ fontSize: 17 }}>{i18nUi('عدّل البيانات إن أردت (اختياري)', 'Edit the details if needed (optional)')}</Txt>
           <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{ar ? 'اترك أي معلومة غير مذكورة فارغة. المنشأ يعني بلد زراعة البن.' : i18nUi('اترك أي معلومة غير مذكورة فارغة. المنشأ يعني بلد زراعة البن.', 'Leave unstated details blank. Origin means the coffee growing country.')}</Txt>
           <View style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 10 }}>
