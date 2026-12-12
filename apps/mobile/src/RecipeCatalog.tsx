@@ -1,10 +1,10 @@
 import { SearchScopePicker, type OpenSearchScope } from './SearchScopePicker';
+import { SearchSkeleton } from './BrewMotion';
 import { useLabels } from './ui';
 import { contentLocale } from './localeText';
 import { catalogName } from './localizedContent';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
@@ -559,7 +559,7 @@ export function RecipeCatalog({
         }
         ListEmptyComponent={
           busy ? (
-            <ActivityIndicator color={colors.brown} />
+            <SearchSkeleton rtl={ar} label={ar ? 'جارٍ البحث عن الوصفات…' : i18nUi('جارٍ البحث عن الوصفات…', 'Searching recipes…')} />
           ) : !error && !universal ? (
             <View style={[styles.card, { padding: 22, gap: 12 }]}>
               <Txt heading style={{ fontWeight: '700' }}>

@@ -202,21 +202,8 @@ export function GuidedBrew({
           />
         ) : null}
         {target ? (
-          <View
-            style={{
-              height: 5,
-              borderRadius: 4,
-              backgroundColor: '#725744',
-              overflow: 'hidden',
-            }}
-          >
-            <View
-              style={{
-                height: 5,
-                width: `${Math.min(100, (seconds / target) * 100)}%`,
-                backgroundColor: '#E5C29E',
-              }}
-            />
+          <View style={{ height: 5, borderRadius: 4, backgroundColor: '#725744', overflow: 'hidden' }}>
+            <View style={{ height: 5, borderRadius: 4, width: `${Math.min(100, (seconds / target) * 100)}%`, backgroundColor: '#E5C29E' }} />
           </View>
         ) : null}
         {(ar ? manual?.timer_start_ar : manual?.timer_start) ? (

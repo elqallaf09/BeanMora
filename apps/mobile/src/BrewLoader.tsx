@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from './native';
 import { Language, Txt, colors } from './ui';
+import { Steam } from './BrewMotion';
 
 const COFFEE = '#6B4226';
 const CUP = 72, CUP_HEIGHT = 58;
@@ -63,6 +64,7 @@ export function BrewLoader({ steps, testID = 'brew-loader' }: { steps: string[];
           opacity: reduce ? (i === 0 ? 1 : 0) : drop.interpolate({ inputRange: [0, 0.1, 0.85, 1], outputRange: [0, 1, 1, 0] }),
           transform: [{ translateY: reduce ? 8 : drop.interpolate({ inputRange: [0, 1], outputRange: [0, 26] }) }] }} />)}
       </View>
+      <Steam active={!reduce} x={60} y={70} spread={52} color={colors.muted} />
       {/* Cup with rising coffee */}
       <View style={{ width: CUP, height: CUP_HEIGHT }}>
         <View style={{ width: CUP, height: CUP_HEIGHT, borderWidth: 3, borderColor: colors.ink, borderTopWidth: 0, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, overflow: 'hidden', backgroundColor: colors.paper }}>
