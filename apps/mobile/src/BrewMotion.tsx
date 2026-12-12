@@ -14,11 +14,11 @@ export function useReduceMotion() {
   return reduce;
 }
 
-type Frame = { at: number; opacity?: number; x?: number; y?: number; scale?: number; scaleY?: number };
+export type Frame = { at: number; opacity?: number; x?: number; y?: number; scale?: number; scaleY?: number; rotate?: number };
 type Ease = 'linear' | 'out' | 'inOut';
 const EASING = { linear: Easing.linear, out: Easing.out(Easing.quad), inOut: Easing.inOut(Easing.quad) };
 const CSS_EASING = { linear: 'linear', out: 'ease-out', inOut: 'ease-in-out' };
-const transformOf = (f: Frame) => `translate(${f.x ?? 0}px, ${f.y ?? 0}px) scale(${f.scale ?? 1}, ${(f.scale ?? 1) * (f.scaleY ?? 1)})`;
+const transformOf = (f: Frame) => `translate(${f.x ?? 0}px, ${f.y ?? 0}px) rotate(${f.rotate ?? 0}deg) scale(${f.scale ?? 1}, ${(f.scale ?? 1) * (f.scaleY ?? 1)})`;
 
 // The browser only accepts keyframes from a registered style sheet, never inline.
 const webLoops = new Map<string, object>();
@@ -36,7 +36,7 @@ function webLoop(frames: Frame[], ms: number, delay: number, ease: Ease, once = 
 
 /** One endlessly repeating movement. The browser runs it as a CSS animation and
  * the phone on the native driver, so neither spends script time per frame. */
-function Loop({ frames, ms, delay = 0, ease = 'linear', style, children }: {
+export function Loop({ frames, ms, delay = 0, ease = 'linear', style, children }: {
   frames: Frame[]; ms: number; delay?: number; ease?: Ease; style: object; children?: ReactNode;
 }) {
   const t = useRef(new Animated.Value(0)).current;
@@ -53,6 +53,7 @@ function Loop({ frames, ms, delay = 0, ease = 'linear', style, children }: {
   const at = frames.map(f => f.at), range = (pick: (f: Frame) => number) => t.interpolate({ inputRange: at, outputRange: frames.map(pick) });
   return <Animated.View pointerEvents="none" style={[style, { opacity: range(f => f.opacity ?? 1), transform: [
     { translateX: range(f => f.x ?? 0) }, { translateY: range(f => f.y ?? 0) },
+    { rotate: t.interpolate({ inputRange: at, outputRange: frames.map(f => (f.rotate ?? 0) + 'deg') }) },
     { scaleX: range(f => f.scale ?? 1) }, { scaleY: range(f => (f.scale ?? 1) * (f.scaleY ?? 1)) },
   ] }]}>{children}</Animated.View>;
 }

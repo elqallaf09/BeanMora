@@ -1,5 +1,7 @@
 import { SearchScopePicker, type OpenSearchScope } from './SearchScopePicker';
 import { Rise, SearchSkeleton } from './BrewMotion';
+import { BrewLoader } from './BrewLoader';
+import { flavorMotif } from './flavorMotif';
 import { useLabels } from './ui';
 import { contentLocale } from './localeText';
 import { catalogName } from './localizedContent';
@@ -559,7 +561,8 @@ export function RecipeCatalog({
         }
         ListEmptyComponent={
           busy ? (
-            <SearchSkeleton rtl={ar} label={ar ? 'جارٍ البحث عن الوصفات…' : i18nUi('جارٍ البحث عن الوصفات…', 'Searching recipes…')} />
+            flavorMotif(debounced) ? <BrewLoader testID="recipe-flavor-search" flavor={debounced} steps={[ar ? 'نرتّب أقرب الوصفات…' : i18nUi('نرتّب أقرب الوصفات…', 'Sorting the closest recipes…')]} />
+              : <SearchSkeleton rtl={ar} label={ar ? 'جارٍ البحث عن الوصفات…' : i18nUi('جارٍ البحث عن الوصفات…', 'Searching recipes…')} />
           ) : !error && !universal ? (
             <View style={[styles.card, { padding: 22, gap: 12 }]}>
               <Txt heading style={{ fontWeight: '700' }}>
