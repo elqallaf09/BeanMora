@@ -7,6 +7,7 @@ import { dripper } from './BrewDrippers';
 import { ImmersionAnimation, MokaAnimation } from './BrewImmersion';
 export { animationKind } from './brewAnimationModel';
 import { Language, Txt, useLabels } from './ui';
+import { Bubbles, PhaseTitle, Ripple, Steam, Stream, useReduceMotion } from './BrewMotion';
 
 export function useLoop(active: boolean, ms: number, delay = 0) {
   const value = useRef(new Animated.Value(0)).current;
@@ -81,6 +82,7 @@ export function BrewAnimation({ kind, shape = 'cone', seconds, running, target, 
   const i18nUi = useLabels();
   const ar = useContext(Language) === 'ar';
   const T = (a: string, e: string) => (ar ? a : i18nUi(a, e));
+  const still = useReduceMotion();
   if (kind === 'espresso') {
     const goal = target ?? 30, pre = Math.min(6, goal / 5);
     const flow = seconds > pre ? Math.min(1, (seconds - pre) / (goal - pre)) : 0;
@@ -104,10 +106,12 @@ export function BrewAnimation({ kind, shape = 'cone', seconds, running, target, 
           </G>
           <Path d="M162 140q18 0 18 18t-18 18" fill="none" stroke="#FFFFFF59" strokeWidth={3} />
         </Svg>
-        <Drop active={flowing} x={87} top={48} fall={95} />
-        <Drop active={flowing} x={107} top={48} fall={95} delay={310} />
+        <Stream active={flowing} still={still} x={88} top={48} height={liquidTop - 88} width={4} color="#A2622F" />
+        <Stream active={flowing} still={still} x={108} top={48} height={liquidTop - 88} width={4} color="#A2622F" />
+        <Ripple active={flowing && !still} x={100} y={liquidTop - 37} color="#E8B77C" />
+        <Steam active={running && !still && flow >= 1} x={100} y={76} />
       </View>
-      <Txt style={{ color: '#FFFFFFFF', fontWeight: '700', textAlign: 'center' }}>{phase}</Txt>
+      <PhaseTitle text={phase} still={still} />
       {yieldGrams ? <Txt style={{ color: '#EADFD2FF', fontSize: 12, textAlign: 'center' }}>{T('في الكوب تقريبًا: ', 'In the cup, about: ') + Math.round(flow * yieldGrams) + ' / ' + yieldGrams + ' g'}</Txt> : null}
     </View>;
   }
@@ -122,6 +126,8 @@ export function BrewAnimation({ kind, shape = 'cone', seconds, running, target, 
   const d = dripper(shape);
   const bedTop = d.bedBottom - 12 - share * d.bedRise;
   const waterH = state.total ? Math.min(64, (inCone / state.total) * 140) : 0;
+  const surface = bedTop - waterH;
+  const blooming = running && state.current !== null && state.current >= 0 && !!state.timed[state.current]?.bloom;
   const cupTop = d.cupBottom - (state.total ? Math.min(1, drained / state.total) : 0) * d.cupRise;
   const pourName = (p: Pour) => p.bloom ? T('التزهير', 'Bloom') : T('صبة ', 'Pour ') + p.number;
   let title = T('جاهز', 'Ready'), line = state.timed.length ? T('ابدأ مع أول صبة', 'Start with the first pour') : '';
@@ -143,7 +149,6 @@ export function BrewAnimation({ kind, shape = 'cone', seconds, running, target, 
     ? (ice.grams ? T('ضع ', 'Put ') + ice.grams + T(' g ثلج في الوعاء', ' g of ice in the server') : T('ضع الثلج في الوعاء', 'Put the ice in the server')) : '';
   return <View testID="brew-animation" style={{ alignItems: 'center', gap: 4 }}>
     <View style={{ width: 220, height: 230 }}>
-      {pouring ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 104, width: 6, height: 92, borderRadius: 3, backgroundColor: '#9FD8E6CC' }} /> : null}
       <Svg width={220} height={230} viewBox="0 40 220 230">
         {pouring ? <Path d="M98 46q-30-24-70-14l-22 6 4 8 20-4q30-6 62 14z" fill="#C9CFD3" /> : null}
         <Defs><ClipPath id="bm-cone"><Path d={d.clip} /></ClipPath><ClipPath id="bm-server"><Path d={d.serverClip} /></ClipPath></Defs>
@@ -159,13 +164,17 @@ export function BrewAnimation({ kind, shape = 'cone', seconds, running, target, 
         </G>
         {d.front}
       </Svg>
+      <Stream active={pouring} still={still} x={104} top={0} height={Math.max(40, surface - 40)} />
+      <Ripple active={pouring && !still} x={107} y={surface - 40} />
+      <Bubbles active={blooming && !still} x={88} y={surface - 44} width={36} />
+      <Steam active={running && !still && !pouring && inCone > 1 && !done} x={107} y={surface - 46} spread={40} />
       <Drop active={running && drained > 2 && !done} x={d.drop.x} top={d.drop.top} fall={d.drop.fall} width={4} />
       {motion ? <View style={{ position: 'absolute', top: 100, [ar ? 'left' : 'right']: -8, alignItems: 'center', gap: 2 }}>
         <PourGuide motion={motion} active={pouring} />
         <Txt style={{ color: '#EADFD2FF', fontSize: 10 }}>{T('من فوق', 'From above')}</Txt>
       </View> : null}
     </View>
-    <Txt style={{ color: '#FFFFFFFF', fontWeight: '700', textAlign: 'center' }}>{title}</Txt>
+    <PhaseTitle text={title} still={still} />
     {line ? <Txt style={{ color: '#EADFD2FF', fontSize: 12, textAlign: 'center' }}>{line}</Txt> : null}
     {iceLine ? <Txt style={{ color: '#9FD8E6FF', fontSize: 12, textAlign: 'center' }}>{iceLine}</Txt> : null}
   </View>;
