@@ -3,6 +3,7 @@ import { Pressable, View } from './native';
 import type { CoffeeItem, RecipeItem } from './data';
 import type { SearchScope } from './SearchScopePicker';
 import { matchesDeepSearch } from './core/deepSearch';
+import { coffeeSearchDocument } from './searchIndex';
 import { methodLabel } from './localizedContent';
 import { Icon, Language, Txt, colors, useLabels, type IconName } from './ui';
 
@@ -27,7 +28,7 @@ export function HomeLiveSearch({ query, scope, recipes, coffees, openRecipe, ope
         .slice(0, PER_KIND).map((r): Hit => ({ key: 'r' + r.id, icon: 'espresso', title: r.title, subtitle: [methodLabel(r.method, locale) ?? '', r.author].filter(Boolean).join(' · '), open: () => openRecipe(r) })));
     }
     if (scope === 'search' || scope === 'beans') {
-      out.push(...coffees.filter(c => matchesDeepSearch([c.name, c.roaster, c.origin, (c.flavors ?? []).join(' '), c.searchDocument].filter(Boolean).join(' '), typed))
+      out.push(...coffees.filter(c => matchesDeepSearch(coffeeSearchDocument(c), typed))
         .slice(0, PER_KIND).map((c): Hit => ({ key: 'c' + c.id, icon: 'bean', title: c.name ?? '', subtitle: [c.roaster, c.origin].filter(Boolean).join(' · '), open: () => openCoffee(c) })));
     }
     if (scope === 'search' || scope === 'roasters') {
