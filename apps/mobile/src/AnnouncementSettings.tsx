@@ -51,8 +51,21 @@ export function PushPreference({
       setBusy(false);
     }
   }
-  if (!error && (state === "unavailable" || (invitation && state !== "new")))
-    return null;
+  // On the home screen nothing is drawn: a member who has not answered yet is
+  // asked once, by the device's own permission prompt. One answer covers the
+  // member's activity and BeanMora announcements; Settings changes either.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!invitation || state !== "new" || asked.current) return;
+    asked.current = true;
+    void (async () => {
+      try {
+        const answer = await syncPush("on", undefined, socialOwner);
+        if (socialOwner && answer === "on" && (await syncPush()) === "new") await syncPush("on");
+      } catch {}
+    })();
+  }, [invitation, state, socialOwner]);
+  if (invitation || (!error && state === "unavailable")) return null;
   return (
     <View style={[styles.card, { padding: 12, gap: 6 }]}>
       <Txt>
@@ -90,14 +103,12 @@ export function PushPreference({
           onPress={() => void change("on")}
         />
       )}
-      {(invitation || state === "on" || state === "denied" || error) && (
+      {(state === "on" || state === "denied" || error) && (
         <Action
           compact
           disabled={busy}
           title={
-            invitation
-              ? L("لاحقًا", "Later")
-              : socialOwner ? L("إيقاف إشعارات التفاعل", "Turn off activity notifications")
+            socialOwner ? L("إيقاف إشعارات التفاعل", "Turn off activity notifications")
               : L("إيقاف إشعارات الإعلانات", "Turn off announcement notifications")
           }
           onPress={() => void change("off")}

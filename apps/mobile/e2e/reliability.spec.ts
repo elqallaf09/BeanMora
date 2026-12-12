@@ -316,6 +316,8 @@ test('a bag that names only its roaster is looked up online and the member picks
   await expect(panel.getByLabel('اسم البن', { exact: true })).toHaveValue('Ethiopia Guji');
   await expect(panel.getByLabel('منشأ البن', { exact: true })).toHaveValue('Ethiopia');
   await expect(panel.getByTestId('coffee-web-source')).toContainText('kavoholik.sk');
+  await expect(panel.getByTestId('coffee-web-source')).toContainText('أكملنا البيانات من النت');
+  await expect(panel.getByTestId('coffee-label-needs-facts')).toHaveCount(0);
   await expect(panel.getByTestId('coffee-web-choices')).toHaveCount(0);
 });
 

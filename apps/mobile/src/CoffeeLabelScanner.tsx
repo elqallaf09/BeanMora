@@ -90,6 +90,7 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
   const [webBusy, setWebBusy] = useState(false);
   const [webChoices, setWebChoices] = useState<WebCoffee[]>([]);
   const [webSource, setWebSource] = useState('');
+  const [webFilled, setWebFilled] = useState(true);
   const [webNote, setWebNote] = useState('');
   const webRequest = useRef<AbortController | null>(null);
   const [candidates, setCandidates] = useState<CoffeeItem[]>([]);
@@ -159,6 +160,9 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
   // Fill only the fields the bag left empty; what was printed always wins.
   const applyWeb = (found: WebCoffee) => {
     invalidate(); setCoffee(null); setWebChoices([]); setWebSource(found.sourceUrl); setWebNote('');
+    // Say the details were completed only when the page added one the bag lacked.
+    setWebFilled(Boolean((!label.origin && found.origin) || (!label.variety && found.variety) || (!label.process && found.process)
+      || (!label.roast && found.roast) || (!label.notes && found.notes.length)));
     setLabel(previous => ({
       name: previous.name || found.name, origin: previous.origin || found.origin, variety: previous.variety || found.variety,
       process: previous.process || found.process, roast: previous.roast || found.roast, notes: previous.notes || found.notes.join(', '),
@@ -354,9 +358,9 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
             {webChoices.map(choice => <Action key={choice.sourceUrl + choice.name} title={[choice.name, choice.origin].filter(Boolean).join(' · ')} onPress={() => applyWeb(choice)} />)}
           </View> : null}
           {webSource && !webBusy ? <View testID="coffee-web-source" style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
-            <Txt style={{ fontSize: 12, color: colors.muted }}>{ar ? 'أكملنا البيانات من النت: ' : i18nUi('أكملنا البيانات من النت: ', 'Details completed from the web: ')}</Txt>
+            <Txt style={{ fontSize: 12, color: colors.muted }}>{webFilled ? (ar ? 'أكملنا البيانات من النت: ' : i18nUi('أكملنا البيانات من النت: ', 'Details completed from the web: ')) : (ar ? 'وجدنا صفحة البن، لكنها لا تذكر منشأه ولا إيحاءاته: ' : i18nUi('وجدنا صفحة البن، لكنها لا تذكر منشأه ولا إيحاءاته: ', 'We found the coffee page, but it states no origin or tasting notes: '))}</Txt>
             <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(webSource)} style={{ minHeight: 32, justifyContent: 'center' }}><Txt style={{ fontSize: 12, color: colors.teal, fontWeight: '700' }}>{host(webSource)}</Txt></Pressable>
-            <Txt style={{ fontSize: 12, color: colors.muted }}>{ar ? '· راجعها قبل البحث.' : i18nUi('· راجعها قبل البحث.', '· review before searching.')}</Txt>
+            {webFilled ? <Txt style={{ fontSize: 12, color: colors.muted }}>{ar ? '· راجعها قبل البحث.' : i18nUi('· راجعها قبل البحث.', '· review before searching.')}</Txt> : null}
           </View> : null}
           {webNote && !webBusy ? <Txt accessibilityRole="alert" style={styles.error}>{webNote}</Txt> : null}
           {aiMode && !webBusy && !job && !aiBusy && (extras.roaster || label.name) && missingFacts(label) && !webChoices.length ? <Action compact title={ar ? 'ابحث عن البن في النت' : i18nUi('ابحث عن البن في النت', 'Look this coffee up online')} onPress={() => void lookupWeb(label, extras.roaster)} /> : null}
@@ -384,6 +388,7 @@ function CoffeeLabelScanner({ coffees = [], method: initialMethod, model = 'all'
               <Action key={value} compact title={title} selected={serving === value} onPress={() => { invalidate(); setServing(value); }} />)}
           </View> : <Txt style={styles.muted}>{initialServing === 'hot' ? i18nUi('حار', 'Hot') : i18nUi('بارد ومثلج', 'Cold & iced')}</Txt>}
           <Action title={ar ? 'اعثر على أقرب وصفة' : i18nUi('اعثر على أقرب وصفة', 'Find the closest recipe')} variant="primary" disabled={matching || !!job || aiBusy || webBusy || cropping || (!coffee && !hasCoffeeLabelFacts(label))} onPress={() => void find()} />
+          {!coffee && !hasCoffeeLabelFacts(label) && !matching && !job && !aiBusy && !webBusy && !cropping ? <View testID="coffee-label-needs-facts"><Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{ar ? 'اكتب المنشأ أو السلالة أو الإيحاءات في الأسفل لنجد أقرب وصفة.' : i18nUi('اكتب المنشأ أو السلالة أو الإيحاءات في الأسفل لنجد أقرب وصفة.', 'Enter the origin, variety or tasting notes below to find the closest recipe.')}</Txt></View> : null}
           {matching ? <BrewLoader testID="coffee-label-matching" steps={[ar ? 'نقارن بنك بالوصفات…' : i18nUi('نقارن بنك بالوصفات…', 'Comparing your coffee with recipes…'), ar ? 'نبحث عن نفس البن أو أقرب شبيه…' : i18nUi('نبحث عن نفس البن أو أقرب شبيه…', 'Looking for the same or a similar coffee…'), ar ? 'نرتّب أقرب الوصفات…' : i18nUi('نرتّب أقرب الوصفات…', 'Sorting the closest recipes…')]} /> : null}
           <Txt heading style={{ fontSize: 17 }}>{i18nUi('عدّل البيانات إن أردت (اختياري)', 'Edit the details if needed (optional)')}</Txt>
           <Txt style={{ fontSize: 12, lineHeight: 19, color: colors.muted }}>{ar ? 'اترك أي معلومة غير مذكورة فارغة. المنشأ يعني بلد زراعة البن.' : i18nUi('اترك أي معلومة غير مذكورة فارغة. المنشأ يعني بلد زراعة البن.', 'Leave unstated details blank. Origin means the coffee growing country.')}</Txt>
